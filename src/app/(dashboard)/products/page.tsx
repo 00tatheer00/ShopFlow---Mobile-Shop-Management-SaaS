@@ -204,6 +204,7 @@ export default async function ProductsPage(props: {
           products={formattedProducts}
           userRole={user.role}
           currentPage={page}
+          perPage={perPage}
           totalPages={totalPages}
           initialAdjustProduct={targetAdjustProduct}
           searchParams={{

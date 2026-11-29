@@ -5,7 +5,6 @@ import Link from 'next/link';
 import {
   ShoppingCart,
   Wallet,
-  PackagePlus,
   Receipt,
   Banknote,
   Smartphone,
@@ -14,8 +13,6 @@ import {
   AlertTriangle,
   ChevronRight,
   X,
-  Users,
-  Package,
   CheckCircle2,
   Copy,
   Check,
@@ -30,6 +27,7 @@ import { IconChip, type Tone } from '@/components/ui/kit';
 import { SubscriptionBanner } from './subscription-banner';
 import { FinancialOverviewChart } from './financial-overview-chart';
 import { toast } from 'sonner';
+import { modulesForRole, type AppModule } from '@/lib/modules';
 
 interface DashboardContentProps {
   metrics: DashboardMetrics;
@@ -88,21 +86,17 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
 
       {isOwner && <SubscriptionBanner subscription={subscription} onPayNow={() => setShowPay(true)} />}
 
-      {/* ================= Quick actions ================= */}
-      <section aria-label="Quick actions" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <ActionTile href="/sales/new" icon={ShoppingCart} en="New Sale" ur={UR.newSale} tone="emerald" hint="Bill banayein" />
-        <ActionTile href="/udhaar" icon={Wallet} en="Receive Udhaar" ur={UR.receivePayment} tone="amber" hint="Paisay wasool" />
-        {canManage ? (
-          <>
-            <ActionTile href="/purchases/new" icon={PackagePlus} en="Stock In" ur={UR.stockIn} tone="sky" hint="Naya maal darj" />
-            <ActionTile href="/expenses" icon={Receipt} en="Add Expense" ur={UR.addExpense} tone="rose" hint="Kharcha likhein" />
-          </>
-        ) : (
-          <>
-            <ActionTile href="/customers" icon={Users} en="Customers" ur={UR.customers} tone="pink" hint="Gahak ki list" />
-            <ActionTile href="/products" icon={Package} en="Check Stock" ur={UR.products} tone="sky" hint="Maal dekhein" />
-          </>
-        )}
+      {/* ================= Main menu: big buttons ================= */}
+      <section aria-labelledby="menu-h" className="space-y-3">
+        <div className="flex items-end justify-between gap-2">
+          <SectionTitle id="menu-h" en="Main Menu" ur="مین مینو" />
+          <span className="hidden text-sm font-medium text-muted-foreground lg:block">Tip: press the F-key shown on a button</span>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          {modulesForRole(role).map((m, i) => (
+            <ModuleTile key={m.key} module={m} hero={i === 0 && m.key === 'sale'} />
+          ))}
+        </div>
       </section>
 
       {/* ================= Money today ================= */}
@@ -312,36 +306,56 @@ function HeroStat({
   );
 }
 
-function ActionTile({
-  href,
-  icon,
-  en,
-  ur,
-  tone,
-  hint,
-}: {
-  href: string;
-  icon: React.ElementType;
-  en: string;
-  ur: string;
-  tone: Tone;
-  hint: string;
-}) {
+function ModuleTile({ module: m, hero }: { module: AppModule; hero: boolean }) {
+  const Icon = m.icon;
+  const extra = m.actions.filter((a) => a.href !== m.href);
   return (
-    <Link
-      href={href}
-      className="panel group flex min-h-[112px] flex-col justify-between p-4 transition hover:border-primary/40 hover:shadow-md active:scale-[0.98]"
+    <div
+      className={`group relative overflow-hidden rounded-3xl bg-gradient-to-br ${m.gradient} p-4 text-white shadow-lg ring-1 ring-black/5 transition duration-150 hover:-translate-y-1 hover:shadow-2xl active:scale-[0.98] sm:p-5 ${
+        hero ? 'col-span-2 min-h-[200px] lg:row-span-2 lg:min-h-[340px]' : 'min-h-[150px] sm:min-h-[172px]'
+      }`}
     >
-      <IconChip icon={icon} tone={tone} size="lg" />
-      <span className="mt-3 flex items-end justify-between gap-2">
-        <span className="flex flex-col leading-tight">
-          <span className="text-base font-bold text-foreground">{en}</span>
-          <Ur className="text-sm text-muted-foreground">{ur}</Ur>
-          <span className="sr-only">{hint}</span>
+      <Link href={m.href} className="absolute inset-0 z-0" aria-label={m.label} />
+      <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
+      <div className="pointer-events-none absolute -bottom-12 -left-6 h-32 w-32 rounded-full bg-black/10" />
+
+      <div className="pointer-events-none relative flex items-start justify-between">
+        <span
+          className={`flex items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/30 ${
+            hero ? 'h-16 w-16 lg:h-20 lg:w-20' : 'h-12 w-12 sm:h-14 sm:w-14'
+          }`}
+        >
+          <Icon className={hero ? 'h-9 w-9 lg:h-11 lg:w-11' : 'h-7 w-7 sm:h-8 sm:w-8'} />
         </span>
-        <ChevronRight className="h-5 w-5 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-foreground" />
-      </span>
-    </Link>
+        {m.shortcut && <kbd className="rounded-lg bg-black/25 px-2 py-0.5 font-mono text-xs font-bold ring-1 ring-white/20">{m.shortcut}</kbd>}
+      </div>
+
+      <div className={`pointer-events-none relative ${hero ? 'mt-4 lg:mt-10' : 'mt-3'}`}>
+        <div className={`font-extrabold leading-tight tracking-tight ${hero ? 'text-3xl lg:text-4xl' : 'text-base sm:text-xl'}`}>{m.label}</div>
+        <Ur className={`block text-white/90 ${hero ? 'text-xl lg:text-2xl' : 'text-sm sm:text-base'}`}>{m.ur}</Ur>
+        {hero && (
+          <span className="mt-3 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-base font-extrabold text-emerald-700 shadow-md lg:mt-5">
+            Start Billing <ChevronRight className="h-5 w-5" />
+          </span>
+        )}
+      </div>
+
+      {extra.length > 0 && (
+        <div className={`relative z-10 flex flex-wrap ${hero ? 'mt-3 gap-2' : 'mt-2 gap-1.5'}`}>
+          {extra.map((a) => (
+            <Link
+              key={a.href}
+              href={a.href}
+              className={`font-bold ring-1 ring-white/25 transition ${
+                hero ? 'rounded-xl bg-black/20 px-3 py-1.5 text-sm hover:bg-black/30' : 'rounded-lg bg-white/20 px-2.5 py-1 text-xs hover:bg-white/35'
+              }`}
+            >
+              {a.label}
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

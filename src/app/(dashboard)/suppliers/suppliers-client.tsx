@@ -3,7 +3,7 @@
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/ui/kit';
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Plus,
   Search,
@@ -48,6 +48,19 @@ export function SuppliersClient({
   const [isPending, startTransition] = useTransition();
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+
+  // Big-button bar deep link: ?action=add opens the add form (adjusted during render)
+  const searchParams = useSearchParams();
+  const actionParam = searchParams.get('action');
+  const [handledAction, setHandledAction] = useState<string | null>(null);
+  if (actionParam !== handledAction) {
+    setHandledAction(actionParam);
+    if (actionParam === 'add') setIsAddModalOpen(true);
+  }
+  const closeAddModal = () => {
+    setIsAddModalOpen(false);
+    if (actionParam) router.replace('/suppliers', { scroll: false });
+  };
   const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
   const [supplierToDelete, setSupplierToDelete] = useState<Supplier | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -81,7 +94,7 @@ export function SuppliersClient({
       if (res.error) {
         setFormError(res.error);
       } else {
-        setIsAddModalOpen(false);
+        closeAddModal();
         toast.success('Supplier added', { description: 'سپلائر شامل ہو گیا' });
         router.refresh();
       }
@@ -412,7 +425,7 @@ export function SuppliersClient({
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <h2 className="text-lg font-bold text-foreground">Add New Supplier</h2>
               <button
-                onClick={() => setIsAddModalOpen(false)}
+                onClick={() => closeAddModal()}
                 className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <X className="h-4 w-4" />
@@ -502,7 +515,7 @@ export function SuppliersClient({
               <div className="flex justify-end gap-3 pt-3 border-t border-border">
                 <button
                   type="button"
-                  onClick={() => setIsAddModalOpen(false)}
+                  onClick={() => closeAddModal()}
                   className="rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted"
                 >
                   Cancel

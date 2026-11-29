@@ -9,16 +9,16 @@ export interface AppVersionInfo {
 
 // Current Production Release Version of ShopFlow
 export const CURRENT_APP_VERSION: AppVersionInfo = {
-  version: '1.2.0',
-  buildId: '20261006-fbr-perf-v1',
-  releaseDate: '2026-10-06',
-  title: 'FBR POS Invoices, Universal CSV & High-Speed Performance',
+  version: '1.3.0',
+  buildId: '20261129-big-buttons-v1',
+  releaseDate: '2026-11-29',
+  title: 'New Home Screen with Big Buttons',
   highlights: [
-    'Official FBR POS Invoices with TaxAsaan QR Code verification',
-    'Clutter-free Thermal Slip & A4 print layouts',
-    'Instant Reports printing with high-contrast ledger styling',
-    'Universal CSV Exports across all reports, inventory & khata',
-    'Sub-second ultra-fast page transitions & query parallelization',
+    'Simple home screen: big colour buttons for Sale, Stock, Udhaar and more',
+    'No side menu: every screen has a big button bar and a Home button',
+    'Keyboard shortcuts: F2 New Sale, F3 Stock, F4 Udhaar',
+    'Detailed product table with profit, margin and stock value',
+    'Bold, easy-to-read tables on every screen',
   ],
   urgent: false,
 };

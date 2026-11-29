@@ -3,7 +3,7 @@
 import { Badge, PageHeader } from '@/components/ui/kit';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Plus,
   Search,
@@ -58,6 +58,19 @@ export function CustomersClient({
 
   // Modals state
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+
+  // Big-button bar deep link: ?action=add opens the add form (adjusted during render)
+  const searchParams = useSearchParams();
+  const actionParam = searchParams.get('action');
+  const [handledAction, setHandledAction] = useState<string | null>(null);
+  if (actionParam !== handledAction) {
+    setHandledAction(actionParam);
+    if (actionParam === 'add') setIsAddModalOpen(true);
+  }
+  const closeAddModal = () => {
+    setIsAddModalOpen(false);
+    if (actionParam) router.replace('/customers', { scroll: false });
+  };
   const [editingCustomer, setEditingCustomer] = useState<CustomerWithUdhaar | null>(null);
   const [customerToDelete, setCustomerToDelete] = useState<CustomerWithUdhaar | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -116,7 +129,7 @@ export function CustomersClient({
       if (res.error) {
         setFormError(res.error);
       } else {
-        setIsAddModalOpen(false);
+        closeAddModal();
         toast.success('Customer added', { description: 'گاہک شامل ہو گیا' });
         router.refresh();
       }
@@ -497,7 +510,7 @@ export function CustomersClient({
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <h2 className="text-lg font-bold text-foreground">Add New Customer</h2>
               <button
-                onClick={() => setIsAddModalOpen(false)}
+                onClick={() => closeAddModal()}
                 className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <X className="h-4 w-4" />
@@ -576,7 +589,7 @@ export function CustomersClient({
               <div className="flex justify-end gap-3 pt-3 border-t border-border">
                 <button
                   type="button"
-                  onClick={() => setIsAddModalOpen(false)}
+                  onClick={() => closeAddModal()}
                   className="rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted"
                 >
                   Cancel

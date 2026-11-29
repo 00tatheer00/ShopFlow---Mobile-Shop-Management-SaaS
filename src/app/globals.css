@@ -213,20 +213,23 @@
   @apply rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04)];
 }
 
-/* Tables: consistent, readable rows */
+/* Tables: desktop-software look — bold dark header, striped rows, totals footer */
 @utility sf-table {
   @apply w-full text-left text-sm;
   & thead {
-    @apply border-b border-border bg-muted/60 text-xs font-semibold uppercase tracking-wide text-muted-foreground;
+    @apply bg-gradient-to-b from-slate-800 to-indigo-950 text-xs font-bold uppercase tracking-wide text-white;
   }
   & th {
-    @apply px-4 py-3 font-semibold;
+    @apply whitespace-nowrap px-4 py-3 font-bold text-white;
   }
   & td {
     @apply px-4 py-3.5 align-middle;
   }
   & tbody tr {
-    @apply border-b border-border/70 transition-colors last:border-0 hover:bg-muted/40;
+    @apply border-b border-border/70 transition-colors last:border-0 even:bg-muted/45 hover:bg-primary/[0.07];
+  }
+  & tfoot td {
+    @apply border-t-2 border-indigo-900/40 bg-muted px-4 py-3 font-bold text-foreground;
   }
 }
 

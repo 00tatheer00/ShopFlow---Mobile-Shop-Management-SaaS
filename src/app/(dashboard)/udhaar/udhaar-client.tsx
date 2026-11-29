@@ -76,7 +76,25 @@ export function UdhaarClient({
       if (match) setAmountInput(String(Math.round(match.udhaar_balance / 100)));
       setIsReceivePaymentOpen(true);
     }
+    // Big-button bar deep links: ?action=receive | add | history
+    const action = searchParams.get('action');
+    if (action === 'receive' && !receiveId) setIsReceivePaymentOpen(true);
+    if (action === 'add') setIsCreditModalOpen(true);
+    if (action === 'history') setActiveTab('history');
   }
+
+  // After a deep-linked form closes, drop ?action= so the button can open it again.
+  const clearActionParam = () => {
+    if (searchParams.get('action')) router.replace('/udhaar', { scroll: false });
+  };
+  const closeReceivePayment = () => {
+    setIsReceivePaymentOpen(false);
+    clearActionParam();
+  };
+  const closeCreditModal = () => {
+    setIsCreditModalOpen(false);
+    clearActionParam();
+  };
 
   const canManage = hasPermission(userRole, 'udhaar:payment');
   const canAddCredit = hasPermission(userRole, 'udhaar:credit');
@@ -103,7 +121,7 @@ export function UdhaarClient({
       } else {
         const amt = Number(formData.get('amount')) || 0;
         toast.success(`Payment of Rs ${amt.toLocaleString('en-PK')} recorded successfully!`);
-        setIsReceivePaymentOpen(false);
+        closeReceivePayment();
         setSelectedDebtorId('');
         setAmountInput('');
         router.refresh();
@@ -124,7 +142,7 @@ export function UdhaarClient({
       } else {
         const amt = Number(formData.get('amount')) || 0;
         toast.success(`Udhaar credit of Rs ${amt.toLocaleString('en-PK')} added successfully!`);
-        setIsCreditModalOpen(false);
+        closeCreditModal();
         router.refresh();
       }
     });
@@ -512,7 +530,7 @@ export function UdhaarClient({
               <button
                 type="button"
                 onClick={() => {
-                  setIsReceivePaymentOpen(false);
+                  closeReceivePayment();
                   setFormError(null);
                 }}
                 className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
@@ -539,7 +557,7 @@ export function UdhaarClient({
                 <div className="pt-2">
                   <button
                     type="button"
-                    onClick={() => setIsReceivePaymentOpen(false)}
+                    onClick={() => closeReceivePayment()}
                     className="px-4 py-2 rounded-lg bg-muted text-xs font-medium text-foreground hover:bg-muted/80 cursor-pointer"
                   >
                     Close
@@ -710,7 +728,7 @@ export function UdhaarClient({
                   <button
                     type="button"
                     onClick={() => {
-                      setIsReceivePaymentOpen(false);
+                      closeReceivePayment();
                       setFormError(null);
                     }}
                     className="rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted cursor-pointer"
@@ -738,7 +756,7 @@ export function UdhaarClient({
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <h2 className="text-lg font-bold text-foreground">Add Udhaar (Credit)</h2>
               <button
-                onClick={() => setIsCreditModalOpen(false)}
+                onClick={() => closeCreditModal()}
                 className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 <X className="h-4 w-4" />
@@ -801,7 +819,7 @@ export function UdhaarClient({
               <div className="flex justify-end gap-3 pt-3 border-t border-border">
                 <button
                   type="button"
-                  onClick={() => setIsCreditModalOpen(false)}
+                  onClick={() => closeCreditModal()}
                   className="rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted"
                 >
                   Cancel

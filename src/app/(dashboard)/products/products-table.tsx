@@ -57,6 +57,8 @@ interface ProductsTableProps {
   totalPages: number;
   searchParams: Record<string, string | undefined>;
   initialAdjustProduct?: ProductRow | null;
+  /** Rows per page, for the # column. */
+  perPage?: number;
 }
 
 export function ProductsTable({
@@ -66,8 +68,12 @@ export function ProductsTable({
   totalPages,
   searchParams,
   initialAdjustProduct,
+  perPage = 20,
 }: ProductsTableProps) {
   const router = useRouter();
+  const rowOffset = (currentPage - 1) * perPage;
+  const pageUnits = products.reduce((sum, p) => sum + Math.max(0, p.stock_quantity), 0);
+  const pageStockValue = products.reduce((sum, p) => sum + Math.max(0, p.stock_quantity) * p.purchase_price, 0);
   const [productToDelete, setProductToDelete] = useState<ProductRow | null>(null);
   const [adjustingProduct, setAdjustingProduct] = useState<ProductRow | null>(null);
   const [adjustQty, setAdjustQty] = useState<number | ''>('');
@@ -351,18 +357,25 @@ export function ProductsTable({
           <table className="sf-table">
             <thead>
               <tr>
+                <th className="w-10 text-center">#</th>
                 <th>Product</th>
                 <th className="hidden lg:table-cell">Category · Brand</th>
+                {canEdit && <th className="hidden text-right lg:table-cell">Cost</th>}
                 <th className="text-right">Sale price</th>
-                {canEdit && <th className="hidden text-right xl:table-cell">Cost</th>}
+                {canEdit && <th className="hidden text-right xl:table-cell">Profit / Margin</th>}
                 <th>Stock</th>
-                <th className="hidden lg:table-cell">Status</th>
+                {canEdit && <th className="hidden text-right xl:table-cell">Stock value</th>}
+                <th className="hidden 2xl:table-cell">Status</th>
                 {(canEdit || canDelete) && <th className="text-right">Actions</th>}
               </tr>
             </thead>
             <tbody>
-              {products.map((product) => (
+              {products.map((product, index) => {
+                const unitProfit = product.sale_price - product.purchase_price;
+                const margin = product.sale_price > 0 ? (unitProfit / product.sale_price) * 100 : 0;
+                return (
                 <tr key={product.id} className={!product.is_active ? 'opacity-60' : ''}>
+                  <td className="text-center font-mono text-xs text-muted-foreground">{rowOffset + index + 1}</td>
                   <td>
                     <div className="flex items-center gap-3">
                       <ProductIcon imei={product.is_imei_tracked} category={product.category_name} />
@@ -377,14 +390,29 @@ export function ProductsTable({
                   <td className="hidden text-muted-foreground lg:table-cell">
                     {[product.category_name, product.brand_name].filter(Boolean).join(' · ') || '—'}
                   </td>
+                  {canEdit && (
+                    <td className="hidden text-right font-mono tabular-nums text-muted-foreground lg:table-cell">{formatPKR(product.purchase_price)}</td>
+                  )}
                   <td className="text-right font-mono font-bold tabular-nums text-foreground">{formatPKR(product.sale_price)}</td>
                   {canEdit && (
-                    <td className="hidden text-right font-mono tabular-nums text-muted-foreground xl:table-cell">{formatPKR(product.purchase_price)}</td>
+                    <td className="hidden text-right tabular-nums xl:table-cell">
+                      <div className={`font-mono font-bold ${unitProfit >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
+                        {formatPKR(unitProfit)}
+                      </div>
+                      <div className={`text-xs font-semibold ${margin >= 10 ? 'text-emerald-600' : margin >= 0 ? 'text-amber-600' : 'text-rose-600'}`}>
+                        {margin.toFixed(1)}% margin
+                      </div>
+                    </td>
                   )}
-                  <td>
+                  <td className="whitespace-nowrap">
                     <StockPill product={product} />
                   </td>
-                  <td className="hidden lg:table-cell">
+                  {canEdit && (
+                    <td className="hidden text-right font-mono tabular-nums xl:table-cell">
+                      {formatPKR(Math.max(0, product.stock_quantity) * product.purchase_price)}
+                    </td>
+                  )}
+                  <td className="hidden 2xl:table-cell">
                     <Badge tone={product.is_active ? 'emerald' : 'slate'} dot>
                       {product.is_active ? 'Active' : 'Archived'}
                     </Badge>
@@ -418,8 +446,25 @@ export function ProductsTable({
                     </td>
                   )}
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
+            {canEdit && (
+              <tfoot>
+                <tr>
+                  <td className="text-center">Σ</td>
+                  <td>Page total · {products.length} items</td>
+                  <td className="hidden lg:table-cell" />
+                  <td className="hidden lg:table-cell" />
+                  <td />
+                  <td className="hidden xl:table-cell" />
+                  <td className="font-mono">{pageUnits} units</td>
+                  <td className="hidden text-right font-mono xl:table-cell">{formatPKR(pageStockValue)}</td>
+                  <td className="hidden 2xl:table-cell" />
+                  {(canEdit || canDelete) && <td />}
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
 
