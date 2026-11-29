@@ -31,6 +31,8 @@ interface CustomerWithUdhaar extends Customer {
 }
 
 interface CustomersClientProps {
+  /** Deep-link from the module button bar, e.g. ?action=add */
+  initialAction?: string;
   customers: CustomerWithUdhaar[];
   userRole: UserRole;
   totalCount: number;
@@ -40,6 +42,7 @@ interface CustomersClientProps {
 }
 
 export function CustomersClient({
+  initialAction,
   customers,
   userRole,
   totalCount,
@@ -48,11 +51,19 @@ export function CustomersClient({
   search: initialSearch,
 }: CustomersClientProps) {
   const router = useRouter();
+  // Drop ?action=… once its form closes, so the button can open it again.
+  const clearAction = () => {
+    if (initialAction) router.replace('/customers', { scroll: false });
+  };
+  const closeAddModal = () => {
+    setIsAddModalOpen(false);
+    clearAction();
+  };
   const [search, setSearch] = useState(initialSearch);
   const [isPending, startTransition] = useTransition();
 
   // Modals state
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(initialAction === 'add');
   const [editingCustomer, setEditingCustomer] = useState<CustomerWithUdhaar | null>(null);
   const [customerToDelete, setCustomerToDelete] = useState<CustomerWithUdhaar | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -86,7 +97,7 @@ export function CustomersClient({
       if (res.error) {
         setFormError(res.error);
       } else {
-        setIsAddModalOpen(false);
+        closeAddModal();
         router.refresh();
       }
     });

@@ -2,33 +2,59 @@
 
 import { useState } from 'react';
 import { SHOPFLOW_PAYMENT_CHANNELS } from '@/lib/payment-channels';
+import Link from 'next/link';
 import {
   TrendingUp,
-  DollarSign,
   Banknote,
   AlertTriangle,
   ArrowUpRight,
+  ArrowRight,
   Package,
-  Clock,
   Receipt,
-  TrendingDown,
-  ShoppingBag,
+  Wallet,
+  PiggyBank,
   CreditCard,
   CheckCircle2,
   X,
+  type LucideIcon,
 } from 'lucide-react';
-import type { DashboardMetrics, UserRole, ShopSubscription } from '@/lib/types';
+import type { DashboardMetrics, UserRole, ShopSubscription, PaymentMethod } from '@/lib/types';
 import { formatPKR, toRupees } from '@/lib/types';
 import { CardInfoTooltip } from '@/components/ui/card-info-tooltip';
+import { modulesForRole, type AppModule } from '@/lib/modules';
+
+export interface RecentSaleRow {
+  id: string;
+  invoice_number: string;
+  customer_name: string | null;
+  total_amount: number;
+  amount_paid: number;
+  amount_due: number;
+  payment_method: PaymentMethod;
+  status: 'completed' | 'cancelled';
+  created_at: string;
+}
+
+export interface LowStockRow {
+  id: string;
+  name: string;
+  model: string | null;
+  stock_quantity: number;
+  low_stock_threshold: number;
+}
 
 interface DashboardContentProps {
   metrics: DashboardMetrics;
   userName: string;
   role: UserRole;
   subscription?: ShopSubscription | null;
+  recentSales: RecentSaleRow[];
+  lowStock: LowStockRow[];
 }
 
-export function DashboardContent({ metrics, userName, role, subscription }: DashboardContentProps) {
+export function DashboardContent({ metrics, userName, role, subscription, recentSales, lowStock }: DashboardContentProps) {
+  const modules = modulesForRole(role);
+  const today = new Date().toLocaleDateString('en-PK', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const [showBankDetails, setShowBankDetails] = useState(false);
   const greeting = getGreeting();
   const firstName = userName.split(' ')[0];
@@ -36,15 +62,15 @@ export function DashboardContent({ metrics, userName, role, subscription }: Dash
   const isOwner = role === 'shop_owner';
 
   return (
-    <div className="space-y-6 lg:space-y-8">
+    <div className="space-y-5 lg:space-y-6">
       {/* Greeting & Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+          <h1 className="text-2xl font-black tracking-tight text-foreground sm:text-3xl">
             {greeting}, {firstName} 👋
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Here&apos;s what&apos;s happening with your shop today.
+          <p className="mt-1 text-sm font-semibold text-muted-foreground" suppressHydrationWarning>
+            {today}
           </p>
         </div>
 
@@ -190,300 +216,305 @@ export function DashboardContent({ metrics, userName, role, subscription }: Dash
         </div>
       )}
 
-      {/* Primary KPI Cards Grid */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {/* Today Total Sale */}
-        <MetricCard
-          title="Today Total Sale"
+
+      {/* ===== Today at a glance ===== */}
+      <section className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3 xl:grid-cols-6" aria-label="Today">
+        <Stat
+          label="Today's Sale"
+          urdu="آج کی سیل"
           value={formatPKR(metrics.today_sales)}
+          sub={`${metrics.today_sales_count} bill${metrics.today_sales_count === 1 ? '' : 's'}`}
           icon={TrendingUp}
-          variant="sales"
-          subtitle={`${metrics.today_sales_count ?? 0} orders completed today`}
-          urduDetail="آج کے دن دکان میں کل کتنی فروخت (سیل) ہوئی ہے، چاہے نقد بکا ہو یا ادھار پر۔"
+          tone="from-emerald-500 to-emerald-700"
+          info="آج کے دن دکان میں کل کتنی فروخت (سیل) ہوئی ہے، چاہے نقد بکا ہو یا ادھار پر۔"
+          href="/sales"
         />
-
-        {/* Today Profit (Owner/Manager Only) */}
-        {isPrivileged ? (
-          <MetricCard
-            title="Today Profit (Munafa)"
-            value={formatPKR(metrics.today_profit)}
-            icon={DollarSign}
-            variant="profit"
-            subtitle="Sale minus item wholesale cost"
-            urduDetail="آج جتنا سامان فروخت ہوا ہے، اس کی ہول سیل قیمتِ خرید نکال کر دکان کا کل منافع کتنا بنتا ہے۔"
-          />
-        ) : (
-          <MetricCard
-            title="Total Items in Shop"
-            value={String(metrics.total_products ?? 0)}
-            icon={Package}
-            variant="sales"
-            subtitle="Active items in shop catalog"
-            urduDetail="آپ کی دکان میں اس وقت کتنی مختلف مصنوعات (آئٹمز) موجود ہیں۔"
-          />
-        )}
-
-        {/* Cash in Hand */}
-        <MetricCard
-          title="Cash in Hand (Wasooli)"
+        <Stat
+          label="Cash Received"
+          urdu="نقد وصولی"
           value={formatPKR(metrics.today_cash)}
+          sub="Paid at counter"
           icon={Banknote}
-          variant="cash"
-          subtitle="Total cash collected in counter"
-          urduDetail="آج دکان کے گلے (کاؤنٹر) میں نقد رقم کتنی وصول ہوئی ہے، جس میں نقد فروخت اور پرانی ادھار وصولی شامل ہے۔"
+          tone="from-sky-500 to-sky-700"
+          info="آج دکان کے گلے (کاؤنٹر) میں نقد رقم کتنی وصول ہوئی ہے۔"
         />
-
-        {/* Customer Udhaar */}
-        <MetricCard
-          title="Customer Udhaar (Khata)"
-          value={formatPKR(metrics.total_udhaar)}
-          icon={Receipt}
-          variant="udhaar"
-          subtitle="Total market credit to collect"
-          urduDetail="گاہکوں کے ذمے کل کتنا ادھار باقی ہے جو دکان کو مارکیٹ سے وصول کرنا ہے۔"
-        />
-      </div>
-
-      {/* Secondary Financial Snapshot (Owner/Manager Only) */}
-      {isPrivileged && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          {/* Item Purchase Cost */}
-          <MetricCard
-            title="Item Purchase Cost (COGS)"
-            value={formatPKR(metrics.today_cogs ?? 0)}
-            icon={ShoppingBag}
-            variant="cogs"
-            subtitle="Wholesale cost of goods sold"
-            urduDetail="آج جو سامان فروخت ہوا ہے، اس کی اصل ہول سیل قیمتِ خرید (لاگت) کتنی تھی۔"
-          />
-
-          {/* Today Shop Expenses */}
-          <MetricCard
-            title="Today Shop Expenses"
-            value={formatPKR(metrics.today_expenses ?? 0)}
-            icon={TrendingDown}
-            variant="expense"
-            subtitle="Daily shop bills, food & tea"
-            urduDetail="آج دکان کے روزمرہ اخراجات (چائے، کھانا، بجلی، کرایہ وغیرہ) پر کتنا خرچ ہوا۔"
-          />
-
-          {/* Net Profit */}
-          <MetricCard
-            title="Net Profit (Asal Bachat)"
+        {isPrivileged && (
+          <Stat
+            label="Net Profit"
+            urdu="آج کا منافع"
             value={formatPKR(metrics.today_net_profit ?? 0)}
-            icon={DollarSign}
-            variant={(metrics.today_net_profit ?? 0) >= 0 ? 'net_profit' : 'expense'}
-            subtitle="Profit after all shop expenses"
-            urduDetail="سامان کی اصل لاگت اور دکان کے تمام اخراجات نکال کر آج کی اصل خالص بچت۔"
+            sub={`Gross ${formatPKR(metrics.today_profit)}`}
+            icon={PiggyBank}
+            tone={(metrics.today_net_profit ?? 0) < 0 ? 'from-rose-500 to-rose-700' : 'from-violet-500 to-violet-700'}
+            info="سامان کی اصل لاگت اور دکان کے تمام اخراجات نکال کر آج کی اصل خالص بچت۔"
+            href="/reports"
           />
-        </div>
-      )}
-
-      {/* Low Stock Alert */}
-      {metrics.low_stock_count > 0 && (
-        <div className="flex items-center gap-3 rounded-xl border-2 border-amber-400 bg-amber-50 dark:bg-amber-950/40 px-4 py-3 shadow-xs">
-          <AlertTriangle className="h-5 w-5 text-amber-600 flex-shrink-0" />
-          <div className="flex-1">
-            <div className="flex items-center gap-1.5">
-              <p className="text-sm font-black text-amber-950 dark:text-amber-100">
-                Stock Ending Soon: {metrics.low_stock_count} item{metrics.low_stock_count > 1 ? 's' : ''}
-              </p>
-              <CardInfoTooltip
-                title="Stock Ending Soon"
-                urduDetail="وہ سامان جس کا اسٹاک ختم ہونے کے قریب ہے تاکہ آپ بروقت نیا مال منگوا سکیں۔"
-              />
-            </div>
-            <p className="text-xs font-semibold text-amber-900/80 dark:text-amber-200/80 mt-0.5">
-              Check items to reorder before stock runs out
-            </p>
-          </div>
-          <a
-            href="/products"
-            className="flex items-center gap-1 text-xs font-black text-amber-800 hover:text-amber-950 dark:text-amber-300 dark:hover:text-amber-100 transition-colors"
-          >
-            View Items
-            <ArrowUpRight className="h-3 w-3" />
-          </a>
-        </div>
-      )}
-
-      {/* Recent Transactions */}
-      <div className="rounded-xl border border-border bg-card">
-        <div className="flex items-center justify-between border-b border-border px-5 py-4">
-          <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-muted-foreground" />
-            <h2 className="text-sm font-semibold text-foreground">
-              Recent Transactions
-            </h2>
-          </div>
-          <a
-            href="/sales"
-            className="text-xs font-medium text-primary hover:text-primary/80 transition-colors"
-          >
-            View all
-          </a>
-        </div>
-
-        {metrics.recent_transactions.length === 0 ? (
-          <EmptyState />
-        ) : (
-          <div className="divide-y divide-border">
-            {metrics.recent_transactions.map((txn) => (
-              <div
-                key={txn.id}
-                className="flex items-center justify-between px-5 py-3.5 hover:bg-muted/30 transition-colors"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
-                    <TrendingUp className="h-3.5 w-3.5 text-primary" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">
-                      {txn.description}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatRelativeTime(txn.created_at)}
-                    </p>
-                  </div>
-                </div>
-                <span className={`text-sm font-semibold tabular-nums ml-3 font-mono ${
-                  txn.amount === 0 ? 'text-muted-foreground line-through' : 'text-foreground'
-                }`}>
-                  {formatPKR(txn.amount)}
-                </span>
-              </div>
-            ))}
-          </div>
         )}
-      </div>
+        {isPrivileged && (
+          <Stat
+            label="Expenses"
+            urdu="آج کے اخراجات"
+            value={formatPKR(metrics.today_expenses ?? 0)}
+            sub="Today"
+            icon={Receipt}
+            tone="from-fuchsia-500 to-purple-700"
+            info="آج دکان کے روزمرہ اخراجات (چائے، کھانا، بجلی، کرایہ وغیرہ) پر کتنا خرچ ہوا۔"
+            href="/expenses"
+          />
+        )}
+        <Stat
+          label="Udhaar Due"
+          urdu="ادھار باقی"
+          value={formatPKR(metrics.total_udhaar)}
+          sub="To collect"
+          icon={Wallet}
+          tone="from-rose-500 to-red-700"
+          info="گاہکوں کے ذمے کل کتنا ادھار باقی ہے جو دکان کو مارکیٹ سے وصول کرنا ہے۔"
+          href="/udhaar"
+        />
+        <Stat
+          label="Low Stock"
+          urdu="کم اسٹاک"
+          value={String(metrics.low_stock_count)}
+          sub={`of ${metrics.total_products} products`}
+          icon={AlertTriangle}
+          tone={metrics.low_stock_count > 0 ? 'from-orange-500 to-amber-700' : 'from-slate-500 to-slate-700'}
+          info="وہ سامان جس کا اسٹاک ختم ہونے کے قریب ہے تاکہ آپ بروقت نیا مال منگوا سکیں۔"
+          href="/products?stock=low"
+        />
+      </section>
+
+      {/* ===== Main menu: big buttons ===== */}
+      <section aria-label="Main menu">
+        <div className="mb-3 flex items-end justify-between">
+          <h2 className="text-lg font-black text-foreground">
+            Main Menu <span className="font-urdu text-base font-normal text-muted-foreground">· مین مینو</span>
+          </h2>
+          <span className="hidden text-xs font-semibold text-muted-foreground sm:block">Tip: press the F-key shown on a button</span>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          {modules.map((m, i) => (
+            <ModuleTile key={m.key} module={m} hero={i === 0 && m.key === 'sale'} />
+          ))}
+        </div>
+      </section>
+
+      {/* ===== Recent bills + low stock ===== */}
+      <section className="grid gap-4 xl:grid-cols-3">
+        <div className="overflow-hidden rounded-2xl border-2 border-border bg-card shadow-sm xl:col-span-2">
+          <PanelHeader title="Recent Bills" urdu="حالیہ بل" href="/sales" />
+          {recentSales.length === 0 ? (
+            <EmptyState />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr>
+                    <th className="text-left">Time</th>
+                    <th className="text-left">Invoice</th>
+                    <th className="text-left">Customer</th>
+                    <th className="text-left hidden sm:table-cell">Payment</th>
+                    <th className="text-right">Total</th>
+                    <th className="text-right hidden md:table-cell">Paid</th>
+                    <th className="text-right">Udhaar</th>
+                    <th className="text-center hidden sm:table-cell">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentSales.map((s) => {
+                    const cancelled = s.status === 'cancelled';
+                    return (
+                      <tr key={s.id} className={cancelled ? 'opacity-60' : ''}>
+                        <td className="whitespace-nowrap text-muted-foreground" suppressHydrationWarning>{formatRelativeTime(s.created_at)}</td>
+                        <td className="whitespace-nowrap font-mono font-bold">{s.invoice_number}</td>
+                        <td className="max-w-[160px] truncate">{s.customer_name || <span className="text-muted-foreground">Walk-in</span>}</td>
+                        <td className="hidden capitalize sm:table-cell">{s.payment_method.replace('_', ' ')}</td>
+                        <td className={`text-right font-mono font-black tabular-nums ${cancelled ? 'line-through' : ''}`}>{formatPKR(s.total_amount)}</td>
+                        <td className="hidden text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-400 md:table-cell">{formatPKR(s.amount_paid)}</td>
+                        <td className={`text-right font-mono tabular-nums ${s.amount_due > 0 ? 'font-bold text-rose-700 dark:text-rose-400' : 'text-muted-foreground'}`}>
+                          {s.amount_due > 0 ? formatPKR(s.amount_due) : '—'}
+                        </td>
+                        <td className="hidden text-center sm:table-cell">
+                          <span className={`sf-pill ${cancelled ? 'sf-pill-muted' : s.amount_due > 0 ? 'sf-pill-warn' : 'sf-pill-ok'}`}>
+                            {cancelled ? 'Cancelled' : s.amount_due > 0 ? 'Udhaar' : 'Paid'}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        <div className="overflow-hidden rounded-2xl border-2 border-border bg-card shadow-sm">
+          <PanelHeader title="Low Stock" urdu="کم اسٹاک" href="/products?stock=low" />
+          {lowStock.length === 0 ? (
+            <div className="flex items-center gap-3 px-5 py-8 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 className="h-5 w-5" /> All products have enough stock.
+            </div>
+          ) : (
+            <table className="w-full text-sm">
+              <thead>
+                <tr>
+                  <th className="text-left">Product</th>
+                  <th className="text-center">Stock</th>
+                  <th className="text-center">Min</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lowStock.map((p) => (
+                  <tr key={p.id}>
+                    <td>
+                      <div className="font-bold">{p.name}</div>
+                      {p.model && <div className="text-xs text-muted-foreground">{p.model}</div>}
+                    </td>
+                    <td className="text-center">
+                      <span className={`sf-pill ${p.stock_quantity <= 0 ? 'sf-pill-bad' : 'sf-pill-warn'}`}>{p.stock_quantity}</span>
+                    </td>
+                    <td className="text-center font-mono text-muted-foreground">{p.low_stock_threshold}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </section>
     </div>
   );
 }
 
-// ---- Helper Components ----
-
-type MetricVariant = 'sales' | 'profit' | 'cash' | 'udhaar' | 'cogs' | 'expense' | 'net_profit';
-
-interface MetricStyle {
-  cardBg: string;
-  cardBorder: string;
-  hoverBorder: string;
-  titleColor: string;
-  iconBg: string;
-  iconColor: string;
-  valueColor: string;
-  subColor: string;
+function Stat({
+  label,
+  urdu,
+  value,
+  sub,
+  icon: Icon,
+  tone,
+  info,
+  href,
+}: {
+  label: string;
+  urdu: string;
+  value: string;
+  sub: string;
+  icon: LucideIcon;
+  tone: string;
+  info: string;
+  href?: string;
+}) {
+  const inner = (
+    <>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1 text-[11px] font-black uppercase tracking-wide text-white/90">
+            <span className="truncate">{label}</span>
+          </div>
+          <div className="font-urdu text-[11px] leading-[1.9] text-white/85">{urdu}</div>
+        </div>
+        <span className="rounded-lg bg-white/20 p-1.5 ring-1 ring-white/25">
+          <Icon className="h-4 w-4" />
+        </span>
+      </div>
+      <div className="mt-1 font-mono text-lg font-black tabular-nums tracking-tight sm:text-xl">{value}</div>
+      <div className="text-[11px] font-semibold text-white/85">{sub}</div>
+    </>
+  );
+  const cls = `relative block rounded-2xl bg-gradient-to-br ${tone} p-3 text-white shadow-md ring-1 ring-black/5`;
+  return (
+    <div className="relative">
+      {href ? (
+        <Link href={href} className={`${cls} transition hover:-translate-y-0.5 hover:shadow-lg`}>
+          {inner}
+        </Link>
+      ) : (
+        <div className={cls}>{inner}</div>
+      )}
+      <span className="absolute bottom-2.5 right-2.5 z-10">
+        <CardInfoTooltip title={label} urduDetail={info} variant="invert" />
+      </span>
+    </div>
+  );
 }
 
-function MetricCard({
-  title,
-  value,
-  icon: Icon,
-  variant,
-  subtitle,
-  urduDetail,
-}: {
-  title: string;
-  value: string;
-  icon: React.ElementType;
-  variant: MetricVariant;
-  subtitle: string;
-  urduDetail: string;
-}) {
-  const variantStyles: Record<MetricVariant, MetricStyle> = {
-    sales: {
-      cardBg: 'bg-gradient-to-br from-blue-100/90 via-blue-50/70 to-card dark:from-blue-950/70 dark:via-blue-900/40 dark:to-card',
-      cardBorder: 'border-2 border-blue-300 dark:border-blue-700 shadow-xs',
-      hoverBorder: 'hover:border-blue-600 dark:hover:border-blue-400 hover:shadow-md',
-      titleColor: 'text-blue-900 dark:text-blue-200',
-      iconBg: 'bg-blue-600 text-white shadow-xs shadow-blue-500/30 border-blue-500',
-      iconColor: 'text-white',
-      valueColor: 'text-slate-950 dark:text-white',
-      subColor: 'text-blue-900/80 dark:text-blue-200/90',
-    },
-    profit: {
-      cardBg: 'bg-gradient-to-br from-emerald-100/90 via-emerald-50/70 to-card dark:from-emerald-950/70 dark:via-emerald-900/40 dark:to-card',
-      cardBorder: 'border-2 border-emerald-300 dark:border-emerald-700 shadow-xs',
-      hoverBorder: 'hover:border-emerald-600 dark:hover:border-emerald-400 hover:shadow-md',
-      titleColor: 'text-emerald-900 dark:text-emerald-200',
-      iconBg: 'bg-emerald-600 text-white shadow-xs shadow-emerald-500/30 border-emerald-500',
-      iconColor: 'text-white',
-      valueColor: 'text-slate-950 dark:text-white',
-      subColor: 'text-emerald-900/80 dark:text-emerald-200/90',
-    },
-    cash: {
-      cardBg: 'bg-gradient-to-br from-cyan-100/90 via-cyan-50/70 to-card dark:from-cyan-950/70 dark:via-cyan-900/40 dark:to-card',
-      cardBorder: 'border-2 border-cyan-300 dark:border-cyan-700 shadow-xs',
-      hoverBorder: 'hover:border-cyan-600 dark:hover:border-cyan-400 hover:shadow-md',
-      titleColor: 'text-cyan-900 dark:text-cyan-200',
-      iconBg: 'bg-cyan-600 text-white shadow-xs shadow-cyan-500/30 border-cyan-500',
-      iconColor: 'text-white',
-      valueColor: 'text-slate-950 dark:text-white',
-      subColor: 'text-cyan-900/80 dark:text-cyan-200/90',
-    },
-    udhaar: {
-      cardBg: 'bg-gradient-to-br from-amber-100/90 via-amber-50/70 to-card dark:from-amber-950/70 dark:via-amber-900/40 dark:to-card',
-      cardBorder: 'border-2 border-amber-300 dark:border-amber-700 shadow-xs',
-      hoverBorder: 'hover:border-amber-600 dark:hover:border-amber-400 hover:shadow-md',
-      titleColor: 'text-amber-950 dark:text-amber-200',
-      iconBg: 'bg-amber-600 text-white shadow-xs shadow-amber-500/30 border-amber-500',
-      iconColor: 'text-white',
-      valueColor: 'text-amber-950 dark:text-amber-100',
-      subColor: 'text-amber-900/80 dark:text-amber-200/90',
-    },
-    cogs: {
-      cardBg: 'bg-gradient-to-br from-violet-100/90 via-violet-50/70 to-card dark:from-violet-950/70 dark:via-violet-900/40 dark:to-card',
-      cardBorder: 'border-2 border-violet-300 dark:border-violet-700 shadow-xs',
-      hoverBorder: 'hover:border-violet-600 dark:hover:border-violet-400 hover:shadow-md',
-      titleColor: 'text-violet-900 dark:text-violet-200',
-      iconBg: 'bg-violet-600 text-white shadow-xs shadow-violet-500/30 border-violet-500',
-      iconColor: 'text-white',
-      valueColor: 'text-slate-950 dark:text-white',
-      subColor: 'text-violet-900/80 dark:text-violet-200/90',
-    },
-    expense: {
-      cardBg: 'bg-gradient-to-br from-rose-100/90 via-rose-50/70 to-card dark:from-rose-950/70 dark:via-rose-900/40 dark:to-card',
-      cardBorder: 'border-2 border-rose-300 dark:border-rose-700 shadow-xs',
-      hoverBorder: 'hover:border-rose-600 dark:hover:border-rose-400 hover:shadow-md',
-      titleColor: 'text-rose-950 dark:text-rose-200',
-      iconBg: 'bg-rose-600 text-white shadow-xs shadow-rose-500/30 border-rose-500',
-      iconColor: 'text-white',
-      valueColor: 'text-rose-700 dark:text-rose-300',
-      subColor: 'text-rose-900/80 dark:text-rose-200/90',
-    },
-    net_profit: {
-      cardBg: 'bg-gradient-to-br from-emerald-100/90 via-emerald-50/70 to-card dark:from-emerald-950/70 dark:via-emerald-900/40 dark:to-card',
-      cardBorder: 'border-2 border-emerald-300 dark:border-emerald-700 shadow-xs',
-      hoverBorder: 'hover:border-emerald-600 dark:hover:border-emerald-400 hover:shadow-md',
-      titleColor: 'text-emerald-900 dark:text-emerald-200',
-      iconBg: 'bg-emerald-600 text-white shadow-xs shadow-emerald-500/30 border-emerald-500',
-      iconColor: 'text-white',
-      valueColor: 'text-emerald-700 dark:text-emerald-300',
-      subColor: 'text-emerald-900/80 dark:text-emerald-200/90',
-    },
-  };
-
-  const style = variantStyles[variant];
-
+function ModuleTile({ module: m, hero }: { module: AppModule; hero: boolean }) {
+  const Icon = m.icon;
+  const extra = m.actions.filter((a) => a.href !== m.href);
   return (
     <div
-      className={`rounded-2xl border p-5 transition-all duration-200 ease-out relative ${style.cardBg} ${style.cardBorder} ${style.hoverBorder}`}
+      className={`group relative overflow-hidden rounded-3xl bg-gradient-to-br ${m.gradient} p-4 text-white shadow-lg ring-1 ring-black/5 transition duration-150 hover:-translate-y-1 hover:shadow-2xl active:scale-[0.98] sm:p-5 ${
+        hero ? 'col-span-2 min-h-[190px] lg:row-span-2 lg:min-h-[340px]' : 'min-h-[150px] sm:min-h-[170px]'
+      }`}
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <p className={`text-xs font-black uppercase tracking-wider truncate ${style.titleColor}`}>
-            {title}
-          </p>
-          <CardInfoTooltip title={title} urduDetail={urduDetail} />
-        </div>
-        <div className={`rounded-xl p-2.5 border shrink-0 ${style.iconBg} ${style.iconColor}`}>
-          <Icon className="h-4.5 w-4.5" />
-        </div>
+      <Link href={m.href} className="absolute inset-0 z-0" aria-label={m.label} />
+      <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
+      <div className="pointer-events-none absolute -bottom-12 -left-6 h-32 w-32 rounded-full bg-black/10" />
+
+      <div className="pointer-events-none relative flex items-start justify-between">
+        <span
+          className={`flex items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/30 backdrop-blur-sm ${
+            hero ? 'h-16 w-16 lg:h-20 lg:w-20' : 'h-12 w-12 sm:h-14 sm:w-14'
+          }`}
+        >
+          <Icon className={hero ? 'h-9 w-9 lg:h-11 lg:w-11' : 'h-7 w-7 sm:h-8 sm:w-8'} />
+        </span>
+        {m.shortcut && (
+          <kbd className="rounded-lg bg-black/25 px-2 py-0.5 font-mono text-xs font-black ring-1 ring-white/20">{m.shortcut}</kbd>
+        )}
       </div>
-      <p className={`mt-3 text-2xl sm:text-3xl font-black tracking-tight tabular-nums font-mono ${style.valueColor}`}>
-        {value}
-      </p>
-      <p className={`mt-1 text-xs font-semibold ${style.subColor}`}>{subtitle}</p>
+
+      <div className={`pointer-events-none relative ${hero ? 'mt-4 lg:mt-10' : 'mt-3'}`}>
+        <div className={`font-black leading-tight tracking-tight ${hero ? 'text-2xl sm:text-3xl lg:text-4xl' : 'text-base sm:text-xl'}`}>
+          {m.label}
+        </div>
+        <div className={`font-urdu leading-[2] text-white/90 ${hero ? 'text-lg lg:text-xl' : 'text-sm'}`}>{m.urdu}</div>
+        {hero && (
+          <div className="mt-2 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-black text-emerald-700 shadow-md lg:mt-4 lg:text-base">
+            Start Billing <ArrowRight className="h-4 w-4" />
+          </div>
+        )}
+      </div>
+
+      {extra.length > 0 && !hero && (
+        <div className="relative z-10 mt-2 flex flex-wrap gap-1.5">
+          {extra.map((a) => (
+            <Link
+              key={a.href}
+              href={a.href}
+              className="rounded-lg bg-white/20 px-2.5 py-1 text-[11px] font-bold ring-1 ring-white/25 transition hover:bg-white/35 sm:text-xs"
+            >
+              {a.label}
+            </Link>
+          ))}
+        </div>
+      )}
+      {hero && extra.length > 0 && (
+        <div className="relative z-10 mt-3 flex flex-wrap gap-2">
+          {extra.map((a) => (
+            <Link
+              key={a.href}
+              href={a.href}
+              className="rounded-xl bg-black/20 px-3 py-1.5 text-xs font-bold ring-1 ring-white/25 transition hover:bg-black/30"
+            >
+              {a.label}
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PanelHeader({ title, urdu, href }: { title: string; urdu: string; href: string }) {
+  return (
+    <div className="flex items-center justify-between border-b-2 border-border px-4 py-3">
+      <h2 className="text-base font-black text-foreground">
+        {title} <span className="font-urdu text-sm font-normal text-muted-foreground">· {urdu}</span>
+      </h2>
+      <Link href={href} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-primary hover:bg-primary/10">
+        View all <ArrowUpRight className="h-3.5 w-3.5" />
+      </Link>
     </div>
   );
 }
@@ -494,19 +525,13 @@ function EmptyState() {
       <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-muted/50">
         <Package className="h-6 w-6 text-muted-foreground" />
       </div>
-      <h3 className="mt-4 text-sm font-medium text-foreground">
-        No transactions yet
-      </h3>
-      <p className="mt-1 text-xs text-muted-foreground max-w-[240px]">
-        Start by adding products and making your first sale. Your activity will show up here.
-      </p>
-      <a
+      <h3 className="mt-4 text-sm font-bold text-foreground">No bills yet today</h3>
+      <Link
         href="/sales/new"
-        className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 transition-colors"
+        className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-emerald-700"
       >
-        Create First Sale
-        <ArrowUpRight className="h-3 w-3" />
-      </a>
+        Make the first sale <ArrowUpRight className="h-4 w-4" />
+      </Link>
     </div>
   );
 }

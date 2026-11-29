@@ -25,6 +25,8 @@ import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { exportToCSV } from '@/lib/export-csv';
 
 interface SuppliersClientProps {
+  /** Deep-link from the module button bar, e.g. ?action=add */
+  initialAction?: string;
   suppliers: Supplier[];
   userRole: UserRole;
   totalCount: number;
@@ -34,6 +36,7 @@ interface SuppliersClientProps {
 }
 
 export function SuppliersClient({
+  initialAction,
   suppliers,
   userRole,
   totalCount,
@@ -42,10 +45,18 @@ export function SuppliersClient({
   search: initialSearch,
 }: SuppliersClientProps) {
   const router = useRouter();
+  // Drop ?action=… once its form closes, so the button can open it again.
+  const clearAction = () => {
+    if (initialAction) router.replace('/suppliers', { scroll: false });
+  };
+  const closeAddModal = () => {
+    setIsAddModalOpen(false);
+    clearAction();
+  };
   const [search, setSearch] = useState(initialSearch);
   const [isPending, startTransition] = useTransition();
 
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(initialAction === 'add');
   const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
   const [supplierToDelete, setSupplierToDelete] = useState<Supplier | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -79,7 +90,7 @@ export function SuppliersClient({
       if (res.error) {
         setFormError(res.error);
       } else {
-        setIsAddModalOpen(false);
+        closeAddModal();
         router.refresh();
       }
     });

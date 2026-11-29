@@ -23,6 +23,7 @@ import {
   Download,
 } from 'lucide-react';
 import type { UserRole } from '@/lib/types';
+import { formatPKR } from '@/lib/types';
 import { exportToCSV } from '@/lib/export-csv';
 import {
   deleteProduct,
@@ -32,7 +33,6 @@ import {
   type ImeiSearchResult,
 } from './actions';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
-import { CurrencyDisplay } from '@/components/ui/currency-display';
 
 interface ProductRow {
   id: string;
@@ -51,6 +51,8 @@ interface ProductRow {
 
 interface ProductsTableProps {
   products: ProductRow[];
+  /** Index of the first row on this page (for the # column). */
+  rowOffset?: number;
   userRole: UserRole;
   currentPage: number;
   totalPages: number;
@@ -59,12 +61,15 @@ interface ProductsTableProps {
 
 export function ProductsTable({
   products,
+  rowOffset = 0,
   userRole,
   currentPage,
   totalPages,
   searchParams,
 }: ProductsTableProps) {
   const router = useRouter();
+  const pageUnits = products.reduce((sum, p) => sum + Math.max(0, p.stock_quantity), 0);
+  const pageStockValue = products.reduce((sum, p) => sum + Math.max(0, p.stock_quantity) * p.purchase_price, 0);
   const [productToDelete, setProductToDelete] = useState<ProductRow | null>(null);
   const [adjustingProduct, setAdjustingProduct] = useState<ProductRow | null>(null);
   const [adjustQty, setAdjustQty] = useState<number>(0);
@@ -314,127 +319,95 @@ export function ProductsTable({
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border bg-muted/40">
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">Product</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden sm:table-cell">Category</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden md:table-cell">Brand</th>
-                <th className="px-4 py-3 text-right font-medium text-muted-foreground">Sale Price</th>
-                <th className="px-4 py-3 text-right font-medium text-muted-foreground hidden lg:table-cell">Cost</th>
-                <th className="px-4 py-3 text-center font-medium text-muted-foreground">Stock</th>
-                <th className="px-4 py-3 text-center font-medium text-muted-foreground hidden sm:table-cell">Status</th>
+              <tr>
+                <th className="text-center w-10">#</th>
+                <th className="text-left">Product / Model</th>
+                <th className="text-left hidden md:table-cell">Brand</th>
+                <th className="text-left hidden lg:table-cell">Category</th>
+                <th className="text-right hidden sm:table-cell">Cost Price</th>
+                <th className="text-right">Sale Price</th>
+                <th className="text-right hidden lg:table-cell">Profit / Margin</th>
+                <th className="text-center">Stock</th>
+                <th className="text-right hidden md:table-cell">Stock Value</th>
+                <th className="text-center hidden sm:table-cell">Status</th>
                 {(canEdit || canDelete) && (
-                  <th className="px-4 py-3 text-right font-medium text-muted-foreground w-16">
+                  <th className="text-right w-14">
                     <span className="sr-only">Actions</span>
                   </th>
                 )}
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
-              {products.map((product) => {
+            <tbody>
+              {products.map((product, index) => {
                 const isOutOfStock = product.stock_quantity <= 0;
                 const isLowStock =
                   product.stock_quantity > 0 &&
                   product.stock_quantity <= product.low_stock_threshold;
+                const unitProfit = product.sale_price - product.purchase_price;
+                const margin = product.sale_price > 0 ? (unitProfit / product.sale_price) * 100 : 0;
+                const stockValue = Math.max(0, product.stock_quantity) * product.purchase_price;
 
                 return (
-                  <tr
-                    key={product.id}
-                    className={`transition-colors hover:bg-muted/30 ${
-                      !product.is_active ? 'opacity-60 bg-muted/10' : ''
-                    }`}
-                  >
-                    <td className="px-4 py-3.5">
+                  <tr key={product.id} className={!product.is_active ? 'opacity-60' : ''}>
+                    <td className="text-center font-mono text-xs text-muted-foreground">{rowOffset + index + 1}</td>
+                    <td>
                       <div className="flex items-center gap-3">
                         <div
-                          className={`flex h-9 w-9 items-center justify-center rounded-lg ${
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                             product.is_imei_tracked
-                              ? 'bg-primary/10 text-primary'
-                              : 'bg-muted text-muted-foreground'
+                              ? 'bg-gradient-to-br from-indigo-500 to-indigo-700 text-white'
+                              : 'bg-gradient-to-br from-slate-200 to-slate-300 text-slate-700 dark:from-slate-700 dark:to-slate-800 dark:text-slate-200'
                           }`}
                         >
-                          {product.is_imei_tracked ? (
-                            <Smartphone className="h-4 w-4" />
-                          ) : (
-                            <Package className="h-4 w-4" />
-                          )}
+                          {product.is_imei_tracked ? <Smartphone className="h-5 w-5" /> : <Package className="h-5 w-5" />}
                         </div>
                         <div className="min-w-0">
-                          <p className="font-medium text-foreground truncate max-w-[200px]">
-                            {product.name}
+                          <p className="max-w-[240px] truncate font-bold text-foreground">{product.name}</p>
+                          <p className="max-w-[240px] truncate text-xs text-muted-foreground">
+                            {product.is_imei_tracked && <span className="mr-1 font-bold text-indigo-600 dark:text-indigo-400">IMEI ·</span>}
+                            {product.model || '—'}
+                            <span className="md:hidden">{product.brand_name ? ` · ${product.brand_name}` : ''}</span>
                           </p>
-                          {product.model && (
-                            <p className="text-xs text-muted-foreground truncate">
-                              {product.model}
-                            </p>
-                          )}
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3.5 text-muted-foreground hidden sm:table-cell">
-                      {product.category_name || '—'}
+                    <td className="hidden font-semibold md:table-cell">{product.brand_name || '—'}</td>
+                    <td className="hidden whitespace-nowrap text-muted-foreground lg:table-cell">{product.category_name || '—'}</td>
+                    <td className="hidden text-right font-mono tabular-nums text-muted-foreground sm:table-cell">
+                      {formatPKR(product.purchase_price)}
                     </td>
-                    <td className="px-4 py-3.5 text-muted-foreground hidden md:table-cell">
-                      {product.brand_name || '—'}
+                    <td className="text-right font-mono font-black tabular-nums text-foreground">
+                      {formatPKR(product.sale_price)}
                     </td>
-                    <td className="px-4 py-3.5 text-right font-medium text-foreground">
-                      <CurrencyDisplay amount={product.sale_price} isPaisas={true} size="xs" />
-                    </td>
-                    <td className="px-4 py-3.5 text-right text-muted-foreground hidden lg:table-cell">
-                      <CurrencyDisplay amount={product.purchase_price} isPaisas={true} size="xs" variant="muted" />
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center justify-center gap-1.5">
-                        {product.is_imei_tracked ? (
-                          <span
-                            className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-bold ${
-                              isOutOfStock
-                                ? 'bg-rose-100 border border-rose-300 text-rose-950 dark:bg-rose-950/70 dark:border-rose-700 dark:text-rose-200'
-                                : isLowStock
-                                ? 'bg-amber-100 border border-amber-300 text-amber-950 dark:bg-amber-950/70 dark:border-amber-700 dark:text-amber-200'
-                                : 'bg-primary/15 border border-primary/30 text-primary dark:text-primary-foreground'
-                            }`}
-                          >
-                            <Smartphone className="h-3 w-3" />
-                            {product.stock_quantity} in stock
-                          </span>
-                        ) : (
-                          <>
-                            {isLowStock && (
-                              <AlertTriangle className="h-3.5 w-3.5 text-amber-600 flex-shrink-0" />
-                            )}
-                            <span
-                              className={`font-black ${
-                                isOutOfStock
-                                  ? 'text-rose-700 dark:text-rose-300'
-                                  : isLowStock
-                                  ? 'text-amber-700 dark:text-amber-300'
-                                  : 'text-foreground'
-                              }`}
-                            >
-                              {product.stock_quantity}
-                              {isOutOfStock && ' (0)'}
-                            </span>
-                          </>
-                        )}
+                    <td
+                      className={`hidden text-right font-mono font-bold tabular-nums lg:table-cell ${
+                        unitProfit >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
+                      }`}
+                    >
+                      <div>{formatPKR(unitProfit)}</div>
+                      <div className={`text-xs font-semibold ${margin >= 10 ? 'text-emerald-600 dark:text-emerald-400' : margin >= 0 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                        {margin.toFixed(1)}% margin
                       </div>
                     </td>
-                    <td className="px-4 py-3.5 text-center hidden sm:table-cell">
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider ${
-                          product.is_active
-                            ? 'bg-emerald-100 border border-emerald-400 text-emerald-950 dark:bg-emerald-950/70 dark:border-emerald-600 dark:text-emerald-200'
-                            : 'bg-muted border border-border text-slate-700 dark:text-slate-300'
-                        }`}
-                      >
+                    <td className="text-center">
+                      <span className={`sf-pill ${isOutOfStock ? 'sf-pill-bad' : isLowStock ? 'sf-pill-warn' : 'sf-pill-ok'}`}>
+                        {isLowStock && <AlertTriangle className="h-3 w-3" />}
+                        {product.stock_quantity}
+                        <span className="font-semibold normal-case">{isOutOfStock ? ' · Out' : isLowStock ? ' · Low' : ''}</span>
+                      </span>
+                    </td>
+                    <td className="hidden text-right font-mono tabular-nums md:table-cell">{formatPKR(stockValue)}</td>
+                    <td className="hidden text-center sm:table-cell">
+                      <span className={`sf-pill ${product.is_active ? 'sf-pill-ok' : 'sf-pill-muted'}`}>
                         {product.is_active ? 'Active' : 'Archived'}
                       </span>
                     </td>
                     {(canEdit || canDelete) && (
-                      <td className="px-4 py-3.5 text-right">
+                      <td className="text-right">
                         <button
                           type="button"
                           onClick={(e) => handleToggleMenu(e, product.id)}
-                          className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+                          className="rounded-lg border-2 border-border bg-background p-1.5 text-foreground transition-colors hover:border-primary hover:text-primary cursor-pointer"
                           title="Actions"
                           aria-label="Actions"
                         >
@@ -446,6 +419,21 @@ export function ProductsTable({
                 );
               })}
             </tbody>
+            <tfoot>
+              <tr>
+                <td className="text-center">Σ</td>
+                <td>This page: {products.length} products</td>
+                <td className="hidden md:table-cell" />
+                <td className="hidden lg:table-cell" />
+                <td className="hidden sm:table-cell" />
+                <td />
+                <td className="hidden lg:table-cell" />
+                <td className="text-center font-mono">{pageUnits}</td>
+                <td className="hidden text-right font-mono md:table-cell">{formatPKR(pageStockValue)}</td>
+                <td className="hidden sm:table-cell" />
+                {(canEdit || canDelete) && <td />}
+              </tr>
+            </tfoot>
           </table>
         </div>
       </div>

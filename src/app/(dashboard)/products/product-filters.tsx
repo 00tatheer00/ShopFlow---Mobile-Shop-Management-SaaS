@@ -21,6 +21,7 @@ interface ProductFiltersProps {
   currentCategory: string;
   currentBrand: string;
   currentStatus?: string;
+  currentStock?: string;
 }
 
 export function ProductFilters({
@@ -30,6 +31,7 @@ export function ProductFilters({
   currentCategory,
   currentBrand,
   currentStatus = 'active',
+  currentStock = '',
 }: ProductFiltersProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -62,10 +64,10 @@ export function ProductFilters({
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <input
           type="text"
-          placeholder="Search products..."
+          placeholder="Search by name… (e.g. Galaxy, iPhone)"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="h-10 w-full rounded-lg border border-input bg-background pl-10 pr-8 text-sm placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          className="h-11 w-full rounded-xl border-2 border-input font-semibold bg-background pl-10 pr-8 text-sm placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
         {search && (
           <button
@@ -83,9 +85,20 @@ export function ProductFilters({
 
       <div className="flex flex-wrap gap-2">
         <select
+          value={currentStock}
+          onChange={(e) => updateQuery({ stock: e.target.value || null })}
+          className="h-11 rounded-xl border-2 border-input font-semibold bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+        >
+          <option value="">Any Stock</option>
+          <option value="in">In Stock</option>
+          <option value="low">Low Stock</option>
+          <option value="out">Out of Stock</option>
+        </select>
+
+        <select
           value={currentStatus}
           onChange={(e) => updateQuery({ status: e.target.value || null })}
-          className="h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          className="h-11 rounded-xl border-2 border-input font-semibold bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         >
           <option value="active">Active Only</option>
           <option value="inactive">Archived / Inactive</option>
@@ -95,7 +108,7 @@ export function ProductFilters({
         <select
           value={currentCategory}
           onChange={(e) => updateQuery({ category: e.target.value || null })}
-          className="h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          className="h-11 rounded-xl border-2 border-input font-semibold bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         >
           <option value="">All Categories</option>
           {categories.map((cat) => (
@@ -108,7 +121,7 @@ export function ProductFilters({
         <select
           value={currentBrand}
           onChange={(e) => updateQuery({ brand: e.target.value || null })}
-          className="h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          className="h-11 rounded-xl border-2 border-input font-semibold bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         >
           <option value="">All Brands</option>
           {brands.map((b) => (
@@ -118,7 +131,7 @@ export function ProductFilters({
           ))}
         </select>
 
-        {(currentSearch || currentCategory || currentBrand) && (
+        {(currentSearch || currentCategory || currentBrand || currentStock) && (
           <button
             onClick={() => {
               setSearch('');

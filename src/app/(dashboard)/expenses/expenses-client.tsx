@@ -26,6 +26,8 @@ import { exportToCSV } from '@/lib/export-csv';
 import { CardInfoTooltip } from '@/components/ui/card-info-tooltip';
 
 interface ExpensesClientProps {
+  /** Deep-link from the module button bar, e.g. ?action=add */
+  initialAction?: string;
   expenses: (Expense & { category?: ExpenseCategory | null })[];
   categories: ExpenseCategory[];
   userRole: UserRole;
@@ -38,6 +40,7 @@ interface ExpensesClientProps {
 }
 
 export function ExpensesClient({
+  initialAction,
   expenses,
   categories,
   userRole,
@@ -49,9 +52,17 @@ export function ExpensesClient({
   selectedCategory,
 }: ExpensesClientProps) {
   const router = useRouter();
+  // Drop ?action=… once its form closes, so the button can open it again.
+  const clearAction = () => {
+    if (initialAction) router.replace('/expenses', { scroll: false });
+  };
+  const closeAddModal = () => {
+    setIsAddModalOpen(false);
+    clearAction();
+  };
   const [isPending, startTransition] = useTransition();
 
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(initialAction === 'add');
   const [isAddCatModalOpen, setIsAddCatModalOpen] = useState(false);
   const [newCatName, setNewCatName] = useState('');
   const [expenseToEdit, setExpenseToEdit] = useState<(Expense & { category?: ExpenseCategory | null }) | null>(null);
@@ -85,7 +96,7 @@ export function ExpensesClient({
       if (res.error) {
         setFormError(res.error);
       } else {
-        setIsAddModalOpen(false);
+        closeAddModal();
         router.refresh();
       }
     });

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { requireShopAccess } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
-import { DashboardContent } from '@/components/dashboard/dashboard-content';
+import { DashboardContent, type RecentSaleRow, type LowStockRow } from '@/components/dashboard/dashboard-content';
 
 export const metadata: Metadata = {
   title: 'Dashboard',
@@ -86,7 +86,7 @@ export default async function DashboardPage() {
     // 6. Products & Stock
     supabase
       .from('products')
-      .select('id, stock_quantity, low_stock_threshold')
+      .select('id, name, model, stock_quantity, low_stock_threshold')
       .eq('shop_id', user.shop_id!)
       .eq('is_active', true),
 
@@ -94,12 +94,12 @@ export default async function DashboardPage() {
     supabase
       .from('sales')
       .select(`
-        id, invoice_number, total_amount, status, created_at,
+        id, invoice_number, total_amount, amount_paid, amount_due, payment_method, status, created_at,
         customers(name)
       `)
       .eq('shop_id', user.shop_id!)
       .order('created_at', { ascending: false })
-      .limit(6),
+      .limit(8),
 
     // 8. Subscription Status
     supabase
@@ -188,12 +188,41 @@ export default async function DashboardPage() {
       .then(() => {});
   }
 
+  const recentSaleRows: RecentSaleRow[] = (recentSales ?? []).map((sale) => {
+    const customer = Array.isArray(sale.customers) ? sale.customers[0] : sale.customers;
+    return {
+      id: sale.id,
+      invoice_number: sale.invoice_number,
+      customer_name: customer?.name ?? null,
+      total_amount: sale.total_amount,
+      amount_paid: sale.amount_paid,
+      amount_due: sale.amount_due,
+      payment_method: sale.payment_method,
+      status: sale.status,
+      created_at: sale.created_at,
+    };
+  });
+
+  const lowStockRows: LowStockRow[] = (productsData ?? [])
+    .filter((p) => p.stock_quantity <= p.low_stock_threshold)
+    .sort((a, b) => a.stock_quantity - b.stock_quantity)
+    .slice(0, 8)
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      model: p.model,
+      stock_quantity: p.stock_quantity,
+      low_stock_threshold: p.low_stock_threshold,
+    }));
+
   return (
     <DashboardContent
       metrics={metrics}
       userName={user.full_name}
       role={user.role}
       subscription={currentSubscription}
+      recentSales={recentSaleRows}
+      lowStock={lowStockRows}
     />
   );
 }
