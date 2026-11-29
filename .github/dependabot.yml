@@ -1,0 +1,60 @@
+# Dependabot: weekly dependency update pull requests against main
+# (the branch Vercel deploys to production).
+# CI (lint, type check, build, database tests) runs on every PR it opens,
+# so a breaking update is caught before merge.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: main
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Asia/Karachi
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+    commit-message:
+      prefix: chore(deps)
+      prefix-development: chore(deps-dev)
+    groups:
+      # A package joins the first group it matches, so specific groups come first.
+      # Keep Next.js and its ESLint config on the same version
+      nextjs:
+        patterns:
+          - next
+          - eslint-config-next
+      react:
+        patterns:
+          - react
+          - react-dom
+          - "@types/react"
+          - "@types/react-dom"
+      # Everything else: one PR for all minor/patch updates
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # Held back until the lint toolchain supports them (Nov 2026):
+      # eslint-config-next's react/import/jsx-a11y plugins support eslint <=9,
+      # and typescript-eslint requires typescript <6.1.
+      # Remove these entries once support lands.
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # Matches the Node.js runtime (22); bump together with CI/engines.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: main
+    schedule:
+      interval: monthly
+    labels:
+      - dependencies
+    commit-message:
+      prefix: ci

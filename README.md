@@ -30,7 +30,7 @@ ShopFlow is a modern, high-performance web platform built for mobile phone retai
 
 ### Prerequisites
 
-- Node.js 20 or later
+- Node.js 22 or later
 - npm 10 or later
 - Supabase project
 
@@ -67,6 +67,20 @@ Run the SQL migration scripts in `supabase/migrations/` sequentially in your Sup
 - `008_shop_subscriptions.sql`
 - `009_fast_pos_checkout.sql`
 - `010_update_subscription_price_to_8000.sql`
+- `011` … `019` (all remaining files, in order)
+
+`018_production_sync.sql` records changes that were applied to production on 2026-11-29; it is safe to re-run.
+
+### Tests and checks
+
+| Command | Purpose |
+|---|---|
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript without emitting |
+| `npm run build` | Production build |
+| `npm run test:db` | Applies every migration to a throwaway PostgreSQL 15+ database and checks tenant isolation, role rules and checkout/udhaar functions |
+
+`npm run test:db` needs `psql` and the standard `PG*` variables, e.g. `PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres npm run test:db`. It drops and recreates the `shopflow_test` database; never point it at a Supabase project. CI runs all of these on every push to `main`.
 
 ### 4. Run Development Server
 
@@ -89,7 +103,7 @@ shopflow/
 │   │   └── admin/           # Platform administration portal
 │   ├── components/          # Reusable UI components and dashboard layouts
 │   └── lib/                 # Database clients, auth helpers, types, validations
-├── supabase/                # PostgreSQL schema and migration scripts
+├── supabase/                # PostgreSQL migrations (migrations/) and database tests (tests/)
 ├── public/                  # Static assets and PWA icons
 └── package.json
 ```
