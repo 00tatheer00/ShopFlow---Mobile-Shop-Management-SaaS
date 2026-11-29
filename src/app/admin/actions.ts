@@ -102,6 +102,20 @@ export async function createShopAction(formData: FormData) {
     .maybeSingle();
 
   if (existingProfile) {
+    // A user can only be an active member of one shop.
+    const { data: existingMembership } = await supabase
+      .from('shop_users')
+      .select('id')
+      .eq('user_id', existingProfile.id)
+      .eq('is_active', true)
+      .limit(1)
+      .maybeSingle();
+
+    if (existingMembership) {
+      return {
+        error: `${result.data.owner_email} already belongs to another shop. Use a different owner email.`,
+      };
+    }
     ownerUserId = existingProfile.id;
   } else if (adminClient) {
     // Create new Supabase Auth user with admin client
@@ -160,8 +174,9 @@ export async function createShopAction(formData: FormData) {
     return { error: 'Failed to create shop record.' };
   }
 
-  // 5. Create default shop settings
-  await supabase.from('shop_settings').insert({
+  // 5. Default shop settings (a database trigger creates the row on insert;
+  //    upsert applies the provisioning defaults either way)
+  await supabase.from('shop_settings').upsert({
     shop_id: shop.id,
     receipt_header: shop.name,
     receipt_footer: 'Thank you for your business!',
@@ -169,7 +184,7 @@ export async function createShopAction(formData: FormData) {
     default_payment_method: 'cash',
     invoice_prefix: 'INV',
     next_invoice_number: 1,
-  });
+  }, { onConflict: 'shop_id' });
 
   // 6. Link Owner in shop_users
   const { error: shopUserError } = await supabase.from('shop_users').insert({
@@ -181,6 +196,9 @@ export async function createShopAction(formData: FormData) {
 
   if (shopUserError) {
     console.error('Shop user link error:', shopUserError);
+    // Don't leave an ownerless shop behind
+    await supabase.from('shops').delete().eq('id', shop.id);
+    return { error: 'Failed to link the owner account to the new shop.' };
   }
 
   // 7. Log Super Admin Action in audit_logs

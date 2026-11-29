@@ -1,3 +1,7 @@
+-- NOTE: historical snapshot identical to migrations/001_initial_schema.sql.
+-- It does NOT include migrations 002+ (including the 011 security hardening).
+-- To set up a database, apply every file in supabase/migrations/ in order.
+
 -- ============================================
 -- ShopFlow — Complete Database Schema
 -- Supabase PostgreSQL

@@ -9,9 +9,10 @@ import { updateShopProfile } from './actions';
 
 interface ShopProfileFormProps {
   shop: Shop;
+  canEdit?: boolean;
 }
 
-export function ShopProfileForm({ shop }: ShopProfileFormProps) {
+export function ShopProfileForm({ shop, canEdit = true }: ShopProfileFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
@@ -149,10 +150,13 @@ export function ShopProfileForm({ shop }: ShopProfileFormProps) {
           />
         </div>
 
-        <div className="flex justify-end pt-3 border-t border-border">
+        <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
+          {!canEdit && (
+            <p className="text-xs text-muted-foreground">Only the shop owner can change these settings.</p>
+          )}
           <button
             type="submit"
-            disabled={isPending}
+            disabled={isPending || !canEdit}
             className="rounded-lg bg-primary px-6 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
           >
             {isPending ? 'Saving...' : 'Save Profile'}

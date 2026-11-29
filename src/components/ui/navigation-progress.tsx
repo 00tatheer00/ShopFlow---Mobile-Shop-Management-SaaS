@@ -8,18 +8,24 @@ export function NavigationProgress() {
   const searchParams = useSearchParams();
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
+  const routeKey = `${pathname}?${searchParams?.toString() ?? ''}`;
+  const [lastRouteKey, setLastRouteKey] = useState(routeKey);
+
+  // When the URL finishes updating, complete the bar. Adjusting state during
+  // render on a changed key avoids a cascading effect re-render.
+  if (routeKey !== lastRouteKey) {
+    setLastRouteKey(routeKey);
+    if (loading) setProgress(100);
+  }
 
   useEffect(() => {
-    // When URL finishes updating, complete progress bar
-    if (loading) {
-      setProgress(100);
-      const timer = setTimeout(() => {
-        setLoading(false);
-        setProgress(0);
-      }, 200);
-      return () => clearTimeout(timer);
-    }
-  }, [pathname, searchParams]);
+    if (progress !== 100) return;
+    const timer = setTimeout(() => {
+      setLoading(false);
+      setProgress(0);
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [progress]);
 
   useEffect(() => {
     const handleAnchorClick = (e: MouseEvent) => {

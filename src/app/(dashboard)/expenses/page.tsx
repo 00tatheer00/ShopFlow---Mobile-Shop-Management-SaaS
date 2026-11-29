@@ -57,7 +57,7 @@ export default async function ExpensesPage(props: {
   const todayTotal = (todayData || []).reduce((sum: number, item: { amount: number | null }) => sum + (item.amount || 0), 0);
   const monthTotal = (monthData || []).reduce((sum: number, item: { amount: number | null }) => sum + (item.amount || 0), 0);
 
-  const expenses = (rawExpenses || []).map((exp: Record<string, any>) => ({
+  const expenses = (rawExpenses || []).map((exp) => ({
     id: exp.id,
     shop_id: exp.shop_id,
     category_id: exp.category_id,

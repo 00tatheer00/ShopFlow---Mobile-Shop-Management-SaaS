@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Download, WifiOff, X, Smartphone, CheckCircle2 } from 'lucide-react';
+import { useIsIos, useIsStandalone } from '@/lib/use-client-env';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -12,22 +13,13 @@ interface BeforeInstallPromptEvent extends Event {
 export function PwaManager() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showBanner, setShowBanner] = useState(false);
-  const [isStandalone, setIsStandalone] = useState(false);
-  const [isIos, setIsIos] = useState(false);
+  const [justInstalled, setIsStandalone] = useState(false);
+  const isStandaloneMode = useIsStandalone();
+  const isStandalone = isStandaloneMode || justInstalled;
+  const isIos = useIsIos();
   const [showIosGuide, setShowIosGuide] = useState(false);
 
   useEffect(() => {
-    // 1. Check if already installed / standalone
-    const isStandaloneMode =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
-    setIsStandalone(isStandaloneMode);
-
-    // 2. Detect iOS
-    const userAgent = window.navigator.userAgent.toLowerCase();
-    const isApple = /iphone|ipad|ipod/.test(userAgent);
-    setIsIos(isApple);
-
     // 3. Register Service Worker
     if ('serviceWorker' in navigator && process.env.NODE_ENV !== 'test') {
       window.addEventListener('load', () => {
@@ -81,7 +73,7 @@ export function PwaManager() {
       if (!dismissedUntil || Date.now() > parseInt(dismissedUntil, 10)) {
         // Show after 3 seconds of usage
         setTimeout(() => {
-          if (!isStandaloneMode) {
+          if (!window.matchMedia('(display-mode: standalone)').matches) {
             setShowBanner(true);
           }
         }, 3000);

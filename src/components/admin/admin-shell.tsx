@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { AuthUser } from '@/lib/types';
 import { logoutAction } from '@/app/(auth)/actions';
+import { clearClientCaches } from '@/lib/clear-client-caches';
 import { NavigationProgress } from '@/components/ui/navigation-progress';
 import { AppUpdateNotifier } from '@/components/ui/app-update-notifier';
 import { PwaInstallButton } from '@/components/pwa/pwa-install-button';
@@ -141,7 +142,7 @@ export function AdminShell({ user, children }: AdminShellProps) {
                 <p className="truncate text-[11px] text-muted-foreground">{user.email}</p>
               </div>
             </div>
-            <form action={logoutAction}>
+            <form action={logoutAction} onSubmit={clearClientCaches}>
               <button
                 type="submit"
                 className="rounded-lg p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"

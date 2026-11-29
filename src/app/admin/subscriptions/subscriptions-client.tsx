@@ -5,7 +5,6 @@ import {
   CreditCard,
   CheckCircle2,
   Clock,
-  AlertCircle,
   Mail,
   Search,
   Check,
@@ -16,9 +15,6 @@ import {
   PlusCircle,
   Eye,
   X,
-  Phone,
-  FileText,
-  BadgeAlert,
   Download,
 } from 'lucide-react';
 import type { ShopSubscription, Shop, EmailLog } from '@/lib/types';
@@ -882,10 +878,13 @@ export function SubscriptionsClient({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto mt-4 rounded-xl border border-border p-4 bg-slate-950">
-              <div
-                dangerouslySetInnerHTML={{ __html: previewEmail.content_html }}
-                className="text-xs"
+            <div className="flex-1 overflow-hidden mt-4 rounded-xl border border-border bg-slate-950">
+              {/* Sandboxed iframe: stored email HTML can never run script in the admin app */}
+              <iframe
+                title="Email preview"
+                sandbox=""
+                srcDoc={previewEmail.content_html}
+                className="h-[60vh] w-full border-0"
               />
             </div>
           </div>

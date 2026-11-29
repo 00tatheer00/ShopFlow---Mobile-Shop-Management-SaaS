@@ -15,5 +15,5 @@ export default async function SettingsPage() {
     .eq('id', user.shop_id!)
     .single();
 
-  return <ShopProfileForm shop={shop!} />;
+  return <ShopProfileForm shop={shop!} canEdit={user.role === 'shop_owner'} />;
 }

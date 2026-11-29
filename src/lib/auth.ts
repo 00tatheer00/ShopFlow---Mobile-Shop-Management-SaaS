@@ -34,6 +34,10 @@ export const getAuthUser = cache(async (): Promise<AuthUser> => {
       `)
       .eq('user_id', user.id)
       .eq('is_active', true)
+      // Same ordering as get_user_shop_id() in the database
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
+      .limit(1)
       .maybeSingle(),
     supabase
       .from('profiles')

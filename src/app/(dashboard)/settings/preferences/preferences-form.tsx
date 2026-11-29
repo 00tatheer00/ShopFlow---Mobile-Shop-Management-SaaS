@@ -11,9 +11,10 @@ import { CURRENT_APP_VERSION } from '@/lib/app-version';
 
 interface PreferencesFormProps {
   settings: ShopSettings | null;
+  canEdit?: boolean;
 }
 
-export function PreferencesForm({ settings }: PreferencesFormProps) {
+export function PreferencesForm({ settings, canEdit = true }: PreferencesFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
@@ -156,10 +157,13 @@ export function PreferencesForm({ settings }: PreferencesFormProps) {
           />
         </div>
 
-        <div className="flex justify-end pt-3 border-t border-border">
+        <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
+          {!canEdit && (
+            <p className="text-xs text-muted-foreground">Only the shop owner can change these settings.</p>
+          )}
           <button
             type="submit"
-            disabled={isPending}
+            disabled={isPending || !canEdit}
             className="rounded-lg bg-primary px-6 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
           >
             {isPending ? 'Saving...' : 'Save Preferences'}

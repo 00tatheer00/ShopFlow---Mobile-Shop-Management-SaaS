@@ -9,7 +9,6 @@ import {
   ShieldCheck,
   ChevronDown,
   ChevronUp,
-  Clock,
   ArrowRight,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -26,7 +25,7 @@ export function AppUpdateNotifier() {
   const [showPopup, setShowPopup] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
-  const [isChecking, setIsChecking] = useState(false);
+  const [, setIsChecking] = useState(false);
   const isMountedRef = useRef(true);
 
   // Initialize client version in local/session state on first mount
@@ -97,7 +96,7 @@ export function AppUpdateNotifier() {
           description: `You are running the latest version (v${localVersion}).`,
         });
       }
-    } catch (err) {
+    } catch {
       if (manual) {
         toast.error('Could not check for updates', {
           description: 'Please check your internet connection.',

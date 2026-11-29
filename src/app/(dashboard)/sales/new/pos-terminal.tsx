@@ -117,6 +117,8 @@ interface PosTerminalProps {
   shopName: string;
   shopPhone?: string | null;
   shopAddress?: string | null;
+  /** Owners/managers may discount below the list price; cashiers may not. */
+  canOverridePrice?: boolean;
 }
 
 interface CartItem {
@@ -135,6 +137,7 @@ export function PosTerminal({
   shopName,
   shopPhone,
   shopAddress,
+  canOverridePrice = false,
 }: PosTerminalProps) {
   const [isPending, startTransition] = useTransition();
 
@@ -267,6 +270,23 @@ export function PosTerminal({
   function updatePrice(index: number, newPrice: number) {
     setCart((prev) =>
       prev.map((it, i) => (i === index ? { ...it, unit_price: Math.max(0, newPrice) } : it))
+    );
+  }
+
+  // Cashiers can raise a price but not go below the listed price (the
+  // database enforces the same rule in process_sale).
+  function commitPrice(index: number) {
+    if (canOverridePrice) return;
+    setCart((prev) =>
+      prev.map((it, i) => {
+        if (i !== index) return it;
+        const listPrice = toRupees(it.product.sale_price);
+        if (it.unit_price < listPrice) {
+          toast.error(`Only the owner or a manager can sell below Rs. ${listPrice.toLocaleString()}.`);
+          return { ...it, unit_price: listPrice };
+        }
+        return it;
+      })
     );
   }
 
@@ -693,6 +713,8 @@ export function PosTerminal({
                         type="number"
                         value={item.unit_price}
                         onChange={(e) => updatePrice(idx, Number(e.target.value))}
+                        onBlur={() => commitPrice(idx)}
+                        min={canOverridePrice ? 0 : toRupees(item.product.sale_price)}
                         className="w-20 rounded border-2 border-border bg-background px-1.5 py-0.5 text-xs font-black text-foreground focus:outline-none focus:border-primary"
                       />
                     </div>

@@ -57,7 +57,7 @@ export function UdhaarClient({
   const [isCreditModalOpen, setIsCreditModalOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const canManage = hasPermission(userRole, 'payments:create');
+  const canManage = hasPermission(userRole, 'udhaar:payment');
 
   // Filter debtors
   const filteredDebtors = customersWithBalance.filter((c) => {

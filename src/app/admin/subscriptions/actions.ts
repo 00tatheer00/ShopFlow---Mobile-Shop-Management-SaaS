@@ -164,7 +164,7 @@ export async function approveSubscriptionPayment(payload: ApprovePaymentPayload)
  * Super Admin Action: Revoke / Mark Unpaid (if marked by mistake)
  */
 export async function revokeSubscriptionPayment(subscriptionId: string) {
-  const user = await requireSuperAdmin();
+  await requireSuperAdmin();
   const supabase = await createClient();
 
   const { data: sub } = await supabase

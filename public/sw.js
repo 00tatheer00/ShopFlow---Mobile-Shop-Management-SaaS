@@ -1,9 +1,9 @@
 // ShopFlow Service Worker
-const CACHE_NAME = 'shopflow-v1.2.0';
+// Bumping the name purges older caches on activate (v1.2.0 cached signed-in pages).
+const CACHE_NAME = 'shopflow-v1.3.0';
 const OFFLINE_URL = '/offline';
 
 const PRECACHE_ASSETS = [
-  '/',
   '/offline',
   '/manifest.json',
   '/icons/icon-192x192.png',
@@ -65,34 +65,21 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Navigation requests (HTML pages)
+  // 3. Navigation requests (HTML pages): network only.
+  // Signed-in pages contain shop data (sales, customer ledgers), so they are
+  // never written to the cache, where they would outlive a logout on a shared
+  // device. Offline, show the offline page instead.
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          // If valid response, clone into cache
-          if (response && response.status === 200) {
-            const responseClone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(request, responseClone);
-            });
-          }
-          return response;
-        })
-        .catch(async () => {
-          // Fallback to cache, or offline page
-          const cachedResponse = await caches.match(request);
-          if (cachedResponse) {
-            return cachedResponse;
-          }
-          const offlineResponse = await caches.match(OFFLINE_URL);
-          if (offlineResponse) {
-            return offlineResponse;
-          }
-          return new Response('Internet disconnect hai. Please refresh.', {
-            headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-          });
-        })
+      fetch(request).catch(async () => {
+        const offlineResponse = await caches.match(OFFLINE_URL);
+        if (offlineResponse) {
+          return offlineResponse;
+        }
+        return new Response('Internet disconnect hai. Please refresh.', {
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        });
+      })
     );
     return;
   }
@@ -138,15 +125,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Default: Network with cache fallback
-  event.respondWith(
-    fetch(request).catch(() => caches.match(request))
-  );
+  // Default (RSC payloads, data requests): straight to the network, no caching.
 });
 
 // Listen for message from client (e.g. skipWaiting)
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
+  }
+  // Sent on logout: drop everything except the precached app shell.
+  if (event.data && event.data.type === 'CLEAR_USER_CACHE') {
+    event.waitUntil(
+      caches.keys().then((names) => Promise.all(names.map((name) => caches.delete(name))))
+    );
   }
 });

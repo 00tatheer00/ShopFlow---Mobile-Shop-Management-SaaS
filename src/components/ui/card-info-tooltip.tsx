@@ -1,5 +1,6 @@
 'use client';
 
+import { useIsClient } from '@/lib/use-client-env';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
@@ -20,13 +21,10 @@ interface Coords {
 
 export function CardInfoTooltip({ title, urduDetail, className = '', variant = 'default' }: CardInfoTooltipProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useIsClient();
   const [coords, setCoords] = useState<Coords | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const updatePosition = useCallback(() => {
     if (!buttonRef.current) return;

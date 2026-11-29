@@ -8,9 +8,14 @@ export async function updateSession(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  // Public routes that don't require authentication
-  const publicRoutes = ['/login', '/forgot-password', '/reset-password', '/privacy', '/terms'];
-  const isPublicRoute = publicRoutes.some((route) => pathname.startsWith(route));
+  // Pages anyone may open, signed in or not
+  const publicRoutes = ['/reset-password', '/privacy', '/terms', '/offline', '/api/version'];
+  // Sign-in pages: signed-in users are sent on to the dashboard
+  const authRoutes = ['/login', '/forgot-password'];
+  const matches = (route: string) => pathname === route || pathname.startsWith(`${route}/`);
+  const isAuthRoute = authRoutes.some(matches);
+  // "/" decides for itself (redirects to /login or /dashboard)
+  const isPublicRoute = pathname === '/' || isAuthRoute || publicRoutes.some(matches);
 
   const allCookies = request.cookies.getAll();
   const hasAuthCookie = allCookies.some(
@@ -78,8 +83,9 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // If user is logged in and trying to access login page, redirect to dashboard
-  if (user && isPublicRoute) {
+  // If user is logged in and opens a sign-in page, redirect to dashboard.
+  // (/reset-password is excluded: the recovery link signs the user in first.)
+  if (user && isAuthRoute) {
     const url = request.nextUrl.clone();
     url.pathname = '/dashboard';
     return NextResponse.redirect(url);
