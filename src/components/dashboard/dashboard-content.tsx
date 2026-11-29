@@ -60,7 +60,7 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
       <section className="grid gap-3 sm:grid-cols-[1fr_260px]" aria-label="Sale">
         <Link
           href="/sales/new"
-          className="group relative flex items-center gap-4 overflow-hidden rounded-2xl border-b-4 border-emerald-800 bg-gradient-to-r from-emerald-600 to-emerald-700 px-4 py-3 text-white shadow-md transition active:translate-y-0.5 active:border-b-2"
+          className="group relative flex items-center gap-4 overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-700 px-4 py-3 text-white shadow-md transition hover:shadow-lg hover:brightness-105 active:scale-[0.99]"
         >
           <span className="emoji flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-3xl shadow-sm" aria-hidden="true">
             🛒
@@ -74,7 +74,7 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
         </Link>
         <Link
           href="/sales"
-          className="flex items-center gap-3 rounded-2xl border border-b-4 border-emerald-200 bg-card px-4 py-3 shadow-sm transition hover:border-emerald-300 active:translate-y-0.5 active:border-b dark:border-emerald-900"
+          className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99]"
         >
           <span className="emoji flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-2xl dark:bg-emerald-950" aria-hidden="true">
             🧾
@@ -219,19 +219,6 @@ const HOME_TILES: HomeTile[] = [
   { emoji: '⚙️', ur: 'سیٹنگ', en: 'Settings', href: '/settings', tone: 'slate', manageOnly: true },
 ];
 
-const TILE_TONE: Record<TileTone, string> = {
-  green: 'border-emerald-200 border-b-emerald-400 dark:border-emerald-900',
-  teal: 'border-teal-200 border-b-teal-400 dark:border-teal-900',
-  violet: 'border-violet-200 border-b-violet-400 dark:border-violet-900',
-  red: 'border-rose-200 border-b-rose-400 dark:border-rose-900',
-  orange: 'border-orange-200 border-b-orange-400 dark:border-orange-900',
-  sky: 'border-sky-200 border-b-sky-400 dark:border-sky-900',
-  pink: 'border-pink-200 border-b-pink-400 dark:border-pink-900',
-  cyan: 'border-cyan-200 border-b-cyan-400 dark:border-cyan-900',
-  slate: 'border-slate-200 border-b-slate-400 dark:border-slate-700',
-  amber: 'border-amber-200 border-b-amber-400 dark:border-amber-900',
-};
-
 const TILE_CHIP: Record<TileTone, string> = {
   green: 'bg-emerald-50 dark:bg-emerald-950',
   teal: 'bg-teal-50 dark:bg-teal-950',
@@ -245,20 +232,20 @@ const TILE_CHIP: Record<TileTone, string> = {
   amber: 'bg-amber-50 dark:bg-amber-950',
 };
 
-const MONEY_TONE: Record<'green' | 'teal' | 'violet' | 'red' | 'orange' | 'sky', { bar: string; chip: string; value: string }> = {
-  green: { bar: 'border-l-emerald-500', chip: 'bg-emerald-50 dark:bg-emerald-950', value: 'text-emerald-700 dark:text-emerald-400' },
-  teal: { bar: 'border-l-teal-500', chip: 'bg-teal-50 dark:bg-teal-950', value: 'text-teal-700 dark:text-teal-400' },
-  violet: { bar: 'border-l-violet-500', chip: 'bg-violet-50 dark:bg-violet-950', value: 'text-violet-700 dark:text-violet-400' },
-  red: { bar: 'border-l-rose-500', chip: 'bg-rose-50 dark:bg-rose-950', value: 'text-rose-700 dark:text-rose-400' },
-  orange: { bar: 'border-l-orange-500', chip: 'bg-orange-50 dark:bg-orange-950', value: 'text-orange-700 dark:text-orange-400' },
-  sky: { bar: 'border-l-sky-500', chip: 'bg-sky-50 dark:bg-sky-950', value: 'text-sky-700 dark:text-sky-400' },
+const MONEY_TONE: Record<'green' | 'teal' | 'violet' | 'red' | 'orange' | 'sky', { chip: string; value: string }> = {
+  green: { chip: 'bg-emerald-50 dark:bg-emerald-950', value: 'text-emerald-700 dark:text-emerald-400' },
+  teal: { chip: 'bg-teal-50 dark:bg-teal-950', value: 'text-teal-700 dark:text-teal-400' },
+  violet: { chip: 'bg-violet-50 dark:bg-violet-950', value: 'text-violet-700 dark:text-violet-400' },
+  red: { chip: 'bg-rose-50 dark:bg-rose-950', value: 'text-rose-700 dark:text-rose-400' },
+  orange: { chip: 'bg-orange-50 dark:bg-orange-950', value: 'text-orange-700 dark:text-orange-400' },
+  sky: { chip: 'bg-sky-50 dark:bg-sky-950', value: 'text-sky-700 dark:text-sky-400' },
 };
 
 function PictureTile({ tile: t }: { tile: HomeTile }) {
   return (
     <Link
       href={t.href}
-      className={`relative flex min-h-[104px] flex-col items-center justify-center gap-1 rounded-2xl border border-b-4 bg-card p-2.5 text-center shadow-sm transition hover:-translate-y-0.5 hover:shadow-md active:translate-y-0.5 active:border-b ${TILE_TONE[t.tone]}`}
+      className="relative flex min-h-[104px] flex-col items-center justify-center gap-1 rounded-2xl border border-border bg-card p-2.5 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md active:scale-[0.98]"
     >
       {t.shortcut && (
         <kbd className="absolute right-1.5 top-1.5 hidden rounded bg-muted px-1 font-mono text-[10px] font-bold text-muted-foreground lg:block">{t.shortcut}</kbd>
@@ -305,9 +292,9 @@ function MoneyCard({
       <div className="truncate text-xs font-medium text-muted-foreground">{sub}</div>
     </>
   );
-  const cls = `block rounded-2xl border border-l-4 bg-card p-3 shadow-sm ${t.bar}`;
+  const cls = 'block rounded-2xl border border-border bg-card p-3.5 shadow-sm';
   return href ? (
-    <Link href={href} className={`${cls} transition hover:shadow-md`}>
+    <Link href={href} className={`${cls} transition hover:-translate-y-0.5 hover:shadow-md`}>
       {body}
     </Link>
   ) : (
@@ -329,7 +316,7 @@ function MiniStat({ emoji, ur, en, value, href }: { emoji: string; ur: string; e
     </>
   );
   const cls =
-    'flex flex-col gap-0.5 rounded-xl border border-border bg-muted/40 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2';
+    'flex flex-col gap-0.5 rounded-xl border border-border bg-card px-3 py-2 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:gap-2';
   return href ? (
     <Link href={href} className={`${cls} transition hover:border-primary/40`}>
       {body}
