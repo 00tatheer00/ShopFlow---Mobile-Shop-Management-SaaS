@@ -45,6 +45,8 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  const pageParam = useSearchParams()?.get('page') ?? '';
   const clock = useClock();
 
   const isPos = pathname === '/sales/new';
@@ -82,6 +84,13 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [modules, router]);
+
+  // Pages scroll inside <main>, not the window, so Next.js's own
+  // scroll-to-top does not reach them: start every new screen (and every
+  // new table page) at the top.
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0 });
+  }, [pathname, pageParam]);
 
   // POS menu button (phone) opens the "More" sheet
   useEffect(() => {
@@ -232,7 +241,7 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
       {/* ================= Module button bar ================= */}
       {!isHome && !isPos && activeModule && <ModuleBar module={activeModule} pathname={pathname} />}
 
-      <main className={isPos ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'flex flex-1 flex-col overflow-y-auto overscroll-contain pb-32 lg:pb-0'}>
+      <main ref={mainRef} className={isPos ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'flex flex-1 flex-col overflow-y-auto overscroll-contain pb-32 lg:pb-0'}>
         <div className={isPos ? 'flex h-full min-h-0 w-full flex-col' : 'mx-auto flex w-full max-w-[1600px] flex-1 flex-col px-3 py-4 sm:px-4 lg:px-6 lg:py-6'}>
           {children}
         </div>
