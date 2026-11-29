@@ -26,7 +26,7 @@ ShopFlow is a mobile-shop operations platform for retailers and repair businesse
 
 ## Requirements
 
-- Node.js 20+
+- Node.js 22+
 - npm 10+
 - A Supabase project
 
