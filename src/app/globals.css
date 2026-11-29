@@ -663,3 +663,8 @@ nav a {
 .dark ::-webkit-scrollbar-thumb:hover {
   background: #475569;
 }
+/* Colour pictures (emoji) used as big, easy-to-recognise icons */
+.emoji {
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Segoe UI Symbol", sans-serif;
+  line-height: 1;
+}
