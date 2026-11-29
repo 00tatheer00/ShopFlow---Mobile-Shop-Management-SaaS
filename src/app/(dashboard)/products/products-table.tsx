@@ -1,5 +1,6 @@
 'use client';
 
+import { useIsClient } from '@/lib/use-client-env';
 import { useState, useTransition, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
@@ -71,13 +72,10 @@ export function ProductsTable({
   const [isPending, startTransition] = useTransition();
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [menuCoords, setMenuCoords] = useState<{ top: number; left: number; placeAbove: boolean } | null>(null);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useIsClient();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const handleToggleMenu = (e: React.MouseEvent<HTMLButtonElement>, prodId: string) => {
     e.preventDefault();

@@ -39,7 +39,10 @@ export async function loginAction(formData: FormData) {
     .select('role, shop_id, shops:shop_id(status)')
     .eq('user_id', user.id)
     .eq('is_active', true)
-    .single();
+    .order('created_at', { ascending: true })
+    .order('id', { ascending: true })
+    .limit(1)
+    .maybeSingle();
 
   if (!shopUser) {
     await supabase.auth.signOut();
@@ -76,9 +79,9 @@ export async function logoutAction() {
 export async function forgotPasswordAction(formData: FormData) {
   const supabase = await createClient();
 
-  const email = formData.get('email') as string;
+  const email = String(formData.get('email') || '').trim().toLowerCase();
 
-  if (!email) {
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { error: 'Please enter your email address.' };
   }
 

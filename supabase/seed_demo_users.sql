@@ -1,6 +1,13 @@
 -- ============================================
 -- ShopFlow Demo Accounts Seed Script
--- Run this in Supabase SQL Editor AFTER schema.sql
+-- Run this in the Supabase SQL Editor AFTER applying every file in
+-- supabase/migrations/ (in filename order).
+--
+-- !! DEVELOPMENT / DEMO PROJECTS ONLY !!
+-- Creates accounts with the publicly known password "Password123!",
+-- including a SUPER ADMIN (admin@shopflow.com). Never run this against a
+-- production project. If it was ever run on production, delete these users
+-- or change their passwords immediately.
 -- ============================================
 
 -- 1. Ensure Plans exist

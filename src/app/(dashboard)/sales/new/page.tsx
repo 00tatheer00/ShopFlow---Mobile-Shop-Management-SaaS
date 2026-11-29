@@ -65,6 +65,7 @@ export default async function NewSalePage() {
       shopName={shop?.name || 'Mobile Shop'}
       shopPhone={shop?.phone || null}
       shopAddress={shop?.address || null}
+      canOverridePrice={user.role === 'shop_owner' || user.role === 'manager'}
     />
   );
 }

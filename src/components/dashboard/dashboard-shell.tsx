@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import type { AuthUser } from '@/lib/types';
 import { logoutAction } from '@/app/(auth)/actions';
+import { clearClientCaches } from '@/lib/clear-client-caches';
 import { NavigationProgress } from '@/components/ui/navigation-progress';
 import { AppUpdateNotifier } from '@/components/ui/app-update-notifier';
 import { PwaInstallButton } from '@/components/pwa/pwa-install-button';
@@ -285,7 +286,7 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
               </p>
             </div>
           </div>
-          <form action={logoutAction}>
+          <form action={logoutAction} onSubmit={clearClientCaches}>
             <button
               type="submit"
               className="mt-1.5 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-rose-100 hover:text-rose-700 dark:hover:bg-rose-950/50 dark:hover:text-rose-300 transition-colors duration-150 cursor-pointer"

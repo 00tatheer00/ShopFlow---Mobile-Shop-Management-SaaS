@@ -47,6 +47,11 @@ BEGIN
 END $$;
 
 -- 5. Audit logs RLS policies for Super Admin and authenticated users
+-- (001 may already define these; drop first so this migration is re-runnable)
+DROP POLICY IF EXISTS "Super admins can insert audit logs" ON audit_logs;
+DROP POLICY IF EXISTS "Authenticated users can insert audit logs" ON audit_logs;
+DROP POLICY IF EXISTS "Super admins can manage plans" ON plans;
+
 CREATE POLICY "Super admins can insert audit logs" ON audit_logs
   FOR INSERT WITH CHECK (is_super_admin());
 

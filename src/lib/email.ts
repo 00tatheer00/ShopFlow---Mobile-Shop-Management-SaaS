@@ -3,6 +3,17 @@
 // ============================================
 
 import { createClient } from '@/lib/supabase/server';
+import { SHOPFLOW_PAYMENT_CHANNELS } from '@/lib/payment-channels';
+
+/** Escape text before interpolating it into email HTML. */
+export function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 export interface SendEmailParams {
   shopId: string;
@@ -16,18 +27,7 @@ export interface SendEmailParams {
   sentByUserId?: string;
 }
 
-/**
- * Standard Bank & Mobile Wallet Details for ShopFlow Subscriptions
- */
-export const SHOPFLOW_PAYMENT_CHANNELS = {
-  bankName: 'Meezan Bank Ltd',
-  accountTitle: 'Syed Muhammad SAqlain',
-  accountNumber: '03143176526',
-  iban: 'PK49MEZN0002890108392101',
-  easyPaisa: '03143176526 (Syed Muhammad SAqlain)',
-  jazzCash: '03143176526 (Syed Muhammad SAqlain)',
-  monthlyFee: 'Rs. 8,000 / month',
-};
+export { SHOPFLOW_PAYMENT_CHANNELS };
 
 /**
  * Template 1: Payment Approved & Official Receipt Email
@@ -80,37 +80,37 @@ export function generatePaymentApprovedEmail({
       <div style="text-align: center;">
         <span class="badge">&#10003; PAYMENT CONFIRMED</span>
       </div>
-      <p style="font-size: 16px; color: #e2e8f0;">Dear <strong>${ownerName}</strong> (${shopName}),</p>
+      <p style="font-size: 16px; color: #e2e8f0;">Dear <strong>${escapeHtml(ownerName)}</strong> (${escapeHtml(shopName)}),</p>
       <p style="color: #94a3b8; line-height: 1.6;">
-        We have received and verified your monthly subscription payment for <strong>${monthName}</strong>. 
+        We have received and verified your monthly subscription payment for <strong>${escapeHtml(monthName)}</strong>. 
         Your shop account is fully active with uninterrupted access to POS, Inventory, IMEI Tracking, and Udhaar Khata.
       </p>
 
       <div class="receipt-box">
         <div class="receipt-row">
           <span class="receipt-label">Shop Name:</span>
-          <span class="receipt-value">${shopName}</span>
+          <span class="receipt-value">${escapeHtml(shopName)}</span>
         </div>
         <div class="receipt-row">
           <span class="receipt-label">Billing Month:</span>
-          <span class="receipt-value">${monthName}</span>
+          <span class="receipt-value">${escapeHtml(monthName)}</span>
         </div>
         <div class="receipt-row">
           <span class="receipt-label">Approval Date:</span>
-          <span class="receipt-value">${approvedDate}</span>
+          <span class="receipt-value">${escapeHtml(approvedDate)}</span>
         </div>
         <div class="receipt-row">
           <span class="receipt-label">Payment Method:</span>
-          <span class="receipt-value">${paymentMethod || 'Online Bank Transfer / Mobile Wallet'}</span>
+          <span class="receipt-value">${escapeHtml(paymentMethod || 'Online Bank Transfer / Mobile Wallet')}</span>
         </div>
         ${referenceId ? `
         <div class="receipt-row">
           <span class="receipt-label">Transaction Ref ID:</span>
-          <span class="receipt-value">${referenceId}</span>
+          <span class="receipt-value">${escapeHtml(referenceId)}</span>
         </div>` : ''}
         <div class="receipt-row">
           <span class="receipt-label">Amount Paid:</span>
-          <span class="receipt-value">${amountFormatted}</span>
+          <span class="receipt-value">${escapeHtml(amountFormatted)}</span>
         </div>
       </div>
 
@@ -120,7 +120,7 @@ export function generatePaymentApprovedEmail({
     </div>
     <div class="footer">
       &copy; ${new Date().getFullYear()} ShopFlow Technologies. Hall Road & Hafeez Centre Support Desk.<br>
-      Email: support@shopflow.pk &bull; Helpline: 03143176526
+      Email: support@shopflow.pk &bull; Helpline: ${escapeHtml(SHOPFLOW_PAYMENT_CHANNELS.whatsapp)}
     </div>
   </div>
 </body>
@@ -169,38 +169,38 @@ export function generatePaymentReminderEmail({
   <div class="container">
     <div class="header">
       <h1>ShopFlow Subscription Notice</h1>
-      <p>Monthly SaaS Fee &bull; ${monthName}</p>
+      <p>Monthly SaaS Fee &bull; ${escapeHtml(monthName)}</p>
     </div>
     <div class="content">
-      <p style="font-size: 16px; color: #e2e8f0;">Dear <strong>${ownerName}</strong> (${shopName}),</p>
+      <p style="font-size: 16px; color: #e2e8f0;">Dear <strong>${escapeHtml(ownerName)}</strong> (${escapeHtml(shopName)}),</p>
       <p style="color: #94a3b8; line-height: 1.6;">
-        This is a friendly reminder that your ShopFlow monthly software subscription for <strong>${monthName}</strong> is currently pending.
+        This is a friendly reminder that your ShopFlow monthly software subscription for <strong>${escapeHtml(monthName)}</strong> is currently pending.
       </p>
 
       <div class="amount-box">
         <div style="font-size: 13px; color: #f59e0b; font-weight: 600; text-transform: uppercase;">Amount Due</div>
-        <div style="font-size: 32px; font-weight: 800; color: #ffffff; margin: 6px 0;">${amountFormatted}</div>
-        <div style="font-size: 13px; color: #94a3b8;">Due Date: <strong>${dueDate}</strong></div>
+        <div style="font-size: 32px; font-weight: 800; color: #ffffff; margin: 6px 0;">${escapeHtml(amountFormatted)}</div>
+        <div style="font-size: 13px; color: #94a3b8;">Due Date: <strong>${escapeHtml(dueDate)}</strong></div>
       </div>
 
-      ${customNote ? `<div style="background: #334155/50; padding: 12px; border-radius: 8px; font-size: 13px; color: #e2e8f0; margin-bottom: 20px;">${customNote}</div>` : ''}
+      ${customNote ? `<div style="background: #334155/50; padding: 12px; border-radius: 8px; font-size: 13px; color: #e2e8f0; margin-bottom: 20px;">${escapeHtml(customNote)}</div>` : ''}
 
       <h3 style="font-size: 15px; color: #f8fafc; margin-bottom: 10px;">Payment Instructions (Official Channels):</h3>
       <div class="bank-card">
-        <div class="bank-row"><strong>Bank:</strong> ${SHOPFLOW_PAYMENT_CHANNELS.bankName}</div>
-        <div class="bank-row"><strong>Account Title:</strong> ${SHOPFLOW_PAYMENT_CHANNELS.accountTitle}</div>
-        <div class="bank-row"><strong>Account Number:</strong> ${SHOPFLOW_PAYMENT_CHANNELS.accountNumber}</div>
-        <div class="bank-row"><strong>IBAN:</strong> ${SHOPFLOW_PAYMENT_CHANNELS.iban}</div>
-        <div class="bank-row"><strong>EasyPaisa / JazzCash:</strong> ${SHOPFLOW_PAYMENT_CHANNELS.easyPaisa}</div>
+        <div class="bank-row"><strong>Bank:</strong> ${escapeHtml(SHOPFLOW_PAYMENT_CHANNELS.bankName)}</div>
+        <div class="bank-row"><strong>Account Title:</strong> ${escapeHtml(SHOPFLOW_PAYMENT_CHANNELS.accountTitle)}</div>
+        <div class="bank-row"><strong>Account Number:</strong> ${escapeHtml(SHOPFLOW_PAYMENT_CHANNELS.accountNumber)}</div>
+        <div class="bank-row"><strong>IBAN:</strong> ${escapeHtml(SHOPFLOW_PAYMENT_CHANNELS.iban)}</div>
+        <div class="bank-row"><strong>EasyPaisa / JazzCash:</strong> ${escapeHtml(SHOPFLOW_PAYMENT_CHANNELS.easyPaisa)}</div>
       </div>
 
       <p style="color: #94a3b8; font-size: 13px; line-height: 1.5;">
-        After sending <strong>Rs. 8,000</strong>, please share your receipt screenshot or Transaction ID on WhatsApp (<strong>03143176526</strong>) or reply to this email for instant approval.
+        After sending <strong>Rs. 8,000</strong>, please share your receipt screenshot or Transaction ID on WhatsApp (<strong>${escapeHtml(SHOPFLOW_PAYMENT_CHANNELS.whatsapp)}</strong>) or reply to this email for instant approval.
       </p>
     </div>
     <div class="footer">
       &copy; ${new Date().getFullYear()} ShopFlow Technologies. Pakistan's Premier Mobile Shop SaaS.<br>
-      Email: support@shopflow.pk &bull; Helpline: 03143176526
+      Email: support@shopflow.pk &bull; Helpline: ${escapeHtml(SHOPFLOW_PAYMENT_CHANNELS.whatsapp)}
     </div>
   </div>
 </body>

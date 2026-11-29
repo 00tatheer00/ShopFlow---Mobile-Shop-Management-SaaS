@@ -70,6 +70,20 @@ Open [http://localhost:3000](http://localhost:3000).
 
 Apply the SQL files in `supabase/migrations/` to your Supabase project in filename order. Keep the database schema and migration history in sync with the version of the application you deploy.
 
+> **Migration 011 is required by this version of the app.** Checkout, sale cancellation, udhaar payments and staff lookup call the `process_sale`, `cancel_sale`, `record_udhaar_payment`, `add_udhaar_credit` and `find_profile_id_by_email` database functions it creates. Apply it before (or together with) deploying the matching application code.
+
+`supabase/schema.sql` is a historical snapshot of migration 001 only; do not use it to set up a new database. `supabase/seed_demo_users.sql` creates demo accounts with a public password and is for development projects only.
+
+### Database tests
+
+`supabase/tests/run_db_tests.py` applies every migration to a throwaway PostgreSQL 15+ database and checks tenant isolation, role enforcement and the POS/udhaar functions. It needs `psql` and the standard `PG*` connection variables:
+
+```bash
+PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres npm run test:db
+```
+
+It drops and recreates the `shopflow_test` database; never point it at a Supabase project. CI runs it on every push and pull request.
+
 ## Useful scripts
 
 | Command | Purpose |
@@ -78,6 +92,8 @@ Apply the SQL files in `supabase/migrations/` to your Supabase project in filena
 | `npm run build` | Create a production build |
 | `npm run start` | Start the production server |
 | `npm run lint` | Run ESLint |
+| `npm run typecheck` | Run the TypeScript compiler without emitting |
+| `npm run test:db` | Run the database security and checkout tests (see above) |
 
 ## Repository layout
 
@@ -89,7 +105,8 @@ Apply the SQL files in `supabase/migrations/` to your Supabase project in filena
 │   └── lib/              # Supabase clients, validation, and utilities
 ├── public/               # Static assets and PWA files
 ├── supabase/
-│   └── migrations/       # SQL schema migrations
+│   ├── migrations/       # SQL schema migrations
+│   └── tests/            # Database security and checkout tests
 ├── .env.local.example
 └── package.json
 ```
@@ -99,6 +116,7 @@ Apply the SQL files in `supabase/migrations/` to your Supabase project in filena
 - Keep `.env.local` out of Git; commit only placeholder examples.
 - The Supabase service-role key is privileged. Use it only in server-side code and never expose it to browser bundles.
 - Keep Row Level Security enabled and review policies before deploying changes.
+- The anon key is public, so every rule must hold for direct API calls, not just through the app. Tenant tables use RLS plus role-aware restrictive policies; privileged operations run in `SECURITY DEFINER` functions that derive the shop and role from `auth.uid()` and never trust a shop ID sent by the caller. Add a case to `supabase/tests/run_db_tests.py` for any new table or function.
 - Use separate credentials for development and production.
 
 ## License

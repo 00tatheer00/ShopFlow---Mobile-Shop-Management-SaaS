@@ -15,5 +15,5 @@ export default async function PreferencesPage() {
     .eq('shop_id', user.shop_id!)
     .maybeSingle();
 
-  return <PreferencesForm settings={settings} />;
+  return <PreferencesForm settings={settings} canEdit={user.role === 'shop_owner'} />;
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { SHOPFLOW_PAYMENT_CHANNELS } from '@/lib/payment-channels';
 import {
   TrendingUp,
   DollarSign,
@@ -14,7 +15,6 @@ import {
   ShoppingBag,
   CreditCard,
   CheckCircle2,
-  Info,
   X,
 } from 'lucide-react';
 import type { DashboardMetrics, UserRole, ShopSubscription } from '@/lib/types';
@@ -140,12 +140,12 @@ export function DashboardContent({ metrics, userName, role, subscription }: Dash
                 </div>
                 <div className="flex justify-between items-center py-1 border-b border-border/50">
                   <span className="text-muted-foreground text-[11px]">Account Name:</span>
-                  <span className="font-bold text-foreground text-sm">Syed Muhammad SAqlain</span>
+                  <span className="font-bold text-foreground text-sm">{SHOPFLOW_PAYMENT_CHANNELS.accountTitle}</span>
                 </div>
                 <div className="flex justify-between items-center py-1">
                   <span className="text-muted-foreground text-[11px]">EasyPaisa / Number:</span>
                   <span className="font-mono font-black text-emerald-600 dark:text-emerald-400 text-base tracking-wide select-all">
-                    03143176526
+                    {SHOPFLOW_PAYMENT_CHANNELS.walletNumber}
                   </span>
                 </div>
               </div>
@@ -153,28 +153,28 @@ export function DashboardContent({ metrics, userName, role, subscription }: Dash
               {/* Online Bank Transfer */}
               <div className="p-3.5 rounded-xl border border-border bg-card space-y-2">
                 <div className="font-bold text-xs text-foreground uppercase tracking-wider text-[10px] text-muted-foreground">
-                  Online Bank Transfer (Meezan Bank)
+                  Online Bank Transfer ({SHOPFLOW_PAYMENT_CHANNELS.bankName})
                 </div>
                 <div>
                   <div className="text-muted-foreground text-[11px]">Bank Name:</div>
-                  <div className="font-bold text-foreground">Meezan Bank Ltd</div>
+                  <div className="font-bold text-foreground">{SHOPFLOW_PAYMENT_CHANNELS.bankName}</div>
                 </div>
                 <div>
                   <div className="text-muted-foreground text-[11px]">Account Title:</div>
-                  <div className="font-bold text-foreground">Syed Muhammad SAqlain</div>
+                  <div className="font-bold text-foreground">{SHOPFLOW_PAYMENT_CHANNELS.accountTitle}</div>
                 </div>
                 <div>
                   <div className="text-muted-foreground text-[11px]">Account / Mobile:</div>
-                  <div className="font-mono font-bold text-foreground">03143176526</div>
+                  <div className="font-mono font-bold text-foreground">{SHOPFLOW_PAYMENT_CHANNELS.accountNumber}</div>
                 </div>
                 <div>
                   <div className="text-muted-foreground text-[11px]">IBAN:</div>
-                  <div className="font-mono text-xs text-foreground">PK49MEZN0002890108392101</div>
+                  <div className="font-mono text-xs text-foreground">{SHOPFLOW_PAYMENT_CHANNELS.iban}</div>
                 </div>
               </div>
 
               <div className="p-3 rounded-xl bg-primary/5 border border-primary/20 text-primary text-[11px] leading-relaxed">
-                After transfer, send your receipt screenshot to WhatsApp <strong className="font-mono">03143176526</strong> or reply to your monthly email. Super Admin will approve your payment within 15 minutes.
+                After transfer, send your receipt screenshot to WhatsApp <strong className="font-mono">{SHOPFLOW_PAYMENT_CHANNELS.whatsapp}</strong> or reply to your monthly email. Super Admin will approve your payment within 15 minutes.
               </div>
             </div>
 

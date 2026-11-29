@@ -5,9 +5,11 @@ import { requireRole } from '@/lib/auth';
 import { shopProfileSchema, shopSettingsSchema } from '@/lib/validations';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { rpcErrorMessage } from '@/lib/rpc-error';
 
 export async function updateShopProfile(formData: FormData) {
-  const user = await requireRole(['shop_owner', 'manager']);
+  // Matches the database policy: only the owner may edit shop details.
+  const user = await requireRole(['shop_owner']);
 
   const raw = {
     name: formData.get('name') as string,
@@ -24,7 +26,7 @@ export async function updateShopProfile(formData: FormData) {
 
   const supabase = await createClient();
 
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from('shops')
     .update({
       name: result.data.name,
@@ -33,9 +35,10 @@ export async function updateShopProfile(formData: FormData) {
       phone: result.data.phone || null,
       email: result.data.email || null,
     })
-    .eq('id', user.shop_id!);
+    .eq('id', user.shop_id!)
+    .select('id');
 
-  if (error) {
+  if (error || !updated || updated.length === 0) {
     return { error: 'Failed to update shop details.' };
   }
 
@@ -45,7 +48,7 @@ export async function updateShopProfile(formData: FormData) {
 }
 
 export async function updateShopPreferences(formData: FormData) {
-  const user = await requireRole(['shop_owner', 'manager']);
+  const user = await requireRole(['shop_owner']);
 
   const raw = {
     receipt_header: (formData.get('receipt_header') as string) || undefined,
@@ -105,19 +108,23 @@ export async function addStaffMember(formData: FormData) {
 
   const supabase = await createClient();
 
-  // Find if user already has an account by email in profiles
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('id')
-    .eq('email', result.data.email)
-    .maybeSingle();
+  // profiles RLS hides non-members, so look the account up through a
+  // SECURITY DEFINER function restricted to shop owners (migration 011).
+  const { data: profileId, error: lookupError } = await supabase.rpc('find_profile_id_by_email', {
+    p_email: result.data.email,
+  });
 
-  if (!profile) {
+  if (lookupError) {
+    return { error: rpcErrorMessage(lookupError, 'Could not look up this email address.') };
+  }
+
+  if (!profileId) {
     return {
       error:
         'User with this email has not signed up yet. Ask them to register first, or provide their existing ShopFlow account email.',
     };
   }
+  const profile = { id: profileId as string };
 
   // Check if user already belongs to shop
   const { data: existingShopUser } = await supabase
@@ -139,6 +146,9 @@ export async function addStaffMember(formData: FormData) {
   });
 
   if (error) {
+    if (error.code === '23505') {
+      return { error: 'This user already belongs to another shop.' };
+    }
     return { error: 'Failed to assign user to shop.' };
   }
 
@@ -146,17 +156,31 @@ export async function addStaffMember(formData: FormData) {
   return { success: true };
 }
 
+const staffRoleSchema = z.enum(['manager', 'cashier']);
+const shopUserIdSchema = z.string().uuid();
+
 export async function updateStaffRole(shopUserId: string, role: 'manager' | 'cashier') {
   const user = await requireRole(['shop_owner']);
+
+  // Server actions are callable with arbitrary arguments, so the TypeScript
+  // type above is not a runtime guarantee.
+  const parsedRole = staffRoleSchema.safeParse(role);
+  if (!parsedRole.success || !shopUserIdSchema.safeParse(shopUserId).success) {
+    return { error: 'Invalid role.' };
+  }
+
   const supabase = await createClient();
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('shop_users')
-    .update({ role })
+    .update({ role: parsedRole.data })
     .eq('id', shopUserId)
-    .eq('shop_id', user.shop_id!);
+    .eq('shop_id', user.shop_id!)
+    .in('role', ['manager', 'cashier'])
+    .neq('user_id', user.id)
+    .select('id');
 
-  if (error) {
+  if (error || !data || data.length === 0) {
     return { error: 'Failed to update role.' };
   }
 
@@ -166,15 +190,26 @@ export async function updateStaffRole(shopUserId: string, role: 'manager' | 'cas
 
 export async function toggleStaffStatus(shopUserId: string, isActive: boolean) {
   const user = await requireRole(['shop_owner']);
+
+  if (!shopUserIdSchema.safeParse(shopUserId).success || typeof isActive !== 'boolean') {
+    return { error: 'Invalid request.' };
+  }
+
   const supabase = await createClient();
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('shop_users')
     .update({ is_active: isActive })
     .eq('id', shopUserId)
-    .eq('shop_id', user.shop_id!);
+    .eq('shop_id', user.shop_id!)
+    .in('role', ['manager', 'cashier'])
+    .neq('user_id', user.id)
+    .select('id');
 
-  if (error) {
+  if (error || !data || data.length === 0) {
+    if (error?.code === '23505') {
+      return { error: 'This user already belongs to another shop.' };
+    }
     return { error: 'Failed to update user status.' };
   }
 
