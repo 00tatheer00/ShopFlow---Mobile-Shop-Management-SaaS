@@ -39,61 +39,51 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
 
   return (
     <div className="space-y-5">
-      {/* ================= Salaam ================= */}
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-baseline gap-2">
-          <Ur className="text-2xl font-bold text-foreground">السلام علیکم</Ur>
-          <span className="text-base font-semibold text-muted-foreground">
-            {firstName} · {greetingEn} <Ur className="text-sm">({greetingUr})</Ur>
-          </span>
+      {/* ================= Salaam + main actions ================= */}
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <Ur className="text-2xl font-bold text-foreground">السلام علیکم</Ur>
+            <span className="text-base font-semibold text-muted-foreground">
+              {firstName} · {greetingEn} <Ur className="text-sm">({greetingUr})</Ur>
+            </span>
+          </div>
+          {isOwner && subscription?.status === 'paid' && (
+            <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+              <CheckCircle2 className="h-3.5 w-3.5" /> {subscription.month_name} paid
+            </span>
+          )}
         </div>
-        {isOwner && subscription?.status === 'paid' && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-            <CheckCircle2 className="h-4 w-4" /> {subscription.month_name} paid
-          </span>
-        )}
+
+        <div className="grid grid-cols-1 gap-2 sm:flex sm:items-center">
+          <Link
+            href="/sales"
+            className="order-2 flex h-16 items-center gap-2.5 rounded-xl border border-border bg-card px-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] sm:order-1"
+          >
+            <span className="emoji text-2xl" aria-hidden="true">🧾</span>
+            <span className="leading-tight">
+              <Ur className="block text-lg font-bold text-foreground">سیل کا ریکارڈ</Ur>
+              <span className="block text-[11px] font-semibold text-muted-foreground">Sales Record</span>
+            </span>
+          </Link>
+          <Link
+            href="/sales/new"
+            className="order-1 flex h-16 items-center gap-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98] sm:order-2 sm:px-5"
+          >
+            <span className="emoji flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-2xl" aria-hidden="true">
+              🛒
+            </span>
+            <span className="flex-1 leading-tight">
+              <Ur className="block text-2xl font-bold">نئی سیل</Ur>
+              <span className="block text-[11px] font-semibold text-white/85">New Sale · Bill banayein</span>
+            </span>
+            <kbd className="hidden rounded bg-black/20 px-1.5 font-mono text-[11px] font-bold lg:inline">F2</kbd>
+            <ChevronRight className="h-5 w-5" />
+          </Link>
+        </div>
       </header>
 
       {isOwner && <SubscriptionBanner subscription={subscription} onPayNow={() => setShowPay(true)} />}
-
-      {/* ================= The one big button ================= */}
-      <section className="grid gap-3 sm:grid-cols-[1fr_260px]" aria-label="Sale">
-        <Link
-          href="/sales/new"
-          className="group relative flex items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-3 text-white shadow-md transition hover:shadow-lg active:scale-[0.99] sm:gap-4 sm:px-5"
-        >
-          <span className="pointer-events-none absolute -bottom-12 right-40 h-32 w-32 rounded-full bg-white/[0.07]" />
-          <span className="pointer-events-none absolute -right-8 -top-12 h-32 w-32 rounded-full bg-white/[0.07]" />
-          <span className="emoji relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-2xl shadow-sm sm:h-14 sm:w-14 sm:text-3xl" aria-hidden="true">
-            🛒
-          </span>
-          <span className="relative min-w-0 flex-1 leading-tight">
-            <Ur className="block text-2xl font-bold sm:text-3xl">نئی سیل</Ur>
-            <span className="block text-sm font-semibold text-white/85">New Sale · Gahak ka bill</span>
-          </span>
-          <span className="relative hidden items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-extrabold text-emerald-700 shadow-sm transition group-hover:bg-emerald-50 sm:inline-flex">
-            Bill banayein
-            <kbd className="hidden rounded bg-emerald-100 px-1.5 font-mono text-[10px] font-bold text-emerald-800 lg:inline">F2</kbd>
-            <ChevronRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
-          </span>
-          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20 sm:hidden">
-            <ChevronRight className="h-5 w-5" />
-          </span>
-        </Link>
-        <Link
-          href="/sales"
-          className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99]"
-        >
-          <span className="emoji flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-2xl dark:bg-emerald-950" aria-hidden="true">
-            🧾
-          </span>
-          <span className="min-w-0 flex-1 leading-tight">
-            <Ur className="block text-xl font-bold text-foreground">سیل کا ریکارڈ</Ur>
-            <span className="block text-xs font-bold text-muted-foreground">Sales Record</span>
-          </span>
-          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
-        </Link>
-      </section>
 
       {/* ================= Today's numbers ================= */}
       <section aria-labelledby="today-h" className="space-y-2.5">
@@ -349,8 +339,8 @@ function SumPart({ emoji, ur, en, value, color }: { emoji: string; ur: string; e
     <div className={`flex items-center gap-2.5 rounded-xl px-3 py-2 ${color}`}>
       <span className="emoji text-2xl" aria-hidden="true">{emoji}</span>
       <span className="min-w-0 flex-1 leading-tight">
-        <Ur className="block text-base font-bold">{ur}</Ur>
-        <span className="block text-[11px] font-semibold opacity-75">{en}</span>
+        <Ur className="block whitespace-nowrap text-base font-bold">{ur}</Ur>
+        <span className="block whitespace-nowrap text-[11px] font-semibold opacity-75">{en}</span>
       </span>
       <span className="font-mono text-base font-extrabold tabular-nums">{formatPKR(value)}</span>
     </div>
