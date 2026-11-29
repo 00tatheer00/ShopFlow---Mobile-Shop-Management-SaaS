@@ -35,6 +35,18 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
   const greetingUr = pktHour < 12 ? 'صبح بخیر' : pktHour < 17 ? 'دوپہر بخیر' : 'شام بخیر';
   const greetingEn = pktHour < 12 ? 'Good morning' : pktHour < 17 ? 'Good afternoon' : 'Good evening';
   const net = metrics.today_net_profit ?? 0;
+  // Where each number opens: today's report for owners/managers, the
+  // matching screen for cashiers (who cannot open Reports).
+  const go = {
+    sale: canManage ? '/reports?range=today&tab=sales' : '/sales',
+    cash: canManage ? '/reports?range=today&tab=pnl' : '/sales',
+    profit: '/reports?range=today&tab=pnl',
+    online: canManage ? '/reports?range=today&tab=sales' : '/sales',
+    udhaar: '/udhaar',
+    udhaarHistory: '/udhaar?action=history',
+    expenses: canManage ? '/reports?range=today&tab=expenses' : '/expenses',
+    lowStock: '/products?stock=low',
+  };
   const tiles = HOME_TILES.filter((t) => (!t.manageOnly || canManage) && (!t.permission || hasPermission(role, t.permission)));
 
   return (
@@ -58,7 +70,7 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
         <div className="grid grid-cols-1 gap-2 sm:flex sm:items-center">
           <Link
             href="/sales"
-            className="order-2 flex h-16 items-center gap-2.5 rounded-xl border border-border bg-card px-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] sm:order-1"
+            className="order-2 flex h-16 items-center gap-2.5 rounded-xl border border-border bg-card px-4 shadow-sm transition duration-150 hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50/70 hover:shadow-md active:scale-[0.98] sm:order-1 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/40"
           >
             <span className="emoji text-2xl" aria-hidden="true">🧾</span>
             <span className="leading-tight">
@@ -68,7 +80,7 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
           </Link>
           <Link
             href="/sales/new"
-            className="order-1 flex h-16 items-center gap-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98] sm:order-2 sm:px-5"
+            className="order-1 flex h-16 items-center gap-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 text-white shadow-md transition duration-150 hover:-translate-y-0.5 hover:from-emerald-500 hover:to-teal-500 hover:shadow-lg active:scale-[0.98] sm:order-2 sm:px-5"
           >
             <span className="emoji flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-2xl" aria-hidden="true">
               🛒
@@ -89,8 +101,8 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
       <section aria-labelledby="today-h" className="space-y-2.5">
         <SectionHeader id="today-h" emoji="📅" ur="آج کا حساب" en="Today" />
         <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-          <MoneyCard emoji="🛍️" ur="آج کی سیل" en="Today's sale" value={metrics.today_sales} sub={`${metrics.today_sales_count ?? 0} bills`} tone="green" href="/sales" />
-          <MoneyCard emoji="💵" ur="گلے میں نقد" en="Cash in galla" value={metrics.today_cash} sub="Naqd paisay" tone="teal" />
+          <MoneyCard emoji="🛍️" ur="آج کی سیل" en="Today's sale" value={metrics.today_sales} sub={`${metrics.today_sales_count ?? 0} bills`} tone="green" href={go.sale} />
+          <MoneyCard emoji="💵" ur="گلے میں نقد" en="Cash in galla" value={metrics.today_cash} sub="Naqd paisay" tone="teal" href={go.cash} />
           {canManage ? (
             <MoneyCard
               emoji={net < 0 ? '📉' : '💰'}
@@ -99,18 +111,18 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
               value={net}
               sub="Laagat aur kharcha nikaal kar"
               tone={net < 0 ? 'red' : 'violet'}
-              href="/reports"
+              href={go.profit}
             />
           ) : (
-            <MoneyCard emoji="📲" ur="آن لائن رقم" en="Online" value={metrics.today_online_received ?? 0} sub="EasyPaisa · JazzCash" tone="sky" />
+            <MoneyCard emoji="📲" ur="آن لائن رقم" en="Online" value={metrics.today_online_received ?? 0} sub="EasyPaisa · JazzCash" tone="sky" href={go.online} />
           )}
-          <MoneyCard emoji="📒" ur="کل ادھار" en="Total udhaar" value={metrics.total_udhaar} sub="Logon ke zimme" tone="orange" href="/udhaar" />
+          <MoneyCard emoji="📒" ur="کل ادھار" en="Total udhaar" value={metrics.total_udhaar} sub="Logon ke zimme" tone="orange" href={go.udhaar} />
         </div>
         <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-          {canManage && <MiniStat emoji="📲" ur="آن لائن آیا" en="Online received" value={metrics.today_online_received ?? 0} />}
-          <MiniStat emoji="✍️" ur="آج کا نیا ادھار" en="Udhaar given" value={metrics.today_udhaar_given ?? 0} />
-          <MiniStat emoji="🤝" ur="آج کی وصولی" en="Udhaar recovered" value={metrics.today_udhaar_recovered ?? 0} href="/udhaar" />
-          {canManage && <MiniStat emoji="💸" ur="نقد خرچہ" en="Cash spent" value={metrics.today_cash_expenses ?? 0} href="/expenses" />}
+          {canManage && <MiniStat emoji="📲" ur="آن لائن آیا" en="Online received" value={metrics.today_online_received ?? 0} tone="sky" href={go.online} />}
+          <MiniStat emoji="✍️" ur="آج کا نیا ادھار" en="Udhaar given" value={metrics.today_udhaar_given ?? 0} tone="orange" href={go.udhaarHistory} />
+          <MiniStat emoji="🤝" ur="آج کی وصولی" en="Udhaar recovered" value={metrics.today_udhaar_recovered ?? 0} tone="green" href={go.udhaarHistory} />
+          {canManage && <MiniStat emoji="💸" ur="نقد خرچہ" en="Cash spent" value={metrics.today_cash_expenses ?? 0} tone="red" href={go.expenses} />}
         </div>
       </section>
 
@@ -130,17 +142,18 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
           <div className="panel p-4 xl:col-span-3">
             <SectionHeader id="profit-h" emoji="🧮" ur="آج کی بچت کا حساب" en="Today's profit" />
             <div className="mt-3 grid grid-cols-1 items-stretch gap-2 sm:grid-cols-[1fr_auto_1fr_auto_1fr]">
-              <SumPart emoji="🛍️" ur="سیل" en="Sale" value={metrics.today_sales} color="bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200" />
+              <SumPart href={go.sale} emoji="🛍️" ur="سیل" en="Sale" value={metrics.today_sales} color="bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-200 dark:hover:bg-emerald-950" />
               <Op>−</Op>
-              <SumPart emoji="📦" ur="مال کی لاگت" en="Item cost" value={metrics.today_cogs ?? 0} color="bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-200" />
+              <SumPart href={go.profit} emoji="📦" ur="مال کی لاگت" en="Item cost" value={metrics.today_cogs ?? 0} color="bg-sky-50 text-sky-800 hover:bg-sky-100 dark:bg-sky-950/50 dark:text-sky-200 dark:hover:bg-sky-950" />
               <Op>−</Op>
-              <SumPart emoji="💸" ur="خرچہ" en="Expenses" value={metrics.today_expenses ?? 0} color="bg-rose-50 text-rose-800 dark:bg-rose-950/50 dark:text-rose-200" />
+              <SumPart href={go.expenses} emoji="💸" ur="خرچہ" en="Expenses" value={metrics.today_expenses ?? 0} color="bg-rose-50 text-rose-800 hover:bg-rose-100 dark:bg-rose-950/50 dark:text-rose-200 dark:hover:bg-rose-950" />
             </div>
-            <div
+            <Link
+              href={go.profit}
               className={`mt-2.5 flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 ${
                 net < 0
-                  ? 'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200'
-                  : 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200'
+                  ? 'border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200'
+                  : 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200'
               }`}
             >
               <span className="flex items-center gap-3">
@@ -151,7 +164,7 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
                 </span>
               </span>
               <span className="font-mono text-xl font-extrabold tabular-nums sm:text-2xl">{formatPKR(net)}</span>
-            </div>
+            </Link>
           </div>
           <div className="xl:col-span-2">
             <FinancialOverviewChart
@@ -168,8 +181,8 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
       {/* ================= Low stock ================= */}
       {metrics.low_stock_count > 0 && (
         <Link
-          href="/products"
-          className="group flex items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2.5 transition hover:border-amber-400 dark:border-amber-800 dark:bg-amber-950/30"
+          href={go.lowStock}
+          className="group flex items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2.5 transition hover:border-amber-400 hover:bg-amber-100 hover:shadow-md dark:border-amber-800 dark:bg-amber-950/30 dark:hover:bg-amber-950/60"
         >
           <span className="emoji text-2xl" aria-hidden="true">
             ⚠️
@@ -217,6 +230,19 @@ const HOME_TILES: HomeTile[] = [
   { emoji: '⚙️', ur: 'سیٹنگ', en: 'Settings', href: '/settings', tone: 'slate', manageOnly: true },
 ];
 
+const TILE_HOVER: Record<TileTone, string> = {
+  green: 'hover:border-emerald-300 hover:bg-emerald-50/70 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/40',
+  teal: 'hover:border-teal-300 hover:bg-teal-50/70 dark:hover:border-teal-800 dark:hover:bg-teal-950/40',
+  violet: 'hover:border-violet-300 hover:bg-violet-50/70 dark:hover:border-violet-800 dark:hover:bg-violet-950/40',
+  red: 'hover:border-rose-300 hover:bg-rose-50/70 dark:hover:border-rose-800 dark:hover:bg-rose-950/40',
+  orange: 'hover:border-orange-300 hover:bg-orange-50/70 dark:hover:border-orange-800 dark:hover:bg-orange-950/40',
+  sky: 'hover:border-sky-300 hover:bg-sky-50/70 dark:hover:border-sky-800 dark:hover:bg-sky-950/40',
+  pink: 'hover:border-pink-300 hover:bg-pink-50/70 dark:hover:border-pink-800 dark:hover:bg-pink-950/40',
+  cyan: 'hover:border-cyan-300 hover:bg-cyan-50/70 dark:hover:border-cyan-800 dark:hover:bg-cyan-950/40',
+  slate: 'hover:border-slate-300 hover:bg-slate-100/80 dark:hover:border-slate-600 dark:hover:bg-slate-800/60',
+  amber: 'hover:border-amber-300 hover:bg-amber-50/70 dark:hover:border-amber-800 dark:hover:bg-amber-950/40',
+};
+
 const TILE_CHIP: Record<TileTone, string> = {
   green: 'bg-emerald-50 dark:bg-emerald-950',
   teal: 'bg-teal-50 dark:bg-teal-950',
@@ -230,20 +256,20 @@ const TILE_CHIP: Record<TileTone, string> = {
   amber: 'bg-amber-50 dark:bg-amber-950',
 };
 
-const MONEY_TONE: Record<'green' | 'teal' | 'violet' | 'red' | 'orange' | 'sky', { chip: string; value: string }> = {
-  green: { chip: 'bg-emerald-50 dark:bg-emerald-950', value: 'text-emerald-700 dark:text-emerald-400' },
-  teal: { chip: 'bg-teal-50 dark:bg-teal-950', value: 'text-teal-700 dark:text-teal-400' },
-  violet: { chip: 'bg-violet-50 dark:bg-violet-950', value: 'text-violet-700 dark:text-violet-400' },
-  red: { chip: 'bg-rose-50 dark:bg-rose-950', value: 'text-rose-700 dark:text-rose-400' },
-  orange: { chip: 'bg-orange-50 dark:bg-orange-950', value: 'text-orange-700 dark:text-orange-400' },
-  sky: { chip: 'bg-sky-50 dark:bg-sky-950', value: 'text-sky-700 dark:text-sky-400' },
+const MONEY_TONE: Record<'green' | 'teal' | 'violet' | 'red' | 'orange' | 'sky', { chip: string; value: string; hover: string }> = {
+  green: { chip: 'bg-emerald-50 dark:bg-emerald-950', value: 'text-emerald-700 dark:text-emerald-400', hover: 'hover:border-emerald-300 hover:bg-emerald-50/70 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/40' },
+  teal: { chip: 'bg-teal-50 dark:bg-teal-950', value: 'text-teal-700 dark:text-teal-400', hover: 'hover:border-teal-300 hover:bg-teal-50/70 dark:hover:border-teal-800 dark:hover:bg-teal-950/40' },
+  violet: { chip: 'bg-violet-50 dark:bg-violet-950', value: 'text-violet-700 dark:text-violet-400', hover: 'hover:border-violet-300 hover:bg-violet-50/70 dark:hover:border-violet-800 dark:hover:bg-violet-950/40' },
+  red: { chip: 'bg-rose-50 dark:bg-rose-950', value: 'text-rose-700 dark:text-rose-400', hover: 'hover:border-rose-300 hover:bg-rose-50/70 dark:hover:border-rose-800 dark:hover:bg-rose-950/40' },
+  orange: { chip: 'bg-orange-50 dark:bg-orange-950', value: 'text-orange-700 dark:text-orange-400', hover: 'hover:border-orange-300 hover:bg-orange-50/70 dark:hover:border-orange-800 dark:hover:bg-orange-950/40' },
+  sky: { chip: 'bg-sky-50 dark:bg-sky-950', value: 'text-sky-700 dark:text-sky-400', hover: 'hover:border-sky-300 hover:bg-sky-50/70 dark:hover:border-sky-800 dark:hover:bg-sky-950/40' },
 };
 
 function PictureTile({ tile: t }: { tile: HomeTile }) {
   return (
     <Link
       href={t.href}
-      className="relative flex min-h-[104px] flex-col items-center justify-center gap-1 rounded-2xl border border-border bg-card p-2.5 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md active:scale-[0.98]"
+      className={`relative flex min-h-[104px] flex-col items-center justify-center gap-1 rounded-2xl border border-border bg-card p-2.5 text-center shadow-sm transition duration-150 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] ${TILE_HOVER[t.tone]}`}
     >
       {t.shortcut && (
         <kbd className="absolute right-1.5 top-1.5 hidden rounded bg-muted px-1 font-mono text-[10px] font-bold text-muted-foreground lg:block">{t.shortcut}</kbd>
@@ -292,7 +318,7 @@ function MoneyCard({
   );
   const cls = 'block rounded-2xl border border-border bg-card p-3.5 shadow-sm';
   return href ? (
-    <Link href={href} className={`${cls} transition hover:-translate-y-0.5 hover:shadow-md`}>
+    <Link href={href} className={`${cls} group transition duration-150 hover:-translate-y-0.5 hover:shadow-md ${t.hover}`}>
       {body}
     </Link>
   ) : (
@@ -300,7 +326,21 @@ function MoneyCard({
   );
 }
 
-function MiniStat({ emoji, ur, en, value, href }: { emoji: string; ur: string; en: string; value: number; href?: string }) {
+function MiniStat({
+  emoji,
+  ur,
+  en,
+  value,
+  href,
+  tone,
+}: {
+  emoji: string;
+  ur: string;
+  en: string;
+  value: number;
+  href?: string;
+  tone: keyof typeof MONEY_TONE;
+}) {
   const body = (
     <>
       <span className="flex min-w-0 items-center gap-2">
@@ -316,7 +356,7 @@ function MiniStat({ emoji, ur, en, value, href }: { emoji: string; ur: string; e
   const cls =
     'flex flex-col gap-0.5 rounded-xl border border-border bg-card px-3 py-2 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:gap-2';
   return href ? (
-    <Link href={href} className={`${cls} transition hover:border-primary/40`}>
+    <Link href={href} className={`${cls} transition duration-150 hover:-translate-y-0.5 hover:shadow-md ${MONEY_TONE[tone].hover}`}>
       {body}
     </Link>
   ) : (
@@ -334,16 +374,30 @@ function SectionHeader({ id, emoji, ur, en }: { id?: string; emoji: string; ur: 
   );
 }
 
-function SumPart({ emoji, ur, en, value, color }: { emoji: string; ur: string; en: string; value: number; color: string }) {
+function SumPart({
+  emoji,
+  ur,
+  en,
+  value,
+  color,
+  href,
+}: {
+  emoji: string;
+  ur: string;
+  en: string;
+  value: number;
+  color: string;
+  href: string;
+}) {
   return (
-    <div className={`flex items-center gap-2.5 rounded-xl px-3 py-2 ${color}`}>
+    <Link href={href} className={`flex items-center gap-2.5 rounded-xl px-3 py-2 transition duration-150 hover:-translate-y-0.5 hover:shadow-md ${color}`}>
       <span className="emoji text-2xl" aria-hidden="true">{emoji}</span>
       <span className="min-w-0 flex-1 leading-tight">
         <Ur className="block whitespace-nowrap text-base font-bold">{ur}</Ur>
         <span className="block whitespace-nowrap text-[11px] font-semibold opacity-75">{en}</span>
       </span>
       <span className="font-mono text-base font-extrabold tabular-nums">{formatPKR(value)}</span>
-    </div>
+    </Link>
   );
 }
 
