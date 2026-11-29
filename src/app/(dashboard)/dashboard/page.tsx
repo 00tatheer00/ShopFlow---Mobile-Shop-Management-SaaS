@@ -41,7 +41,6 @@ export default async function DashboardPage() {
     { data: activeCustomers },
     udhaarBalances,
     { data: productsData },
-    { data: recentSales },
     { data: currentSubscription },
   ] = await Promise.all([
     fetchAllRows<{ id: string; total_amount: number; amount_due: number }>(() =>
@@ -95,13 +94,6 @@ export default async function DashboardPage() {
       .select('id, stock_quantity, low_stock_threshold')
       .eq('shop_id', shopId)
       .eq('is_active', true),
-
-    supabase
-      .from('sales')
-      .select('id, invoice_number, total_amount, status, created_at, customers(name)')
-      .eq('shop_id', shopId)
-      .order('created_at', { ascending: false })
-      .limit(6),
 
     supabase
       .from('shop_subscriptions')
@@ -167,17 +159,7 @@ export default async function DashboardPage() {
     total_udhaar: totalUdhaar,
     low_stock_count: lowStockCount,
     total_products: totalProducts,
-    recent_transactions: (recentSales ?? []).map((sale) => {
-      const customer = Array.isArray(sale.customers) ? sale.customers[0] : sale.customers;
-      const isCancelled = sale.status === 'cancelled';
-      return {
-        id: sale.id,
-        type: 'sale' as const,
-        description: `${sale.invoice_number}${customer?.name ? ` — ${customer.name}` : ''}${isCancelled ? ' (CANCELLED)' : ''}`,
-        amount: isCancelled ? 0 : sale.total_amount,
-        created_at: sale.created_at,
-      };
-    }),
+    recent_transactions: [], // not shown on the home screen
   };
 
   return (

@@ -3,9 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import {
-  ShoppingCart,
   Wallet,
-  Receipt,
   Banknote,
   Smartphone,
   TrendingUp,
@@ -16,7 +14,6 @@ import {
   CheckCircle2,
   Copy,
   Check,
-  Sparkles,
 } from 'lucide-react';
 import type { DashboardMetrics, UserRole, ShopSubscription } from '@/lib/types';
 import { formatPKR } from '@/lib/types';
@@ -199,67 +196,6 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
           <ChevronRight className="h-5 w-5 text-muted-foreground transition group-hover:translate-x-1" />
         </Link>
       )}
-
-      {/* ================= Recent sales ================= */}
-      <section className="panel overflow-hidden">
-        <div className="flex items-center justify-between border-b border-border px-5 py-3">
-          <SectionTitle en="Recent sales" ur={UR.recentSales} />
-          <Link href="/sales" className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-primary">
-            See all <ChevronRight className="h-4 w-4" />
-          </Link>
-        </div>
-
-        {metrics.recent_transactions.length === 0 ? (
-          <div className="flex flex-col items-center px-4 py-12 text-center">
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-300">
-              <Sparkles className="h-7 w-7" />
-            </span>
-            <p className="mt-4 text-lg font-bold text-foreground">No sales yet today</p>
-            <Ur className="text-muted-foreground">آج کی پہلی سیل کریں</Ur>
-            <Link
-              href="/sales/new"
-              className="btn btn-success mt-5"
-            >
-              <ShoppingCart className="h-5 w-5" /> Make first sale
-            </Link>
-          </div>
-        ) : (
-          <ul className="divide-y divide-border">
-            {metrics.recent_transactions.map((txn) => {
-              const cancelled = txn.description.includes('(CANCELLED)');
-              return (
-                <li key={txn.id} className="flex items-center justify-between gap-3 px-5 py-3 transition hover:bg-muted/50">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                        cancelled
-                          ? 'bg-muted text-muted-foreground'
-                          : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                      }`}
-                    >
-                      <Receipt className="h-5 w-5" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-[15px] font-semibold text-foreground">{txn.description.replace(' (CANCELLED)', '')}</p>
-                      <p className="text-sm text-muted-foreground" suppressHydrationWarning>
-                        {formatRelativeTime(txn.created_at)}
-                        {cancelled && (
-                          <span className="ml-2 rounded-full bg-rose-100 px-2 py-0.5 text-xs font-bold text-rose-700 dark:bg-rose-950 dark:text-rose-300">
-                            Cancelled
-                          </span>
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                  <span className={`shrink-0 font-mono text-base font-bold tabular-nums ${cancelled ? 'text-muted-foreground line-through' : 'text-foreground'}`}>
-                    {formatPKR(txn.amount)}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
 
       {showPay && <PayDialog subscription={subscription} onClose={() => setShowPay(false)} />}
     </div>
@@ -485,16 +421,4 @@ function PayDialog({ subscription, onClose }: { subscription?: ShopSubscription 
       </div>
     </div>
   );
-}
-
-function formatRelativeTime(dateStr: string): string {
-  const diffMin = Math.floor((Date.now() - new Date(dateStr).getTime()) / 60000);
-  if (diffMin < 1) return 'Just now';
-  if (diffMin < 60) return `${diffMin} min ago`;
-  const h = Math.floor(diffMin / 60);
-  if (h < 24) return `${h} hr ago`;
-  const d = Math.floor(h / 24);
-  if (d === 1) return 'Yesterday';
-  if (d < 7) return `${d} days ago`;
-  return new Date(dateStr).toLocaleDateString('en-PK', { month: 'short', day: 'numeric', timeZone: 'Asia/Karachi' });
 }
