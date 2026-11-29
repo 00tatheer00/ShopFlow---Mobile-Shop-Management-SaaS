@@ -6,7 +6,7 @@ import { SuppliersClient } from './suppliers-client';
 export const metadata: Metadata = { title: 'Suppliers' };
 
 export default async function SuppliersPage(props: {
-  searchParams: Promise<{ search?: string; page?: string }>;
+  searchParams: Promise<{ action?: string; search?: string; page?: string }>;
 }) {
   const user = await requireShopAccess();
   const supabase = await createClient();
@@ -35,6 +35,8 @@ export default async function SuppliersPage(props: {
 
   return (
     <SuppliersClient
+      key={searchParams.action || 'list'}
+      initialAction={searchParams.action}
       suppliers={suppliers || []}
       userRole={user.role}
       totalCount={count || 0}

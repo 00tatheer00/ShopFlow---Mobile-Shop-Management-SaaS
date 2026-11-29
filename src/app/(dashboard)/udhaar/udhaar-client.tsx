@@ -28,6 +28,8 @@ interface CustomerUdhaarRow extends Customer {
 }
 
 interface UdhaarClientProps {
+  /** Deep-link from the module button bar, e.g. ?action=add */
+  initialAction?: string;
   customersWithBalance: CustomerUdhaarRow[];
   recentLedger: (UdhaarLedgerEntry & { customer?: Customer | null })[];
   totalUdhaar: number;
@@ -38,6 +40,7 @@ interface UdhaarClientProps {
 }
 
 export function UdhaarClient({
+  initialAction,
   customersWithBalance,
   recentLedger,
   totalUdhaar,
@@ -47,14 +50,28 @@ export function UdhaarClient({
   shopName,
 }: UdhaarClientProps) {
   const router = useRouter();
+  // Drop ?action=… once its form closes, so the button can open it again.
+  const clearAction = () => {
+    if (initialAction) router.replace('/udhaar', { scroll: false });
+  };
+  const closePaymentModal = () => {
+    setPaymentModalCustomer(null);
+    clearAction();
+  };
+  const closeCreditModal = () => {
+    setIsCreditModalOpen(false);
+    clearAction();
+  };
   const [isPending, startTransition] = useTransition();
 
-  const [activeTab, setActiveTab] = useState<'debtors' | 'history'>('debtors');
+  const [activeTab, setActiveTab] = useState<'debtors' | 'history'>(initialAction === 'history' ? 'history' : 'debtors');
   const [search, setSearch] = useState('');
 
   // Modals
-  const [paymentModalCustomer, setPaymentModalCustomer] = useState<CustomerUdhaarRow | null>(null);
-  const [isCreditModalOpen, setIsCreditModalOpen] = useState(false);
+  const [paymentModalCustomer, setPaymentModalCustomer] = useState<CustomerUdhaarRow | null>(
+    initialAction === 'receive' ? customersWithBalance[0] ?? null : null
+  );
+  const [isCreditModalOpen, setIsCreditModalOpen] = useState(initialAction === 'add');
   const [formError, setFormError] = useState<string | null>(null);
 
   const canManage = hasPermission(userRole, 'udhaar:payment');
@@ -76,7 +93,7 @@ export function UdhaarClient({
       if (res.error) {
         setFormError(res.error);
       } else {
-        setPaymentModalCustomer(null);
+        closePaymentModal();
         router.refresh();
       }
     });
@@ -92,7 +109,7 @@ export function UdhaarClient({
       if (res.error) {
         setFormError(res.error);
       } else {
-        setIsCreditModalOpen(false);
+        closeCreditModal();
         router.refresh();
       }
     });

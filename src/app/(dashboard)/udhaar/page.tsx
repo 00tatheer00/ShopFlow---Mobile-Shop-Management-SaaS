@@ -6,8 +6,9 @@ import { UdhaarClient } from './udhaar-client';
 
 export const metadata: Metadata = { title: 'Udhaar (Khata)' };
 
-export default async function UdhaarPage() {
+export default async function UdhaarPage(props: { searchParams: Promise<{ action?: string }> }) {
   const user = await requireShopAccess();
+  const { action = '' } = await props.searchParams;
   const supabase = await createClient();
 
   // Parallelize all 4 database queries concurrently in a single round-trip
@@ -79,6 +80,8 @@ export default async function UdhaarPage() {
 
   return (
     <UdhaarClient
+      key={action || 'list'}
+      initialAction={action}
       customersWithBalance={customersWithBalance}
       recentLedger={recentLedger}
       totalUdhaar={totalUdhaar}

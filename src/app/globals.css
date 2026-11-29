@@ -449,3 +449,92 @@
 .font-urdu {
   font-family: var(--font-urdu), "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", Tahoma, sans-serif;
 }
+/* ============================================
+   Shop app tables (desktop-software look)
+   Unlayered so they win over per-table utility classes.
+   Opt out with class="sf-plain" on a <table>.
+   ============================================ */
+.sf-app main table:not(.sf-plain) {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-size: 0.875rem;
+}
+.sf-app main table:not(.sf-plain) thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, oklch(0.32 0.09 268), oklch(0.25 0.08 268));
+  color: oklch(0.98 0.01 268);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding: 0.7rem 0.9rem;
+  border-bottom: 2px solid oklch(0.48 0.28 268);
+}
+.sf-app main table:not(.sf-plain) thead th * {
+  color: inherit;
+}
+.sf-app main table:not(.sf-plain) tbody td {
+  padding: 0.7rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.sf-app main table:not(.sf-plain) tbody tr:nth-child(even) > td {
+  background-color: oklch(0.97 0.012 268 / 0.7);
+}
+.sf-app main table:not(.sf-plain) tbody tr:hover > td {
+  background-color: oklch(0.93 0.05 268 / 0.75);
+}
+.sf-app main table:not(.sf-plain) tfoot td {
+  padding: 0.75rem 0.9rem;
+  font-weight: 800;
+  background: oklch(0.94 0.03 268);
+  border-top: 2px solid oklch(0.48 0.28 268);
+}
+.dark .sf-app main table:not(.sf-plain) tbody tr:nth-child(even) > td {
+  background-color: oklch(0.2 0.02 268 / 0.7);
+}
+.dark .sf-app main table:not(.sf-plain) tbody tr:hover > td {
+  background-color: oklch(0.26 0.05 268 / 0.8);
+}
+.dark .sf-app main table:not(.sf-plain) tfoot td {
+  background: oklch(0.22 0.04 268);
+}
+@media print {
+  .sf-app main table:not(.sf-plain) thead th {
+    position: static;
+    background: none;
+    color: #000;
+    border-bottom: 1.5px solid #000;
+  }
+  .sf-app main table:not(.sf-plain) tbody tr > td {
+    background: none !important;
+  }
+}
+
+/* Status pills used in tables */
+.sf-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.sf-pill-ok { background: oklch(0.93 0.08 150); color: oklch(0.33 0.12 150); border-color: oklch(0.75 0.14 150); }
+.sf-pill-warn { background: oklch(0.95 0.08 80); color: oklch(0.4 0.12 60); border-color: oklch(0.8 0.15 75); }
+.sf-pill-bad { background: oklch(0.93 0.06 25); color: oklch(0.42 0.18 25); border-color: oklch(0.75 0.15 25); }
+.sf-pill-info { background: oklch(0.93 0.05 268); color: oklch(0.38 0.2 268); border-color: oklch(0.75 0.12 268); }
+.sf-pill-muted { background: var(--muted); color: var(--muted-foreground); border-color: var(--border); }
+.dark .sf-pill-ok { background: oklch(0.3 0.08 150); color: oklch(0.88 0.1 150); }
+.dark .sf-pill-warn { background: oklch(0.32 0.07 70); color: oklch(0.9 0.1 80); }
+.dark .sf-pill-bad { background: oklch(0.3 0.08 25); color: oklch(0.88 0.08 25); }
+.dark .sf-pill-info { background: oklch(0.3 0.08 268); color: oklch(0.88 0.08 268); }

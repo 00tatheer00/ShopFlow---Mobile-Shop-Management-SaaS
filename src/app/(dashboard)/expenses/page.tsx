@@ -7,7 +7,7 @@ import { ExpensesClient } from './expenses-client';
 export const metadata: Metadata = { title: 'Expenses' };
 
 export default async function ExpensesPage(props: {
-  searchParams: Promise<{ category?: string; page?: string }>;
+  searchParams: Promise<{ action?: string; category?: string; page?: string }>;
 }) {
   const user = await requireShopAccess();
   const supabase = await createClient();
@@ -75,6 +75,8 @@ export default async function ExpensesPage(props: {
 
   return (
     <ExpensesClient
+      key={searchParams.action || 'list'}
+      initialAction={searchParams.action}
       expenses={expenses}
       categories={categories || []}
       userRole={user.role}

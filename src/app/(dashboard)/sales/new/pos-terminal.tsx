@@ -13,7 +13,6 @@ import {
   AlertCircle,
   RotateCcw,
   ArrowLeft,
-  Menu,
   Check,
 } from 'lucide-react';
 import type { Customer, Product, ProductCategory, Brand, PaymentMethod } from '@/lib/types';
@@ -439,15 +438,6 @@ export function PosTerminal({
       {/* Compact Top Bar — High Contrast & Integrated */}
       <div className="shrink-0 flex items-center justify-between gap-2 bg-card border-2 border-border rounded-xl px-3 py-1.5 shadow-2xs">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent('shopflow:toggle-sidebar'))}
-            className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden cursor-pointer"
-            aria-label="Toggle navigation menu"
-            title="Menu"
-          >
-            <Menu className="h-4 w-4" />
-          </button>
           <Link
             href="/sales"
             className="inline-flex items-center gap-1 text-xs font-black text-muted-foreground hover:text-foreground transition-colors px-2 py-1 rounded-lg hover:bg-muted shrink-0"

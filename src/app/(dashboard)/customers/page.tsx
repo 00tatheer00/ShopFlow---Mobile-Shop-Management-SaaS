@@ -6,7 +6,7 @@ import { CustomersClient } from './customers-client';
 export const metadata: Metadata = { title: 'Customers' };
 
 export default async function CustomersPage(props: {
-  searchParams: Promise<{ search?: string; page?: string }>;
+  searchParams: Promise<{ action?: string; search?: string; page?: string }>;
 }) {
   const user = await requireShopAccess();
   const supabase = await createClient();
@@ -61,6 +61,8 @@ export default async function CustomersPage(props: {
 
   return (
     <CustomersClient
+      key={searchParams.action || 'list'}
+      initialAction={searchParams.action}
       customers={enrichedCustomers}
       userRole={user.role}
       totalCount={count || 0}
