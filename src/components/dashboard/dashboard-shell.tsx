@@ -259,34 +259,31 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
       {/* ================= Phone tab bar ================= */}
       {!isPos && (
         <nav
-          className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur-md lg:hidden"
+          className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card shadow-[0_-6px_20px_rgb(0_0_0/0.06)] lg:hidden"
           aria-label="Main tabs"
         >
-          <div className="mx-auto grid h-[70px] max-w-lg grid-cols-5 items-center px-1 pb-1">
-            <TabLink href="/dashboard" label="Home" ur={UR.home} icon={LayoutDashboard} active={isActive('/dashboard')} />
-            <TabLink href="/udhaar" label="Udhaar" ur="ادھار" icon={Wallet} active={isActive('/udhaar')} />
-            <div className="flex justify-center">
-              <Link
-                href="/sales/new"
-                className="-mt-6 flex h-16 w-16 flex-col items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg ring-4 ring-background transition active:scale-95"
-                aria-label="New Sale"
-              >
+          <div className="mx-auto grid h-[66px] max-w-lg grid-cols-5 items-stretch px-1">
+            <TabLink href="/dashboard" ur={UR.home} label="Home" icon={LayoutDashboard} active={isActive('/dashboard')} />
+            <TabLink href="/udhaar" ur="ادھار" label="Udhaar" icon={Wallet} active={isActive('/udhaar')} />
+            <Link href="/sales/new" aria-label="New Sale" className="flex flex-col items-center justify-end pb-1.5">
+              <span className="-mt-7 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-lg ring-4 ring-card transition active:scale-95">
                 <ShoppingCart className="h-6 w-6" />
-                <span className="mt-0.5 text-[11px] font-bold leading-none">Sale</span>
-              </Link>
-            </div>
-            <TabLink href="/products" label="Stock" ur="مال" icon={Smartphone} active={isActive('/products')} />
+              </span>
+              <Ur className="mt-0.5 text-[13px] font-bold leading-[1.5] text-emerald-700 dark:text-emerald-400">نئی سیل</Ur>
+            </Link>
+            <TabLink href="/products" ur="مال" label="Stock" icon={Smartphone} active={isActive('/products')} />
             <button
               type="button"
               onClick={() => setMoreOpen(true)}
-              className="flex h-full flex-col items-center justify-center gap-0.5"
+              className="flex flex-col items-center justify-center gap-0.5"
               aria-haspopup="dialog"
               aria-expanded={moreOpen}
+              aria-label="More"
             >
-              <span className={`flex h-8 w-14 items-center justify-center rounded-full transition ${moreOpen ? 'bg-primary/12 text-primary' : 'text-muted-foreground'}`}>
-                <LayoutGrid className="h-[22px] w-[22px]" />
+              <span className={`flex h-8 w-12 items-center justify-center rounded-full transition ${moreOpen ? 'bg-primary/10 text-primary' : 'text-slate-500 dark:text-slate-400'}`}>
+                <LayoutGrid className="h-[22px] w-[22px]" strokeWidth={moreOpen ? 2.4 : 2} />
               </span>
-              <span className={`text-[11px] leading-none ${moreOpen ? 'font-bold text-primary' : 'font-semibold text-muted-foreground'}`}>More</span>
+              <Ur className={`text-[13px] leading-[1.5] ${moreOpen ? 'font-bold text-primary' : 'font-semibold text-slate-500 dark:text-slate-400'}`}>{UR.more}</Ur>
             </button>
           </div>
         </nav>
@@ -414,12 +411,11 @@ function TabLink({
   active: boolean;
 }) {
   return (
-    <Link href={href} aria-current={active ? 'page' : undefined} className="flex h-full flex-col items-center justify-center gap-0.5">
-      <span className={`flex h-8 w-14 items-center justify-center rounded-full transition ${active ? 'bg-primary/12 text-primary' : 'text-muted-foreground'}`}>
+    <Link href={href} aria-current={active ? 'page' : undefined} aria-label={label} className="flex flex-col items-center justify-center gap-0.5">
+      <span className={`flex h-8 w-12 items-center justify-center rounded-full transition ${active ? 'bg-primary/10 text-primary' : 'text-slate-500 dark:text-slate-400'}`}>
         <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.4 : 2} />
       </span>
-      <span className={`text-[11px] leading-none ${active ? 'font-bold text-primary' : 'font-semibold text-muted-foreground'}`}>{label}</span>
-      <Ur className={`text-[10px] leading-none ${active ? 'text-primary/80' : 'text-muted-foreground'}`}>{ur}</Ur>
+      <Ur className={`text-[13px] leading-[1.5] ${active ? 'font-bold text-primary' : 'font-semibold text-slate-500 dark:text-slate-400'}`}>{ur}</Ur>
     </Link>
   );
 }

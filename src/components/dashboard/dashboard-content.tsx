@@ -60,17 +60,25 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
       <section className="grid gap-3 sm:grid-cols-[1fr_260px]" aria-label="Sale">
         <Link
           href="/sales/new"
-          className="group relative flex items-center gap-4 overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-700 px-4 py-3 text-white shadow-md transition hover:shadow-lg hover:brightness-105 active:scale-[0.99]"
+          className="group relative flex items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-3 text-white shadow-md transition hover:shadow-lg active:scale-[0.99] sm:gap-4 sm:px-5"
         >
-          <span className="emoji flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-3xl shadow-sm" aria-hidden="true">
+          <span className="pointer-events-none absolute -bottom-12 right-40 h-32 w-32 rounded-full bg-white/[0.07]" />
+          <span className="pointer-events-none absolute -right-8 -top-12 h-32 w-32 rounded-full bg-white/[0.07]" />
+          <span className="emoji relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-2xl shadow-sm sm:h-14 sm:w-14 sm:text-3xl" aria-hidden="true">
             🛒
           </span>
-          <span className="min-w-0 flex-1 leading-tight">
-            <Ur className="block text-3xl font-bold">نئی سیل</Ur>
-            <span className="block text-sm font-bold text-white/85">New Sale · Bill banayein</span>
+          <span className="relative min-w-0 flex-1 leading-tight">
+            <Ur className="block text-2xl font-bold sm:text-3xl">نئی سیل</Ur>
+            <span className="block text-sm font-semibold text-white/85">New Sale · Gahak ka bill</span>
           </span>
-          <kbd className="hidden rounded-md bg-black/25 px-1.5 py-0.5 font-mono text-xs font-bold lg:block">F2</kbd>
-          <ChevronRight className="h-7 w-7 shrink-0 transition group-hover:translate-x-1" />
+          <span className="relative hidden items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-extrabold text-emerald-700 shadow-sm transition group-hover:bg-emerald-50 sm:inline-flex">
+            Bill banayein
+            <kbd className="hidden rounded bg-emerald-100 px-1.5 font-mono text-[10px] font-bold text-emerald-800 lg:inline">F2</kbd>
+            <ChevronRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+          </span>
+          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20 sm:hidden">
+            <ChevronRight className="h-5 w-5" />
+          </span>
         </Link>
         <Link
           href="/sales"
