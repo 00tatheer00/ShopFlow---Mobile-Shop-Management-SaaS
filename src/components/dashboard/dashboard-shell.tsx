@@ -348,11 +348,11 @@ function ModuleBar({ module, pathname }: { module: AppModule; pathname: string }
   const currentAction = useSearchParams()?.get('action') ?? '';
   return (
     <nav className="relative z-10 shrink-0 border-b-2 border-border bg-card shadow-sm print:hidden" aria-label={`${module.label} menu`}>
-      <div className="no-scrollbar mx-auto flex max-w-[1600px] items-stretch gap-2 overflow-x-auto px-3 py-2 lg:px-6">
-        <div className={`flex shrink-0 items-center gap-2.5 rounded-xl bg-gradient-to-br ${module.gradient} px-3 py-1.5 text-white shadow-md`}>
-          <Icon className="h-6 w-6" />
+      <div className="no-scrollbar mx-auto flex max-w-[1600px] items-stretch gap-1.5 overflow-x-auto px-3 py-1.5 lg:px-6">
+        <div className={`flex shrink-0 items-center gap-2 rounded-xl bg-gradient-to-br ${module.gradient} px-3 py-1 text-white shadow-sm`}>
+          <Icon className="h-5 w-5" />
           <div className="leading-tight">
-            <div className="text-sm font-extrabold sm:text-base">{module.label}</div>
+            <div className="text-sm font-extrabold">{module.label}</div>
             <Ur className="block text-xs text-white/90">{module.ur}</Ur>
           </div>
         </div>
@@ -368,13 +368,13 @@ function ModuleBar({ module, pathname }: { module: AppModule; pathname: string }
                 key={action.href}
                 href={action.href}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-w-[124px] shrink-0 items-center gap-2.5 rounded-xl border-2 px-3 py-1.5 transition active:scale-95 ${
+                className={`flex shrink-0 items-center gap-2 rounded-xl border px-3 py-1 transition active:scale-95 ${
                   active
-                    ? `border-transparent bg-gradient-to-br ${module.gradient} text-white shadow-md`
+                    ? `border-transparent bg-gradient-to-br ${module.gradient} text-white shadow-sm`
                     : 'border-border bg-background text-foreground hover:border-primary/50 hover:bg-muted'
                 }`}
               >
-                <ActionIcon className={`h-5 w-5 shrink-0 ${active ? '' : 'text-primary'}`} />
+                <ActionIcon className={`h-4 w-4 shrink-0 ${active ? '' : 'text-primary'}`} />
                 <span className="leading-tight">
                   <span className="block text-sm font-bold">{action.label}</span>
                   <Ur className={`block text-xs ${active ? 'text-white/90' : 'text-muted-foreground'}`}>{action.ur}</Ur>

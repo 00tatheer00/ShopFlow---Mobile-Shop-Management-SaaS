@@ -89,7 +89,7 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
           <SectionTitle id="menu-h" en="Main Menu" ur="مین مینو" />
           <span className="hidden text-sm font-medium text-muted-foreground lg:block">Tip: press the F-key shown on a button</span>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
           {modulesForRole(role).map((m, i) => (
             <ModuleTile key={m.key} module={m} hero={i === 0 && m.key === 'sale'} />
           ))}
@@ -247,42 +247,48 @@ function ModuleTile({ module: m, hero }: { module: AppModule; hero: boolean }) {
   const extra = m.actions.filter((a) => a.href !== m.href);
   return (
     <div
-      className={`group relative overflow-hidden rounded-3xl bg-gradient-to-br ${m.gradient} p-4 text-white shadow-lg ring-1 ring-black/5 transition duration-150 hover:-translate-y-1 hover:shadow-2xl active:scale-[0.98] sm:p-5 ${
-        hero ? 'col-span-2 min-h-[240px] lg:row-span-2 lg:min-h-[340px]' : 'min-h-[150px] sm:min-h-[172px]'
+      className={`group relative flex flex-col overflow-hidden rounded-2xl bg-gradient-to-br ${m.gradient} p-3.5 text-white shadow-md ring-1 ring-black/5 transition duration-150 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98] ${
+        hero ? 'col-span-2 min-h-[132px]' : 'min-h-[120px]'
       }`}
     >
       <Link href={m.href} className="absolute inset-0 z-0" aria-label={m.label} />
-      <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
-      <div className="pointer-events-none absolute -bottom-12 -left-6 h-32 w-32 rounded-full bg-black/10" />
+      <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-white/10" />
 
-      <div className="pointer-events-none relative flex items-start justify-between">
-        <span
-          className={`flex items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/30 ${
-            hero ? 'h-16 w-16 lg:h-20 lg:w-20' : 'h-12 w-12 sm:h-14 sm:w-14'
-          }`}
-        >
-          <Icon className={hero ? 'h-9 w-9 lg:h-11 lg:w-11' : 'h-7 w-7 sm:h-8 sm:w-8'} />
-        </span>
-        {m.shortcut && <kbd className="rounded-lg bg-black/25 px-2 py-0.5 font-mono text-xs font-bold ring-1 ring-white/20">{m.shortcut}</kbd>}
-      </div>
+      {hero ? (
+        <div className="pointer-events-none relative flex items-start gap-3">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/20 ring-1 ring-white/25">
+            <Icon className="h-7 w-7" />
+          </span>
+          <div className="min-w-0 flex-1 leading-tight">
+            <div className="text-xl font-extrabold tracking-tight sm:text-2xl">{m.label}</div>
+            <Ur className="block text-base text-white/90">{m.ur}</Ur>
+          </div>
+          {m.shortcut && (
+            <kbd className="shrink-0 rounded-md bg-black/25 px-1.5 py-0.5 font-mono text-[11px] font-bold ring-1 ring-white/20">{m.shortcut}</kbd>
+          )}
+        </div>
+      ) : (
+        <div className="pointer-events-none relative">
+          <div className="flex items-start justify-between">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20 ring-1 ring-white/25">
+              <Icon className="h-5 w-5" />
+            </span>
+            {m.shortcut && (
+              <kbd className="rounded-md bg-black/25 px-1.5 py-0.5 font-mono text-[11px] font-bold ring-1 ring-white/20">{m.shortcut}</kbd>
+            )}
+          </div>
+          <div className="mt-2 text-[15px] font-extrabold leading-tight tracking-tight sm:text-base">{m.label}</div>
+          <Ur className="block text-sm leading-snug text-white/90">{m.ur}</Ur>
+        </div>
+      )}
 
-      <div className={`pointer-events-none relative ${hero ? 'mt-4 lg:mt-10' : 'mt-3'}`}>
-        <div className={`font-extrabold leading-tight tracking-tight ${hero ? 'text-3xl lg:text-4xl' : 'text-base sm:text-xl'}`}>{m.label}</div>
-        <Ur className={`block text-white/90 ${hero ? 'text-xl lg:text-2xl' : 'text-sm sm:text-base'}`}>{m.ur}</Ur>
-      </div>
-
-      {/* Hero: two big, equal buttons */}
-      {hero && (
-        <div className="relative z-10 mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:mt-6">
+      {hero ? (
+        <div className="relative z-10 mt-auto flex flex-wrap gap-2 pt-3">
           <Link
             href={m.href}
-            className="flex min-h-16 items-center justify-between gap-3 rounded-2xl bg-white px-5 py-3 text-emerald-700 shadow-lg transition hover:bg-emerald-50 active:scale-[0.98]"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-white px-4 text-sm font-extrabold text-emerald-700 shadow transition hover:bg-emerald-50 active:scale-95"
           >
-            <span className="flex flex-col leading-tight">
-              <span className="text-lg font-extrabold lg:text-xl">Start Billing</span>
-              <Ur className="text-base text-emerald-700/80">{m.ur}</Ur>
-            </span>
-            <ChevronRight className="h-6 w-6 shrink-0" />
+            Start Billing <ChevronRight className="h-4 w-4" />
           </Link>
           {extra.map((a) => {
             const ActionIcon = a.icon;
@@ -290,34 +296,27 @@ function ModuleTile({ module: m, hero }: { module: AppModule; hero: boolean }) {
               <Link
                 key={a.href}
                 href={a.href}
-                className="flex min-h-16 items-center justify-between gap-3 rounded-2xl bg-black/25 px-5 py-3 text-white shadow-lg ring-2 ring-white/40 transition hover:bg-black/35 active:scale-[0.98]"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-black/20 px-4 text-sm font-bold ring-1 ring-white/35 transition hover:bg-black/30 active:scale-95"
               >
-                <span className="flex items-center gap-3">
-                  <ActionIcon className="h-6 w-6 shrink-0" />
-                  <span className="flex flex-col leading-tight">
-                    <span className="text-lg font-extrabold lg:text-xl">{a.label}</span>
-                    <Ur className="text-base text-white/85">{a.ur}</Ur>
-                  </span>
-                </span>
-                <ChevronRight className="h-6 w-6 shrink-0" />
+                <ActionIcon className="h-4 w-4" /> {a.label}
               </Link>
             );
           })}
         </div>
-      )}
-
-      {!hero && extra.length > 0 && (
-        <div className="relative z-10 mt-2 flex flex-wrap gap-1.5">
-          {extra.map((a) => (
-            <Link
-              key={a.href}
-              href={a.href}
-              className="rounded-lg bg-white/20 px-2.5 py-1 text-xs font-bold ring-1 ring-white/25 transition hover:bg-white/35"
-            >
-              {a.label}
-            </Link>
-          ))}
-        </div>
+      ) : (
+        extra.length > 0 && (
+          <div className="relative z-10 mt-auto flex flex-wrap gap-1 pt-2.5">
+            {extra.map((a) => (
+              <Link
+                key={a.href}
+                href={a.href}
+                className="rounded-md bg-white/20 px-2 py-0.5 text-[11px] font-bold ring-1 ring-white/20 transition hover:bg-white/35"
+              >
+                {a.label}
+              </Link>
+            ))}
+          </div>
+        )
       )}
     </div>
   );
