@@ -14,7 +14,6 @@ import { formatPKR } from '@/lib/types';
 import { SHOPFLOW_PAYMENT_CHANNELS } from '@/lib/payment-channels';
 import { Ur } from '@/components/ui/urdu';
 import { SubscriptionBanner } from './subscription-banner';
-import { FinancialOverviewChart } from './financial-overview-chart';
 import { toast } from 'sonner';
 import { hasPermission } from '@/lib/permissions';
 
@@ -32,7 +31,6 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
   const firstName = userName.split(' ')[0] || userName;
   const canManage = role === 'shop_owner' || role === 'manager';
   const isOwner = role === 'shop_owner';
-  const greetingUr = pktHour < 12 ? 'صبح بخیر' : pktHour < 17 ? 'دوپہر بخیر' : 'شام بخیر';
   const greetingEn = pktHour < 12 ? 'Good morning' : pktHour < 17 ? 'Good afternoon' : 'Good evening';
   const net = metrics.today_net_profit ?? 0;
   // Where each number opens: today's report for owners/managers, the
@@ -51,13 +49,41 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
 
   return (
     <div className="space-y-5">
-      {/* ================= Salaam + main actions ================= */}
+      {/* ================= Main actions (left) + salaam ================= */}
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex flex-wrap items-baseline gap-x-2">
-            <Ur className="text-2xl font-bold text-foreground">السلام علیکم</Ur>
-            <span className="text-base font-semibold text-muted-foreground">
-              {firstName} · {greetingEn} <Ur className="text-sm">({greetingUr})</Ur>
+        <div className="grid grid-cols-1 gap-2 sm:flex sm:items-center">
+          <Link
+            href="/sales/new"
+            className="flex h-14 items-center gap-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 text-white shadow-md transition duration-150 hover:-translate-y-0.5 hover:from-emerald-500 hover:to-teal-500 hover:shadow-lg active:scale-[0.98] sm:px-5"
+          >
+            <span className="emoji flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-xl" aria-hidden="true">
+              🛒
+            </span>
+            <span className="flex-1 leading-tight">
+              <span className="block text-lg font-extrabold">New Sale</span>
+              <Ur className="block text-xs text-white/85">نئی سیل</Ur>
+            </span>
+            <kbd className="hidden rounded bg-black/20 px-1.5 font-mono text-[11px] font-bold lg:inline">F2</kbd>
+            <ChevronRight className="h-5 w-5" />
+          </Link>
+          <Link
+            href="/sales"
+            className="flex h-14 items-center gap-3 rounded-xl border border-border bg-card px-4 shadow-sm transition duration-150 hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50/70 hover:shadow-md active:scale-[0.98] dark:hover:border-emerald-800 dark:hover:bg-emerald-950/40"
+          >
+            <span className="emoji text-2xl" aria-hidden="true">🧾</span>
+            <span className="flex-1 leading-tight">
+              <span className="block text-lg font-extrabold text-foreground">Sales Record</span>
+              <Ur className="block text-xs text-muted-foreground">سیل کا ریکارڈ</Ur>
+            </span>
+            <ChevronRight className="h-5 w-5 text-muted-foreground" />
+          </Link>
+        </div>
+
+        <div className="sm:text-right">
+          <div className="flex flex-wrap items-baseline gap-x-2 sm:justify-end">
+            <Ur className="text-xl font-bold text-foreground">السلام علیکم</Ur>
+            <span className="text-sm font-semibold text-muted-foreground">
+              {firstName} · {greetingEn}
             </span>
           </div>
           {isOwner && subscription?.status === 'paid' && (
@@ -65,33 +91,6 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
               <CheckCircle2 className="h-3.5 w-3.5" /> {subscription.month_name} paid
             </span>
           )}
-        </div>
-
-        <div className="grid grid-cols-1 gap-2 sm:flex sm:items-center">
-          <Link
-            href="/sales"
-            className="order-2 flex h-16 items-center gap-2.5 rounded-xl border border-border bg-card px-4 shadow-sm transition duration-150 hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50/70 hover:shadow-md active:scale-[0.98] sm:order-1 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/40"
-          >
-            <span className="emoji text-2xl" aria-hidden="true">🧾</span>
-            <span className="leading-tight">
-              <Ur className="block text-lg font-bold text-foreground">سیل کا ریکارڈ</Ur>
-              <span className="block text-[11px] font-semibold text-muted-foreground">Sales Record</span>
-            </span>
-          </Link>
-          <Link
-            href="/sales/new"
-            className="order-1 flex h-16 items-center gap-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 text-white shadow-md transition duration-150 hover:-translate-y-0.5 hover:from-emerald-500 hover:to-teal-500 hover:shadow-lg active:scale-[0.98] sm:order-2 sm:px-5"
-          >
-            <span className="emoji flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-2xl" aria-hidden="true">
-              🛒
-            </span>
-            <span className="flex-1 leading-tight">
-              <Ur className="block text-2xl font-bold">نئی سیل</Ur>
-              <span className="block text-[11px] font-semibold text-white/85">New Sale · Bill banayein</span>
-            </span>
-            <kbd className="hidden rounded bg-black/20 px-1.5 font-mono text-[11px] font-bold lg:inline">F2</kbd>
-            <ChevronRight className="h-5 w-5" />
-          </Link>
         </div>
       </header>
 
@@ -135,48 +134,6 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
           ))}
         </div>
       </section>
-
-      {/* ================= Profit sum (owner / manager) ================= */}
-      {canManage && (
-        <section aria-labelledby="profit-h" className="grid grid-cols-1 gap-4 xl:grid-cols-5">
-          <div className="panel p-4 xl:col-span-3">
-            <SectionHeader id="profit-h" emoji="🧮" ur="آج کی بچت کا حساب" en="Today's profit" />
-            <div className="mt-3 grid grid-cols-1 items-stretch gap-2 sm:grid-cols-[1fr_auto_1fr_auto_1fr]">
-              <SumPart href={go.sale} emoji="🛍️" ur="سیل" en="Sale" value={metrics.today_sales} color="bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-200 dark:hover:bg-emerald-950" />
-              <Op>−</Op>
-              <SumPart href={go.profit} emoji="📦" ur="مال کی لاگت" en="Item cost" value={metrics.today_cogs ?? 0} color="bg-sky-50 text-sky-800 hover:bg-sky-100 dark:bg-sky-950/50 dark:text-sky-200 dark:hover:bg-sky-950" />
-              <Op>−</Op>
-              <SumPart href={go.expenses} emoji="💸" ur="خرچہ" en="Expenses" value={metrics.today_expenses ?? 0} color="bg-rose-50 text-rose-800 hover:bg-rose-100 dark:bg-rose-950/50 dark:text-rose-200 dark:hover:bg-rose-950" />
-            </div>
-            <Link
-              href={go.profit}
-              className={`mt-2.5 flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 ${
-                net < 0
-                  ? 'border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200'
-                  : 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200'
-              }`}
-            >
-              <span className="flex items-center gap-3">
-                <span className="emoji text-2xl" aria-hidden="true">{net < 0 ? '😟' : '😊'}</span>
-                <span className="leading-tight">
-                  <Ur className="block text-lg font-bold">= {net < 0 ? 'آج نقصان' : 'آج کی بچت'}</Ur>
-                  <span className="text-xs font-bold opacity-80">{net < 0 ? 'Loss today' : 'Real profit'}</span>
-                </span>
-              </span>
-              <span className="font-mono text-xl font-extrabold tabular-nums sm:text-2xl">{formatPKR(net)}</span>
-            </Link>
-          </div>
-          <div className="xl:col-span-2">
-            <FinancialOverviewChart
-              sales={metrics.today_sales}
-              cogs={metrics.today_cogs ?? 0}
-              expenses={metrics.today_expenses ?? 0}
-              netProfit={net}
-              cash={metrics.today_cash}
-            />
-          </div>
-        </section>
-      )}
 
       {/* ================= Low stock ================= */}
       {metrics.low_stock_count > 0 && (
@@ -374,36 +331,6 @@ function SectionHeader({ id, emoji, ur, en }: { id?: string; emoji: string; ur: 
   );
 }
 
-function SumPart({
-  emoji,
-  ur,
-  en,
-  value,
-  color,
-  href,
-}: {
-  emoji: string;
-  ur: string;
-  en: string;
-  value: number;
-  color: string;
-  href: string;
-}) {
-  return (
-    <Link href={href} className={`flex items-center gap-2.5 rounded-xl px-3 py-2 transition duration-150 hover:-translate-y-0.5 hover:shadow-md ${color}`}>
-      <span className="emoji text-2xl" aria-hidden="true">{emoji}</span>
-      <span className="min-w-0 flex-1 leading-tight">
-        <Ur className="block whitespace-nowrap text-base font-bold">{ur}</Ur>
-        <span className="block whitespace-nowrap text-[11px] font-semibold opacity-75">{en}</span>
-      </span>
-      <span className="font-mono text-base font-extrabold tabular-nums">{formatPKR(value)}</span>
-    </Link>
-  );
-}
-
-function Op({ children }: { children: React.ReactNode }) {
-  return <span className="hidden self-center text-center text-2xl font-bold text-muted-foreground sm:block">{children}</span>;
-}
 
 function PayDialog({ subscription, onClose }: { subscription?: ShopSubscription | null; onClose: () => void }) {
   const [copied, setCopied] = useState<string | null>(null);
