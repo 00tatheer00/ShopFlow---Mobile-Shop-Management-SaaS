@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { requireShopAccess } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
-import { fetchAllRows, getLatestUdhaarBalances, sanitizeSearch } from '@/lib/supabase/queries';
-import { pktTodayRange } from '@/lib/time';
+import { fetchAllRows, sanitizeSearch } from '@/lib/supabase/queries';
+import { pktTodayDateStr, resolveSalesPeriod } from '@/lib/time';
 import { SalesClient } from './sales-client';
 import type { Customer } from '@/lib/types';
 
@@ -10,19 +10,50 @@ export const metadata: Metadata = {
   title: 'Sales History',
 };
 
+export interface SalesSummary {
+  bills: number;
+  cancelled: number;
+  total_sales: number;
+  amount_paid: number;
+  amount_due: number;
+  discount: number;
+  cash_received: number;
+  online_received: number;
+}
+
 export default async function SalesPage(props: {
-  searchParams: Promise<{ search?: string; status?: string; page?: string }>;
+  searchParams: Promise<{ search?: string; status?: string; page?: string; period?: string; from?: string; to?: string }>;
 }) {
   const user = await requireShopAccess();
   const supabase = await createClient();
   const searchParams = await props.searchParams;
+  const shopId = user.shop_id!;
 
   const search = sanitizeSearch(searchParams.search);
   const status = ['completed', 'cancelled'].includes(searchParams.status || '') ? searchParams.status! : '';
   const page = Math.max(1, Math.floor(Number(searchParams.page)) || 1);
   const perPage = 20;
 
-  // Build query
+  // Which days to show (Pakistan time). Default: today; a search with no
+  // period looks through all bills so an old invoice can be found.
+  const range = resolveSalesPeriod(
+    searchParams.period || (search ? 'all' : 'today'),
+    searchParams.from,
+    searchParams.to
+  );
+
+  // Search matches the invoice number or the customer's name / phone
+  let customerIds: string[] = [];
+  if (search) {
+    const { data: matches } = await supabase
+      .from('customers')
+      .select('id')
+      .eq('shop_id', shopId)
+      .or(`name.ilike.%${search}%,phone.ilike.%${search}%`)
+      .limit(200);
+    customerIds = (matches || []).map((c) => c.id);
+  }
+
   let query = supabase
     .from('sales')
     .select(`
@@ -35,54 +66,26 @@ export default async function SalesPage(props: {
         imei_records(imei_number)
       )
     `, { count: 'exact' })
-    .eq('shop_id', user.shop_id!)
+    .eq('shop_id', shopId)
     .order('created_at', { ascending: false });
 
-  if (status) {
-    query = query.eq('status', status);
-  }
-
+  if (range.start) query = query.gte('created_at', range.start);
+  if (range.end) query = query.lt('created_at', range.end);
+  if (status) query = query.eq('status', status);
   if (search) {
-    query = query.ilike('invoice_number', `%${search}%`);
+    query = customerIds.length
+      ? query.or(`invoice_number.ilike.%${search}%,customer_id.in.(${customerIds.join(',')})`)
+      : query.ilike('invoice_number', `%${search}%`);
   }
 
   const from = (page - 1) * perPage;
   query = query.range(from, from + perPage - 1);
 
-  // Aggregate metrics concurrently. "Today" = Pakistan day.
-  const { start: todayStart, end: todayEnd } = pktTodayRange();
-
-  const [{ data: rawSales, count }, revenueRows, { count: todayCount }, { data: shop }, balances] = await Promise.all([
+  const [{ data: rawSales, count }, summary, { data: shop }] = await Promise.all([
     query,
-    fetchAllRows<{ total_amount: number }>(() =>
-      supabase
-        .from('sales')
-        .select('total_amount')
-        .eq('shop_id', user.shop_id!)
-        .eq('status', 'completed')
-        .order('created_at', { ascending: true })
-    ),
-    supabase
-      .from('sales')
-      .select('id', { count: 'exact', head: true })
-      .eq('shop_id', user.shop_id!)
-      .gte('created_at', todayStart)
-      .lt('created_at', todayEnd),
-    supabase
-      .from('shops')
-      .select('name, phone, address')
-      .eq('id', user.shop_id!)
-      .maybeSingle(),
-    getLatestUdhaarBalances(supabase, user.shop_id!),
+    getSalesSummary(supabase, shopId, range.start, range.end),
+    supabase.from('shops').select('name, phone, address').eq('id', shopId).maybeSingle(),
   ]);
-
-  const totalRevenue = revenueRows.reduce((sum, s) => sum + (s.total_amount || 0), 0);
-  // Real outstanding udhaar today (falls as customers pay), not original invoice dues
-  let totalUdhaarDue = 0;
-  for (const b of balances.values()) {
-    if (b.balance_after > 0) totalUdhaarDue += b.balance_after;
-  }
-  const todaySalesCount = todayCount || 0;
 
   const sales = (rawSales || []).map((s) => ({
     id: s.id,
@@ -124,9 +127,11 @@ export default async function SalesPage(props: {
   return (
     <SalesClient
       sales={sales}
-      totalRevenue={totalRevenue}
-      todaySalesCount={todaySalesCount}
-      totalUdhaarDue={totalUdhaarDue}
+      summary={summary}
+      period={range.period}
+      fromDate={range.from}
+      toDate={range.to}
+      todayDate={pktTodayDateStr()}
       userRole={user.role}
       currentPage={page}
       totalPages={totalPages}
@@ -138,4 +143,59 @@ export default async function SalesPage(props: {
       shopAddress={shop?.address || null}
     />
   );
+}
+
+/**
+ * Period totals. Uses the sales_period_summary() database function
+ * (migration 020) — one exact query whatever the number of bills. Until
+ * that migration is applied, falls back to adding up the rows here.
+ */
+async function getSalesSummary(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  shopId: string,
+  start: string | null,
+  end: string | null
+): Promise<SalesSummary> {
+  const { data, error } = await supabase.rpc('sales_period_summary', { p_start: start, p_end: end });
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!error && row) {
+    return {
+      bills: Number(row.bills) || 0,
+      cancelled: Number(row.cancelled) || 0,
+      total_sales: Number(row.total_sales) || 0,
+      amount_paid: Number(row.amount_paid) || 0,
+      amount_due: Number(row.amount_due) || 0,
+      discount: Number(row.discount) || 0,
+      cash_received: Number(row.cash_received) || 0,
+      online_received: Number(row.online_received) || 0,
+    };
+  }
+
+  type Row = { total_amount: number; amount_paid: number; amount_due: number; discount: number; payment_method: string; status: string };
+  const rows = await fetchAllRows<Row>(() => {
+    let q = supabase
+      .from('sales')
+      .select('total_amount, amount_paid, amount_due, discount, payment_method, status')
+      .eq('shop_id', shopId)
+      .order('created_at', { ascending: true });
+    if (start) q = q.gte('created_at', start);
+    if (end) q = q.lt('created_at', end);
+    return q;
+  });
+  const out: SalesSummary = { bills: 0, cancelled: 0, total_sales: 0, amount_paid: 0, amount_due: 0, discount: 0, cash_received: 0, online_received: 0 };
+  for (const r of rows) {
+    if (r.status === 'cancelled') {
+      out.cancelled += 1;
+      continue;
+    }
+    if (r.status !== 'completed') continue;
+    out.bills += 1;
+    out.total_sales += r.total_amount || 0;
+    out.amount_paid += r.amount_paid || 0;
+    out.amount_due += r.amount_due || 0;
+    out.discount += r.discount || 0;
+    if (r.payment_method === 'cash') out.cash_received += r.amount_paid || 0;
+    else out.online_received += r.amount_paid || 0;
+  }
+  return out;
 }

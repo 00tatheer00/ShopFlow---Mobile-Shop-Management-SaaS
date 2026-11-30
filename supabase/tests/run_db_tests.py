@@ -215,9 +215,57 @@ def run_flow():
     return failures
 
 
+# ---------------------------------------------------------------------------
+# 3. sales_period_summary(): PKT day boundaries and tenant isolation.
+#    Bills are inserted directly (as the DB owner) at exact instants.
+#    PKT = UTC+5, so 2026-11-14 19:00 UTC is 00:00 PKT on 15 Nov.
+# ---------------------------------------------------------------------------
+SUMMARY_SETUP = f"""
+INSERT INTO sales (shop_id, invoice_number, subtotal, discount, total_amount, amount_paid, amount_due, payment_method, status, created_by, created_at) VALUES
+  ('{SA}', 'T-1', 1000, 0, 1000, 1000, 0,   'cash',      'completed', '{OA}', '2026-11-14 18:59:00+00'), -- 14 Nov 23:59 PKT
+  ('{SA}', 'T-2', 2000, 0, 2000, 1500, 500, 'cash',      'completed', '{OA}', '2026-11-14 19:01:00+00'), -- 15 Nov 00:01 PKT
+  ('{SA}', 'T-3', 3000, 0, 3000, 3000, 0,   'easypaisa', 'completed', '{OA}', '2026-11-15 18:59:00+00'), -- 15 Nov 23:59 PKT
+  ('{SA}', 'T-4', 9000, 0, 9000, 9000, 0,   'cash',      'cancelled', '{OA}', '2026-11-15 10:00:00+00'), -- 15 Nov, cancelled
+  ('{SB}', 'T-B', 7777, 0, 7777, 7777, 0,   'cash',      'completed', '{OB}', '2026-11-15 10:00:00+00'); -- shop B, 15 Nov
+"""
+DAY15 = "'2026-11-14 19:00:00+00', '2026-11-15 19:00:00+00'"
+SUMMARY_CASES = [
+    # name, user, call, expected "bills|cancelled|total|paid|due|cash|online"
+    ("15 Nov PKT: excludes 23:59 on the 14th, includes 00:01 and 23:59 on the 15th", OA,
+     f"SELECT concat_ws('|', bills, cancelled, total_sales, amount_paid, amount_due, cash_received, online_received) FROM sales_period_summary({DAY15})",
+     "2|1|5000|4500|500|1500|3000"),
+    ("14 Nov PKT contains only the 23:59 bill", OA,
+     "SELECT concat_ws('|', bills, total_sales) FROM sales_period_summary('2026-11-13 19:00:00+00', '2026-11-14 19:00:00+00')", "1|1000"),
+    ("shop B owner sees only shop B on the same day", OB,
+     f"SELECT concat_ws('|', bills, total_sales) FROM sales_period_summary({DAY15})", "1|7777"),
+    ("cashier sees own shop's totals", CA,
+     f"SELECT concat_ws('|', bills, total_sales) FROM sales_period_summary({DAY15})", "2|5000"),
+    ("user with no shop sees nothing", LONER,
+     f"SELECT concat_ws('|', bills, total_sales) FROM sales_period_summary({DAY15})", "0|0"),
+]
+
+
+def run_summary_cases():
+    r = psql(SUMMARY_SETUP)
+    if r.returncode:
+        sys.exit(r.stderr)
+    failures = 0
+    for name, uid, sql, expected in SUMMARY_CASES:
+        r = psql(as_role("authenticated", uid) + sql + ";")
+        got = r.stdout.strip()
+        ok = got == expected
+        failures += not ok
+        print(f"  {'ok  ' if ok else 'FAIL'} {name}" + ("" if ok else f"  (expected {expected!r}, got {got!r} {r.stderr.strip()})"))
+    r = psql(as_role("anon", None) + "SELECT * FROM sales_period_summary();")
+    ok = r.returncode != 0 and "permission denied" in r.stderr
+    failures += not ok
+    print(f"  {'ok  ' if ok else 'FAIL'} anon cannot call sales_period_summary" + ("" if ok else f"  ({r.stderr.strip() or r.stdout.strip()})"))
+    return failures
+
+
 def run_idempotent_reapply():
     failures = 0
-    for name in ("018_production_sync.sql", "019_role_and_attribution_guards.sql"):
+    for name in ("018_production_sync.sql", "019_role_and_attribution_guards.sql", "020_sales_period_summary.sql"):
         r = psql((MIGRATIONS / name).read_text())
         ok = r.returncode == 0
         failures += not ok
@@ -232,6 +280,8 @@ def main():
     failures += run_access_cases()
     print("checkout, cancellation and udhaar:")
     failures += run_flow()
+    print("sales period summary:")
+    failures += run_summary_cases()
     print("migrations:")
     failures += run_idempotent_reapply()
     print(f"\n{'FAILED: ' + str(failures) + ' check(s)' if failures else 'all database checks passed'}")

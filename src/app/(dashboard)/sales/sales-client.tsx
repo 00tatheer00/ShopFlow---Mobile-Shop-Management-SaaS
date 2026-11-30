@@ -2,9 +2,9 @@
 
 import { toast } from 'sonner';
 import { Badge, PageHeader, Segmented } from '@/components/ui/kit';
-import { useState, useTransition, useMemo } from 'react';
+import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Plus,
   Search,
@@ -17,6 +17,7 @@ import {
   TrendingUp,
   DollarSign,
   Download,
+  CalendarDays,
 } from 'lucide-react';
 import type { Customer, Sale, UserRole } from '@/lib/types';
 import { formatPKR } from '@/lib/types';
@@ -25,6 +26,28 @@ import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { ReceiptModal, type ReceiptData } from '@/components/ui/receipt-modal';
 import { exportToCSV } from '@/lib/export-csv';
 import { StatCard } from '@/components/ui/stat-card';
+import { Ur } from '@/components/ui/urdu';
+import { addDaysStr, type SalesPeriod } from '@/lib/time';
+import type { SalesSummary } from './page';
+
+const PERIODS: { value: Exclude<SalesPeriod, 'custom'>; label: string; ur: string }[] = [
+  { value: 'today', label: 'Today', ur: 'آج' },
+  { value: 'yesterday', label: 'Yesterday', ur: 'کل' },
+  { value: 'week', label: 'This week', ur: 'یہ ہفتہ' },
+  { value: 'month', label: 'This month', ur: 'یہ مہینہ' },
+  { value: 'all', label: 'All', ur: 'سب' },
+];
+
+/** "30 Nov 2026" from a PKT calendar date (YYYY-MM-DD). */
+function formatDay(dateStr: string, withYear = false): string {
+  return new Date(`${dateStr}T00:00:00Z`).toLocaleDateString('en-PK', {
+    timeZone: 'UTC',
+    weekday: withYear ? 'short' : undefined,
+    day: 'numeric',
+    month: 'short',
+    year: withYear ? 'numeric' : undefined,
+  });
+}
 
 interface SaleWithRelations extends Sale {
   customer?: Customer;
@@ -41,9 +64,13 @@ interface SaleWithRelations extends Sale {
 
 interface SalesClientProps {
   sales: SaleWithRelations[];
-  totalRevenue: number;
-  todaySalesCount: number;
-  totalUdhaarDue: number;
+  /** Totals for the selected period (all bills, not just this page) */
+  summary: SalesSummary;
+  period: SalesPeriod;
+  /** First and last PKT day shown (YYYY-MM-DD); null for "all" */
+  fromDate: string | null;
+  toDate: string | null;
+  todayDate: string;
   userRole: UserRole;
   currentPage: number;
   totalPages: number;
@@ -57,9 +84,11 @@ interface SalesClientProps {
 
 export function SalesClient({
   sales,
-  totalRevenue,
-  todaySalesCount,
-  totalUdhaarDue,
+  summary,
+  period,
+  fromDate,
+  toDate,
+  todayDate,
   userRole,
   currentPage,
   totalPages,
@@ -71,50 +100,70 @@ export function SalesClient({
   shopAddress,
 }: SalesClientProps) {
   const router = useRouter();
+  const urlParams = useSearchParams();
   const [search, setSearch] = useState(initialSearch);
-  const [currentStatus, setCurrentStatus] = useState<string>(statusFilter);
+  const [customFrom, setCustomFrom] = useState(fromDate || todayDate);
+  const [customTo, setCustomTo] = useState(toDate || todayDate);
   const [isPending, startTransition] = useTransition();
 
   const [receiptData, setReceiptData] = useState<ReceiptData | null>(null);
   const [saleToCancel, setSaleToCancel] = useState<SaleWithRelations | null>(null);
 
   const canCancel = userRole === 'shop_owner' || userRole === 'manager';
+  // Filtering, search and paging all happen on the server.
+  const displayedSales = sales;
+  const currentStatus = statusFilter;
 
-  const displayedSales = useMemo(() => {
-    if (!currentStatus) return sales;
-    return sales.filter((s) => s.status === currentStatus);
-  }, [sales, currentStatus]);
+  /** Navigate keeping the current filters, with some of them changed. */
+  function go(changes: Record<string, string | null>) {
+    const params = new URLSearchParams(urlParams.toString());
+    for (const [k, v] of Object.entries(changes)) {
+      if (v) params.set(k, v);
+      else params.delete(k);
+    }
+    if (!('page' in changes)) params.delete('page');
+    const qs = params.toString();
+    router.push(qs ? `/sales?${qs}` : '/sales');
+  }
+
+  function choosePeriod(p: SalesPeriod) {
+    go({ period: p, from: null, to: null });
+  }
+
+  function showCustom(e: React.FormEvent) {
+    e.preventDefault();
+    go({ period: 'custom', from: customFrom, to: customTo || customFrom });
+  }
+
+  /** One day back / forward (only offered when a single day is shown). */
+  function shiftDay(days: number) {
+    if (!fromDate) return;
+    const next = addDaysStr(fromDate, days);
+    if (next > todayDate) return;
+    if (next === todayDate) go({ period: 'today', from: null, to: null });
+    else go({ period: 'custom', from: next, to: next });
+  }
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
-    const params = new URLSearchParams();
-    if (search.trim()) params.set('search', search.trim());
-    if (currentStatus) params.set('status', currentStatus);
-    params.set('page', '1');
-    router.push(`/sales?${params.toString()}`);
+    go({ search: search.trim() || null });
   }
 
   function handleFilterStatus(status: string) {
-    setCurrentStatus(status);
-    if (typeof window !== 'undefined') {
-      const url = new URL(window.location.href);
-      if (status) {
-        url.searchParams.set('status', status);
-      } else {
-        url.searchParams.delete('status');
-      }
-      url.searchParams.set('page', '1');
-      window.history.replaceState(null, '', url.toString());
-    }
+    go({ status: status || null });
   }
 
   function handlePageChange(newPage: number) {
-    const params = new URLSearchParams();
-    if (search.trim()) params.set('search', search.trim());
-    if (currentStatus) params.set('status', currentStatus);
-    params.set('page', String(newPage));
-    router.push(`/sales?${params.toString()}`);
+    go({ page: String(newPage) });
   }
+
+  const singleDay = fromDate !== null && fromDate === toDate;
+  const rangeLabel =
+    period === 'all' || !fromDate
+      ? 'All dates · تمام تاریخیں'
+      : singleDay
+        ? formatDay(fromDate, true)
+        : `${formatDay(fromDate)} – ${formatDay(toDate!, true)}`;
 
   async function executeCancel(sale: SaleWithRelations) {
     startTransition(async () => {
@@ -136,6 +185,7 @@ export function SalesClient({
       shopAddress: shopAddress || null,
       invoiceNumber: sale.invoice_number,
       date: new Date(sale.created_at).toLocaleString('en-PK', {
+        timeZone: 'Asia/Karachi',
         day: '2-digit',
         month: 'short',
         year: 'numeric',
@@ -179,7 +229,7 @@ export function SalesClient({
     ];
     const rows = displayedSales.map((sale) => [
       sale.invoice_number,
-      new Date(sale.created_at).toLocaleDateString('en-PK'),
+      new Date(sale.created_at).toLocaleString('en-PK', { timeZone: 'Asia/Karachi', dateStyle: 'short', timeStyle: 'short' }),
       sale.customer?.name || 'Walk-in',
       sale.customer?.phone || '',
       (sale.sale_items || []).map((i) => `${i.product?.name || 'Item'} (x${i.quantity})`).join('; '),
@@ -202,7 +252,7 @@ export function SalesClient({
         ur="سیل کا ریکارڈ"
         icon={Receipt}
         tone="emerald"
-        description={<>Completed transactions, receipts, customer invoices, and POS history — {totalCount} total record{totalCount !== 1 ? 's' : ''}.</>}
+        description={<>{rangeLabel} · {totalCount} bill{totalCount !== 1 ? 's' : ''}</>}
         actions={
         <>
           <button
@@ -225,36 +275,99 @@ export function SalesClient({
       }
       />
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
+      {/* ===== Which days ===== */}
+      <section className="panel space-y-3 p-3 sm:p-4" aria-label="Choose dates">
+        <div className="flex flex-wrap gap-2">
+          {PERIODS.map((p) => (
+            <button
+              key={p.value}
+              type="button"
+              onClick={() => choosePeriod(p.value)}
+              aria-pressed={period === p.value}
+              className={`flex min-h-12 flex-col items-center justify-center rounded-xl border px-3.5 py-1 leading-tight transition ${
+                period === p.value
+                  ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+                  : 'border-border bg-card text-foreground hover:border-primary/40 hover:bg-primary/[0.05]'
+              }`}
+            >
+              <Ur className="text-base font-bold">{p.ur}</Ur>
+              <span className={`text-[11px] font-semibold ${period === p.value ? 'text-primary-foreground/85' : 'text-muted-foreground'}`}>{p.label}</span>
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={showCustom} className="flex flex-wrap items-end gap-2">
+          <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
+            <span>
+              From · <Ur>سے</Ur>
+            </span>
+            <input type="date" value={customFrom} max={todayDate} onChange={(e) => setCustomFrom(e.target.value)} className="field h-11 w-[160px]" required />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
+            <span>
+              To · <Ur>تک</Ur>
+            </span>
+            <input type="date" value={customTo} min={customFrom} max={todayDate} onChange={(e) => setCustomTo(e.target.value)} className="field h-11 w-[160px]" />
+          </label>
+          <button type="submit" className="btn btn-primary h-11">
+            <CalendarDays className="h-4 w-4" /> Show dates <Ur className="text-sm font-normal">دیکھیں</Ur>
+          </button>
+        </form>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/60 px-3 py-2">
+          <p className="flex items-center gap-2 text-sm font-bold text-foreground">
+            <CalendarDays className="h-4 w-4 text-primary" /> Showing: {rangeLabel}
+          </p>
+          {singleDay && (
+            <div className="flex gap-1.5">
+              <button type="button" onClick={() => shiftDay(-1)} className="btn btn-outline btn-sm">
+                <ChevronLeft className="h-4 w-4" /> Previous day <Ur className="text-xs font-normal">پچھلا دن</Ur>
+              </button>
+              <button type="button" onClick={() => shiftDay(1)} disabled={fromDate! >= todayDate} className="btn btn-outline btn-sm disabled:opacity-40">
+                <Ur className="text-xs font-normal">اگلا دن</Ur> Next day <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* ===== Totals for these days (all bills, not just this page) ===== */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
           title="Total Sale"
           ur="کل سیل"
-          value={formatPKR(totalRevenue)}
-          subtitle="Gross completed sales volume"
+          value={formatPKR(summary.total_sales)}
+          subtitle={`${summary.bills} bill${summary.bills !== 1 ? 's' : ''}${summary.discount > 0 ? ` · discount ${formatPKR(summary.discount)}` : ''}`}
           icon={DollarSign}
           color="blue"
-          urduDetail="کل مکمل شدہ سیلز کی مجموعی رقم (نقد اور ادھار ملا کر)۔"
+          urduDetail="چنی گئی تاریخوں میں مکمل ہونے والے تمام بلوں کی کل رقم (منسوخ بل شامل نہیں)۔"
         />
-
         <StatCard
-          title="Today's Bills"
-          ur="آج کے بل"
-          value={todaySalesCount}
-          subtitle="Transactions created today"
+          title="Received"
+          ur="وصول ہوا"
+          value={formatPKR(summary.amount_paid)}
+          subtitle={`Cash ${formatPKR(summary.cash_received)} · Online ${formatPKR(summary.online_received)}`}
           icon={TrendingUp}
           color="emerald"
-          urduDetail="آج کے دن دکان پر مکمل کیے جانے والے تمام سیل بلز کی تعداد۔"
+          urduDetail="ان بلوں پر نقد اور آن لائن (ایزی پیسہ، جاز کیش، بینک) کتنی رقم وصول ہوئی۔"
         />
-
         <StatCard
-          title="Udhaar to Collect"
-          ur="وصول کرنا باقی"
-          value={formatPKR(totalUdhaarDue)}
-          subtitle="Unpaid balances from credit invoices"
+          title="Udhaar Given"
+          ur="ادھار دیا"
+          value={formatPKR(summary.amount_due)}
+          subtitle="Left unpaid on these bills"
           icon={Receipt}
           color="amber"
-          urduDetail="سیلز بلز میں سے وہ ادھار رقم جو گاہکوں سے ابھی وصول ہونا باقی ہے۔"
+          urduDetail="ان تاریخوں کے بلوں پر کتنی رقم ادھار رہ گئی۔"
+        />
+        <StatCard
+          title="Cancelled"
+          ur="منسوخ بل"
+          value={summary.cancelled}
+          subtitle="Not counted in totals"
+          icon={Ban}
+          color="rose"
+          urduDetail="ان تاریخوں میں کتنے بل منسوخ ہوئے۔ ان کی رقم کل سیل میں شامل نہیں۔"
         />
       </div>
 
@@ -266,7 +379,7 @@ export function SalesClient({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by invoice number or customer name..."
+            placeholder="Search invoice no., customer name or phone…"
             className="field pr-4 pl-10"
           />
         </form>
@@ -290,7 +403,7 @@ export function SalesClient({
           </div>
           <h3 className="mt-4 text-base font-semibold text-foreground">No sales found</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            {search || currentStatus ? 'Try adjusting your search criteria or status filter.' : 'Create your first sale in the POS terminal.'}
+            {search || currentStatus ? 'Try a different search or status.' : period === 'all' ? 'Create your first sale in the POS terminal.' : 'No bills on these dates. Choose other dates above.'}
           </p>
           {!search && !currentStatus && (
             <Link
@@ -368,6 +481,7 @@ export function SalesClient({
                       </td>
                       <td className="px-4 py-3.5 font-mono text-xs text-muted-foreground whitespace-nowrap">
                         {new Date(sale.created_at).toLocaleString('en-PK', {
+                          timeZone: 'Asia/Karachi',
                           dateStyle: 'short',
                           timeStyle: 'short',
                         })}

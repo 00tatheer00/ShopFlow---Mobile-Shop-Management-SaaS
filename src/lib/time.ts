@@ -99,3 +99,100 @@ export function formatPktDateTime(
 ): string {
   return new Date(value).toLocaleString('en-PK', { timeZone: SHOP_TIME_ZONE, ...options });
 }
+
+// ---------------------------------------------------------------------------
+// Sales Record periods (today / yesterday / week / month / all / custom dates)
+// ---------------------------------------------------------------------------
+
+export type SalesPeriod = 'today' | 'yesterday' | 'week' | 'month' | 'all' | 'custom';
+export const SALES_PERIODS: SalesPeriod[] = ['today', 'yesterday', 'week', 'month', 'all', 'custom'];
+
+const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** True for a real calendar date written as YYYY-MM-DD. */
+export function isValidDateStr(value: string | undefined | null): value is string {
+  if (!value) return false;
+  const m = DATE_RE.exec(value);
+  if (!m) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]) - 1, Number(m[3])];
+  const dt = new Date(Date.UTC(y, mo, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo && dt.getUTCDate() === d && y >= 2000 && y <= 2100;
+}
+
+/** YYYY-MM-DD shifted by n calendar days. */
+export function addDaysStr(dateStr: string, n: number): string {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + n));
+  return `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())}`;
+}
+
+/** UTC instant of 00:00 PKT on a PKT calendar date (YYYY-MM-DD). */
+export function pktDayStartIso(dateStr: string): string {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return pktMidnightUtc(y, m - 1, d).toISOString();
+}
+
+export interface ResolvedPeriod {
+  period: SalesPeriod;
+  /** First PKT day included (YYYY-MM-DD), null for "all". */
+  from: string | null;
+  /** Last PKT day included (YYYY-MM-DD), null for "all". */
+  to: string | null;
+  /** created_at >= start (UTC ISO), null for "all". */
+  start: string | null;
+  /** created_at < end (UTC ISO), null for "all". */
+  end: string | null;
+}
+
+/**
+ * Turn a period (and optional custom dates) into exact PKT day boundaries.
+ * Days run 00:00–24:00 Pakistan time; `end` is exclusive. Invalid custom
+ * dates fall back to today, and a reversed range is swapped.
+ */
+export function resolveSalesPeriod(
+  period: string | undefined,
+  fromRaw?: string,
+  toRaw?: string,
+  now: Date = new Date()
+): ResolvedPeriod {
+  const today = pktTodayDateStr(now);
+  const p = (SALES_PERIODS as string[]).includes(period || '') ? (period as SalesPeriod) : 'today';
+  let from: string | null;
+  let to: string | null;
+
+  switch (p) {
+    case 'today':
+      from = to = today;
+      break;
+    case 'yesterday':
+      from = to = addDaysStr(today, -1);
+      break;
+    case 'week': {
+      const weekday = pktParts(now).weekday; // 0 = Sunday
+      from = addDaysStr(today, -((weekday + 6) % 7)); // Monday
+      to = today;
+      break;
+    }
+    case 'month':
+      from = `${today.slice(0, 8)}01`;
+      to = today;
+      break;
+    case 'all':
+      from = to = null;
+      break;
+    case 'custom': {
+      from = isValidDateStr(fromRaw) ? fromRaw : today;
+      to = isValidDateStr(toRaw) ? toRaw : from;
+      if (to < from) [from, to] = [to, from];
+      break;
+    }
+  }
+
+  return {
+    period: p,
+    from,
+    to,
+    start: from ? pktDayStartIso(from) : null,
+    end: to ? pktDayStartIso(addDaysStr(to, 1)) : null,
+  };
+}

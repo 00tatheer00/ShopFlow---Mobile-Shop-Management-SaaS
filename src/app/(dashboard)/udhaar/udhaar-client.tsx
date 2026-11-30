@@ -175,7 +175,7 @@ export function UdhaarClient({
       c.phone || '',
       c.address || '',
       Math.round(c.udhaar_balance / 100),
-      c.last_activity ? new Date(c.last_activity).toLocaleDateString('en-PK') : 'N/A',
+      c.last_activity ? new Date(c.last_activity).toLocaleDateString('en-PK', { timeZone: 'Asia/Karachi' }) : 'N/A',
     ]);
     exportToCSV('udhaar_ledger', headers, rows);
   };
@@ -468,6 +468,7 @@ export function UdhaarClient({
                       <tr key={entry.id} className="transition-colors hover:bg-muted/30">
                         <td className="px-4 py-3 font-mono text-xs text-muted-foreground whitespace-nowrap">
                           {new Date(entry.created_at).toLocaleString('en-PK', {
+                            timeZone: 'Asia/Karachi',
                             dateStyle: 'medium',
                             timeStyle: 'short',
                           })}
