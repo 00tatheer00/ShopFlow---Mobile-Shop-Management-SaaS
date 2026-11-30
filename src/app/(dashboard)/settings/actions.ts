@@ -268,3 +268,110 @@ export async function resetStaffPassword(shopUserId: string, newPassword: string
 
   return { success: true };
 }
+
+// ---------------------------------------------------------------------------
+// Shop logo
+// ---------------------------------------------------------------------------
+
+const LOGO_BUCKET = 'shop-logos';
+const MAX_LOGO_BYTES = 600 * 1024; // the browser shrinks photos to ~512px first
+
+/** Detect the real image type from the file's first bytes (never trust the name or browser type). */
+function sniffImageType(bytes: Uint8Array): { mime: string; ext: string } | null {
+  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
+    return { mime: 'image/png', ext: 'png' };
+  }
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return { mime: 'image/jpeg', ext: 'jpg' };
+  }
+  if (
+    bytes.length >= 12 &&
+    String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) === 'RIFF' &&
+    String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]) === 'WEBP'
+  ) {
+    return { mime: 'image/webp', ext: 'webp' };
+  }
+  return null;
+}
+
+type AdminClient = NonNullable<ReturnType<typeof getAdminClient>>;
+
+/** Public bucket for logos (read by receipts and the app bar); created on first use. */
+async function ensureLogoBucket(admin: AdminClient) {
+  const { data } = await admin.storage.getBucket(LOGO_BUCKET);
+  if (data) return;
+  await admin.storage.createBucket(LOGO_BUCKET, {
+    public: true,
+    fileSizeLimit: MAX_LOGO_BYTES,
+    allowedMimeTypes: ['image/png', 'image/jpeg', 'image/webp'],
+  });
+}
+
+async function removeOldLogos(admin: AdminClient, shopId: string, keep?: string) {
+  const { data: files } = await admin.storage.from(LOGO_BUCKET).list(shopId, { limit: 100 });
+  const stale = (files || []).map((f) => `${shopId}/${f.name}`).filter((p) => p !== keep);
+  if (stale.length) await admin.storage.from(LOGO_BUCKET).remove(stale);
+}
+
+export async function uploadShopLogo(formData: FormData) {
+  const user = await requireRole(['shop_owner', 'manager']);
+  const admin = getAdminClient();
+  if (!admin) return { error: SERVICE_KEY_MISSING };
+
+  const file = formData.get('logo');
+  if (!(file instanceof File) || file.size === 0) {
+    return { error: 'Please choose a picture.' };
+  }
+  if (file.size > MAX_LOGO_BYTES) {
+    return { error: 'This picture is too large. Please choose a smaller one.' };
+  }
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const type = sniffImageType(bytes);
+  if (!type) {
+    return { error: 'Only PNG, JPG or WebP pictures can be used as a logo.' };
+  }
+
+  await ensureLogoBucket(admin);
+
+  // A new file name each time, so phones and receipts never show an old cached logo
+  const shopId = user.shop_id!;
+  const path = `${shopId}/logo-${Date.now()}.${type.ext}`;
+  const { error: uploadError } = await admin.storage.from(LOGO_BUCKET).upload(path, bytes, {
+    contentType: type.mime,
+    cacheControl: '31536000',
+    upsert: false,
+  });
+  if (uploadError) {
+    console.error('Logo upload failed:', uploadError);
+    return { error: 'Could not upload the logo. Please try again.' };
+  }
+
+  const { data: pub } = admin.storage.from(LOGO_BUCKET).getPublicUrl(path);
+  const { error: saveError } = await admin.from('shops').update({ logo_url: pub.publicUrl }).eq('id', shopId);
+  if (saveError) {
+    await admin.storage.from(LOGO_BUCKET).remove([path]);
+    return { error: 'Could not save the logo. Please try again.' };
+  }
+
+  await removeOldLogos(admin, shopId, path);
+  revalidatePath('/settings');
+  revalidatePath('/', 'layout');
+  return { success: true, logoUrl: pub.publicUrl };
+}
+
+export async function removeShopLogo() {
+  const user = await requireRole(['shop_owner', 'manager']);
+  const admin = getAdminClient();
+  if (!admin) return { error: SERVICE_KEY_MISSING };
+
+  const shopId = user.shop_id!;
+  const { error } = await admin.from('shops').update({ logo_url: null }).eq('id', shopId);
+  if (error) return { error: 'Could not remove the logo.' };
+
+  await ensureLogoBucket(admin);
+  await removeOldLogos(admin, shopId);
+  revalidatePath('/settings');
+  revalidatePath('/', 'layout');
+  return { success: true };
+}

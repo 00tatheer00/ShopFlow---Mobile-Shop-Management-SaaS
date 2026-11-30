@@ -2,15 +2,19 @@
 
 import { SettingsTabs } from './settings-tabs';
 import { PageHeader } from '@/components/ui/kit';
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   CheckCircle2,
   AlertCircle,
   Store,
+  ImagePlus,
+  Trash2,
+  Loader2,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import type { Shop } from '@/lib/types';
-import { updateShopProfile } from './actions';
+import { updateShopProfile, uploadShopLogo, removeShopLogo } from './actions';
 
 interface ShopProfileFormProps {
   shop: Shop;
@@ -66,6 +70,8 @@ export function ShopProfileForm({ shop }: ShopProfileFormProps) {
           {feedback.message}
         </div>
       )}
+
+      <ShopLogoCard shopName={shop.name} logoUrl={shop.logo_url} />
 
       <form onSubmit={handleSubmit} className="rounded-xl border border-border bg-card p-6 space-y-4">
         <div>
@@ -147,5 +153,110 @@ export function ShopProfileForm({ shop }: ShopProfileFormProps) {
         </div>
       </form>
     </div>
+  );
+}
+
+/** Shrink a photo to at most 512px on its longest side (keeps transparency). */
+async function shrinkImage(file: File): Promise<Blob> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('This file is not a picture.'));
+      el.src = url;
+    });
+    const scale = Math.min(1, 512 / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.9));
+    if (blob && blob.type === 'image/webp') return blob;
+    // Older browsers without WebP encoding: fall back to PNG
+    const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!png) throw new Error('Could not read this picture.');
+    return png;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function ShopLogoCard({ shopName, logoUrl }: { shopName: string; logoUrl: string | null }) {
+  const router = useRouter();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<string | null>(logoUrl);
+
+  async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please choose a picture (PNG, JPG or WebP).');
+      return;
+    }
+    setBusy(true);
+    try {
+      const small = await shrinkImage(file);
+      const fd = new FormData();
+      fd.append('logo', small, small.type === 'image/png' ? 'logo.png' : 'logo.webp');
+      const res = await uploadShopLogo(fd);
+      if (res.error) {
+        toast.error(res.error);
+      } else {
+        setPreview(res.logoUrl ?? null);
+        toast.success('Logo saved');
+        router.refresh();
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not upload the logo.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onRemove() {
+    setBusy(true);
+    const res = await removeShopLogo();
+    setBusy(false);
+    if (res.error) {
+      toast.error(res.error);
+    } else {
+      setPreview(null);
+      toast.success('Logo removed');
+      router.refresh();
+    }
+  }
+
+  return (
+    <section className="rounded-xl border border-border bg-card p-6" aria-labelledby="logo-h">
+      <h2 id="logo-h" className="text-base font-semibold text-foreground">
+        Shop logo <span className="font-urdu text-sm font-normal text-muted-foreground">دکان کی تصویر</span>
+      </h2>
+      <p className="mt-0.5 text-sm text-muted-foreground">Shown at the top of the app and on printed bills. PNG, JPG or WebP.</p>
+      <div className="mt-4 flex flex-wrap items-center gap-4">
+        <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-muted">
+          {preview ? (
+            // eslint-disable-next-line @next/next/no-img-element -- user-uploaded logo from Supabase Storage
+            <img src={preview} alt={`${shopName} logo`} className="h-full w-full object-contain" />
+          ) : (
+            <Store className="h-10 w-10 text-muted-foreground" />
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={onPick} />
+          <button type="button" onClick={() => inputRef.current?.click()} disabled={busy} className="btn btn-primary">
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+            {preview ? 'Change logo' : 'Upload logo'}
+          </button>
+          {preview && (
+            <button type="button" onClick={onRemove} disabled={busy} className="btn btn-outline text-destructive">
+              <Trash2 className="h-4 w-4" /> Remove
+            </button>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }

@@ -15,6 +15,7 @@ export interface ReceiptItem {
 
 export interface ReceiptData {
   shopName: string;
+  shopLogoUrl?: string | null;
   shopPhone?: string | null;
   shopAddress?: string | null;
   shopCity?: string | null;
@@ -163,6 +164,10 @@ export function ReceiptModal({ open, onClose, data }: ReceiptModalProps) {
             <div className="inline-flex items-center justify-center gap-1.5 px-2 py-0.5 border border-black rounded text-[10px] font-bold uppercase tracking-wider font-sans mb-1">
               <span>★ FBR POS INTEGRATED INVOICE ★</span>
             </div>
+            {data.shopLogoUrl && (
+              // eslint-disable-next-line @next/next/no-img-element -- shop logo from Supabase Storage
+              <img src={data.shopLogoUrl} alt="" className="mx-auto h-14 w-auto max-w-[60%] object-contain grayscale" />
+            )}
             <h1 className="text-base sm:text-lg font-bold uppercase tracking-wider font-sans leading-tight">
               {data.shopName}
             </h1>

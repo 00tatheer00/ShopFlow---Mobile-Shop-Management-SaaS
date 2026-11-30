@@ -32,7 +32,7 @@ export const getAuthUser = cache(async (): Promise<AuthUser> => {
   const [{ data: membership }, { data: profile }] = await Promise.all([
     db
       .from('shop_users')
-      .select('role, shop_id, shops:shop_id (id, name, slug, city, status, deleted_at)')
+      .select('role, shop_id, shops:shop_id (id, name, slug, city, status, logo_url, deleted_at)')
       .eq('user_id', userId)
       .eq('is_active', true)
       .order('created_at', { ascending: true })
@@ -42,7 +42,7 @@ export const getAuthUser = cache(async (): Promise<AuthUser> => {
   ]);
 
   const rawShop = (Array.isArray(membership?.shops) ? membership?.shops[0] : membership?.shops) as
-    | { id: string; name: string; slug: string; city: string; status: string; deleted_at?: string | null }
+    | { id: string; name: string; slug: string; city: string; status: string; logo_url?: string | null; deleted_at?: string | null }
     | null
     | undefined;
 

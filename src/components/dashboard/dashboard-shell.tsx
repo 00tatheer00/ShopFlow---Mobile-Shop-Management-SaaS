@@ -145,9 +145,16 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
       <header className="pt-safe relative z-20 shrink-0 bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-950 text-white shadow-md print:hidden">
         <div className={`mx-auto flex max-w-[1920px] items-center gap-2 px-2 sm:px-4 ${isPos ? 'h-12' : 'h-14 lg:h-16'}`}>
           <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5" aria-label="Home">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-400 to-indigo-700 ring-1 ring-white/20">
-              <Store className="h-5 w-5" />
-            </span>
+            {user.shop?.logo_url ? (
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-white/20">
+                {/* eslint-disable-next-line @next/next/no-img-element -- shop logo from Supabase Storage */}
+                <img src={user.shop.logo_url} alt="" className="h-full w-full object-contain" />
+              </span>
+            ) : (
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-400 to-indigo-700 ring-1 ring-white/20">
+                <Store className="h-5 w-5" />
+              </span>
+            )}
             <span className="min-w-0 leading-tight">
               <span className="block max-w-[42vw] truncate text-[15px] font-extrabold sm:max-w-[280px]">{user.shop?.name || 'ShopFlow'}</span>
               <span className="block text-[11px] font-semibold text-indigo-200 md:hidden">

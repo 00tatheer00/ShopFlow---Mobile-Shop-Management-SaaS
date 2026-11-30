@@ -79,6 +79,7 @@ interface SalesClientProps {
   statusFilter: string;
   shopName?: string;
   shopPhone?: string | null;
+  shopLogoUrl?: string | null;
   shopAddress?: string | null;
 }
 
@@ -97,6 +98,7 @@ export function SalesClient({
   statusFilter,
   shopName,
   shopPhone,
+  shopLogoUrl,
   shopAddress,
 }: SalesClientProps) {
   const router = useRouter();
@@ -182,6 +184,7 @@ export function SalesClient({
     const data: ReceiptData = {
       shopName: shopName || 'ShopFlow Mobile',
       shopPhone: shopPhone || null,
+      shopLogoUrl: shopLogoUrl || null,
       shopAddress: shopAddress || null,
       invoiceNumber: sale.invoice_number,
       date: new Date(sale.created_at).toLocaleString('en-PK', {

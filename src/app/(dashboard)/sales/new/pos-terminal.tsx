@@ -44,6 +44,7 @@ interface PosTerminalProps {
   brands: Brand[];
   shopName: string;
   shopPhone?: string | null;
+  shopLogoUrl?: string | null;
   shopAddress?: string | null;
   defaultPaymentMethod?: PaymentMethod;
 }
@@ -100,6 +101,7 @@ export function PosTerminal({
   categories,
   shopName,
   shopPhone,
+  shopLogoUrl,
   shopAddress,
   defaultPaymentMethod = 'cash',
 }: PosTerminalProps) {
@@ -407,6 +409,7 @@ export function PosTerminal({
       setReceipt({
         shopName: shopName || 'Mobile Shop',
         shopPhone: shopPhone || null,
+        shopLogoUrl: shopLogoUrl || null,
         shopAddress: shopAddress || null,
         invoiceNumber: res.invoiceNumber,
         date: new Date().toLocaleString('en-PK', {

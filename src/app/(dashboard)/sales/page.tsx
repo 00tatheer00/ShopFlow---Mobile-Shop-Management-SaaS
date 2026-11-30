@@ -84,7 +84,7 @@ export default async function SalesPage(props: {
   const [{ data: rawSales, count }, summary, { data: shop }] = await Promise.all([
     query,
     getSalesSummary(supabase, shopId, range.start, range.end),
-    supabase.from('shops').select('name, phone, address').eq('id', shopId).maybeSingle(),
+    supabase.from('shops').select('name, phone, address, logo_url').eq('id', shopId).maybeSingle(),
   ]);
 
   const sales = (rawSales || []).map((s) => ({
@@ -140,6 +140,7 @@ export default async function SalesPage(props: {
       statusFilter={status}
       shopName={shop?.name || 'ShopFlow Mobile'}
       shopPhone={shop?.phone || null}
+      shopLogoUrl={shop?.logo_url || null}
       shopAddress={shop?.address || null}
     />
   );

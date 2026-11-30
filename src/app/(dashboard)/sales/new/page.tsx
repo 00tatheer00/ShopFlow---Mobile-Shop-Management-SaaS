@@ -48,7 +48,7 @@ export default async function NewSalePage() {
       .order('name'),
     supabase
       .from('shops')
-      .select('name, phone, address')
+      .select('name, phone, address, logo_url')
       .eq('id', user.shop_id!)
       .maybeSingle(),
     supabase
@@ -71,6 +71,7 @@ export default async function NewSalePage() {
       brands={brands || []}
       shopName={shop?.name || 'Mobile Shop'}
       shopPhone={shop?.phone || null}
+      shopLogoUrl={shop?.logo_url || null}
       shopAddress={shop?.address || null}
       defaultPaymentMethod={(settings?.default_payment_method as PaymentMethod) || 'cash'}
     />
