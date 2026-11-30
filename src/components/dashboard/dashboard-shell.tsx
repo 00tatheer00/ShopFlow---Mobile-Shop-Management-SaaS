@@ -15,6 +15,8 @@ import {
   ChevronDown,
   KeyRound,
   Home,
+  CalendarDays,
+  Clock,
 } from 'lucide-react';
 import type { AuthUser, UserRole } from '@/lib/types';
 import { UR } from '@/lib/i18n';
@@ -47,7 +49,6 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
   const menuRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const pageParam = useSearchParams()?.get('page') ?? '';
-  const clock = useClock();
 
   const isPos = pathname === '/sales/new';
   const isHome = pathname === '/dashboard';
@@ -149,7 +150,10 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
             </span>
             <span className="min-w-0 leading-tight">
               <span className="block max-w-[42vw] truncate text-[15px] font-extrabold sm:max-w-[280px]">{user.shop?.name || 'ShopFlow'}</span>
-              <span className="block text-[11px] font-semibold text-indigo-200">ShopFlow POS</span>
+              <span className="block text-[11px] font-semibold text-indigo-200 md:hidden">
+                <LiveClock compact />
+              </span>
+              <span className="hidden text-[11px] font-semibold text-indigo-200 md:block">ShopFlow POS</span>
             </span>
           </Link>
 
@@ -165,11 +169,7 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
           )}
 
           <div className="ml-auto flex items-center gap-1.5 lg:gap-2">
-            {clock && (
-              <span className="hidden rounded-lg bg-white/10 px-3 py-2 font-mono text-xs font-bold tabular-nums ring-1 ring-white/10 md:inline">
-                {clock}
-              </span>
-            )}
+            <LiveClock />
             <PwaInstallButton className="hidden xl:inline-flex" />
             {!isPos && (
               <Link href="/sales/new" className="hidden h-10 items-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold shadow transition hover:bg-emerald-400 active:scale-95 lg:inline-flex">
@@ -384,17 +384,44 @@ function ModuleBar({ module, pathname }: { module: AppModule; pathname: string }
   );
 }
 
-// ---- Live clock (minute precision; empty on the server so hydration matches)
+// ---- Live clock: Pakistan date and time, ticking every second ------------
+// Its own component so only the clock re-renders each second. Empty on the
+// server, so hydration matches; always shown in Pakistan time (PKT).
 function subscribeClock(onChange: () => void) {
-  const id = setInterval(onChange, 15_000);
+  const id = setInterval(onChange, 1000);
   return () => clearInterval(id);
 }
 function readClock() {
   const now = new Date();
-  return `${now.toLocaleDateString('en-PK', { weekday: 'short', day: 'numeric', month: 'short' })} · ${now.toLocaleTimeString('en-PK', { hour: 'numeric', minute: '2-digit' })}`;
+  const date = now.toLocaleDateString('en-PK', { timeZone: 'Asia/Karachi', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const time = now.toLocaleTimeString('en-PK', { timeZone: 'Asia/Karachi', hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
+  return `${date}|${time}`;
 }
-function useClock() {
-  return useSyncExternalStore(subscribeClock, readClock, () => '');
+
+function LiveClock({ compact = false }: { compact?: boolean }) {
+  const value = useSyncExternalStore(subscribeClock, readClock, () => '');
+  if (!value) return null;
+  const [date, time] = value.split('|');
+  if (compact) {
+    return (
+      <span className="font-mono tabular-nums" suppressHydrationWarning>
+        {time} · {date.replace(/,? \d{4}$/, '')}
+      </span>
+    );
+  }
+  return (
+    <span
+      className="hidden items-center gap-2 rounded-xl bg-white/10 px-3 py-1.5 ring-1 ring-white/15 md:inline-flex"
+      aria-label={`Pakistan time ${time}, ${date}`}
+      suppressHydrationWarning
+    >
+      <CalendarDays className="h-4 w-4 text-indigo-200" />
+      <span className="text-xs font-semibold text-indigo-100">{date}</span>
+      <span className="h-4 w-px bg-white/20" />
+      <Clock className="h-4 w-4 text-emerald-300" />
+      <span className="min-w-[88px] font-mono text-sm font-bold tabular-nums text-white">{time}</span>
+    </span>
+  );
 }
 
 function TabLink({
