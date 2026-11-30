@@ -87,7 +87,7 @@ export function generatePaymentApprovedEmail({
       <p style="font-size: 16px; color: #e2e8f0;">Dear <strong>${escapeHtml(ownerName)}</strong> (${escapeHtml(shopName)}),</p>
       <p style="color: #94a3b8; line-height: 1.6;">
         We have received and verified your monthly subscription payment for <strong>${escapeHtml(monthName)}</strong>. 
-        Your shop account is fully active with uninterrupted access to POS, Inventory, IMEI Tracking, and Udhaar Khata.
+        Your shop account is fully active with uninterrupted access to POS, Inventory and IMEI Tracking.
       </p>
 
       <div class="receipt-box">

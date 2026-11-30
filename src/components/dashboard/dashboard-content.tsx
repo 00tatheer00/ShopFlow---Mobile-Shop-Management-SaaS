@@ -3,11 +3,26 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import {
-  ChevronRight,
-  X,
-  CheckCircle2,
-  Copy,
+  AlertTriangle,
+  Banknote,
+  BarChart3,
   Check,
+  CheckCircle2,
+  ChevronRight,
+  Copy,
+  PackagePlus,
+  Plus,
+  ReceiptText,
+  Settings,
+  ShoppingBag,
+  Smartphone,
+  TrendingDown,
+  TrendingUp,
+  Truck,
+  Users,
+  Wallet,
+  X,
+  type LucideIcon,
 } from 'lucide-react';
 import type { DashboardMetrics, UserRole, ShopSubscription } from '@/lib/types';
 import { formatPKR } from '@/lib/types';
@@ -33,59 +48,47 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
   const isOwner = role === 'shop_owner';
   const greetingEn = pktHour < 12 ? 'Good morning' : pktHour < 17 ? 'Good afternoon' : 'Good evening';
   const net = metrics.today_net_profit ?? 0;
-  // Where each number opens: today's report for owners/managers, the
-  // matching screen for cashiers (who cannot open Reports).
+  const tiles = HOME_TILES.filter((t) => (!t.manageOnly || canManage) && (!t.permission || hasPermission(role, t.permission)));
+
+  // Where each number opens: today's report for owners/managers, Sales
+  // Record for cashiers (who cannot open Reports).
   const go = {
     sale: canManage ? '/reports?range=today&tab=sales' : '/sales',
     cash: canManage ? '/reports?range=today&tab=pnl' : '/sales',
-    profit: '/reports?range=today&tab=pnl',
     online: canManage ? '/reports?range=today&tab=sales' : '/sales',
-    udhaar: '/udhaar',
-    udhaarHistory: '/udhaar?action=history',
-    expenses: canManage ? '/reports?range=today&tab=expenses' : '/expenses',
+    profit: '/reports?range=today&tab=pnl',
     lowStock: '/products?stock=low',
   };
-  const tiles = HOME_TILES.filter((t) => (!t.manageOnly || canManage) && (!t.permission || hasPermission(role, t.permission)));
 
   return (
     <div className="space-y-5">
-      {/* ================= Main actions (left) + salaam ================= */}
+      {/* ================= Main actions (left) + greeting ================= */}
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="grid grid-cols-1 gap-2 sm:flex sm:items-center">
+        <div className="grid grid-cols-2 gap-2 sm:flex">
           <Link
             href="/sales/new"
-            className="flex h-14 items-center gap-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 text-white shadow-md transition duration-150 hover:-translate-y-0.5 hover:from-emerald-500 hover:to-teal-500 hover:shadow-lg active:scale-[0.98] sm:px-5"
+            className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-emerald-600 px-3 text-[15px] font-semibold sm:px-5 sm:text-base text-white shadow-sm transition hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 active:bg-emerald-800"
           >
-            <span className="emoji flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-xl" aria-hidden="true">
-              🛒
-            </span>
-            <span className="flex-1 leading-tight">
-              <span className="block text-lg font-extrabold">New Sale</span>
-              <Ur className="block text-xs text-white/85">نئی سیل</Ur>
-            </span>
-            <kbd className="hidden rounded bg-black/20 px-1.5 font-mono text-[11px] font-bold lg:inline">F2</kbd>
-            <ChevronRight className="h-5 w-5" />
+            <Plus className="h-5 w-5" />
+            New Sale
+            <kbd className="ml-1 hidden rounded bg-white/20 px-1.5 font-mono text-[11px] font-semibold lg:inline">F2</kbd>
           </Link>
           <Link
             href="/sales"
-            className="flex h-14 items-center gap-3 rounded-xl border border-border bg-card px-4 shadow-sm transition duration-150 hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50/70 hover:shadow-md active:scale-[0.98] dark:hover:border-emerald-800 dark:hover:bg-emerald-950/40"
+            className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-border bg-card px-3 text-[15px] font-semibold sm:px-5 sm:text-base text-foreground shadow-sm transition hover:border-slate-300 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
-            <span className="emoji text-2xl" aria-hidden="true">🧾</span>
-            <span className="flex-1 leading-tight">
-              <span className="block text-lg font-extrabold text-foreground">Sales Record</span>
-              <Ur className="block text-xs text-muted-foreground">سیل کا ریکارڈ</Ur>
-            </span>
-            <ChevronRight className="h-5 w-5 text-muted-foreground" />
+            <ReceiptText className="h-5 w-5 text-muted-foreground" />
+            Sales Record
           </Link>
         </div>
 
         <div className="sm:text-right">
-          <div className="flex flex-wrap items-baseline gap-x-2 sm:justify-end">
-            <Ur className="text-xl font-bold text-foreground">السلام علیکم</Ur>
-            <span className="text-sm font-semibold text-muted-foreground">
-              {firstName} · {greetingEn}
+          <p className="flex flex-wrap items-baseline gap-x-2 text-base font-semibold text-foreground sm:justify-end">
+            <span>
+              {greetingEn}, {firstName}
             </span>
-          </div>
+            <Ur className="text-sm font-normal text-muted-foreground">السلام علیکم</Ur>
+          </p>
           {isOwner && subscription?.status === 'paid' && (
             <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
               <CheckCircle2 className="h-3.5 w-3.5" /> {subscription.month_name} paid
@@ -96,41 +99,35 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
 
       {isOwner && <SubscriptionBanner subscription={subscription} onPayNow={() => setShowPay(true)} />}
 
-      {/* ================= Today's numbers ================= */}
+      {/* ================= Today ================= */}
       <section aria-labelledby="today-h" className="space-y-2.5">
-        <SectionHeader id="today-h" emoji="📅" ur="آج کا حساب" en="Today" />
-        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-          <MoneyCard emoji="🛍️" ur="آج کی سیل" en="Today's sale" value={metrics.today_sales} sub={`${metrics.today_sales_count ?? 0} bills`} tone="green" href={go.sale} />
-          <MoneyCard emoji="💵" ur="گلے میں نقد" en="Cash in galla" value={metrics.today_cash} sub="Naqd paisay" tone="teal" href={go.cash} />
+        <SectionHeader id="today-h" en="Today" ur="آج کا حساب" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatTile icon={ShoppingBag} tone="emerald" en="Today's sale" ur="آج کی سیل" value={formatPKR(metrics.today_sales)} note={`${metrics.today_sales_count ?? 0} bills`} href={go.sale} />
+          <StatTile icon={Banknote} tone="teal" en="Cash in galla" ur="گلے میں نقد" value={formatPKR(metrics.today_cash)} note="After cash expenses" href={go.cash} />
+          <StatTile icon={Smartphone} tone="sky" en="Online" ur="آن لائن رقم" value={formatPKR(metrics.today_online_received ?? 0)} note="EasyPaisa · JazzCash · Bank" href={go.online} />
           {canManage ? (
-            <MoneyCard
-              emoji={net < 0 ? '📉' : '💰'}
-              ur={net < 0 ? 'آج نقصان' : 'آج کی بچت'}
+            <StatTile
+              icon={net < 0 ? TrendingDown : TrendingUp}
+              tone={net < 0 ? 'rose' : 'violet'}
               en={net < 0 ? 'Loss today' : 'Profit today'}
-              value={net}
-              sub="Laagat aur kharcha nikaal kar"
-              tone={net < 0 ? 'red' : 'violet'}
+              ur={net < 0 ? 'آج نقصان' : 'آج کی بچت'}
+              value={formatPKR(net)}
+              note="After cost & expenses"
               href={go.profit}
             />
           ) : (
-            <MoneyCard emoji="📲" ur="آن لائن رقم" en="Online" value={metrics.today_online_received ?? 0} sub="EasyPaisa · JazzCash" tone="sky" href={go.online} />
+            <StatTile icon={ReceiptText} tone="slate" en="Bills today" ur="آج کے بل" value={String(metrics.today_sales_count ?? 0)} note="Completed sales" href={go.sale} />
           )}
-          <MoneyCard emoji="📒" ur="کل ادھار" en="Total udhaar" value={metrics.total_udhaar} sub="Logon ke zimme" tone="orange" href={go.udhaar} />
-        </div>
-        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-          {canManage && <MiniStat emoji="📲" ur="آن لائن آیا" en="Online received" value={metrics.today_online_received ?? 0} tone="sky" href={go.online} />}
-          <MiniStat emoji="✍️" ur="آج کا نیا ادھار" en="Udhaar given" value={metrics.today_udhaar_given ?? 0} tone="orange" href={go.udhaarHistory} />
-          <MiniStat emoji="🤝" ur="آج کی وصولی" en="Udhaar recovered" value={metrics.today_udhaar_recovered ?? 0} tone="green" href={go.udhaarHistory} />
-          {canManage && <MiniStat emoji="💸" ur="نقد خرچہ" en="Cash spent" value={metrics.today_cash_expenses ?? 0} tone="red" href={go.expenses} />}
         </div>
       </section>
 
-      {/* ================= What do you want to do? ================= */}
+      {/* ================= Quick access ================= */}
       <section aria-labelledby="menu-h" className="space-y-2.5">
-        <SectionHeader id="menu-h" emoji="👇" ur="کیا کرنا ہے؟" en="What do you want to do?" />
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(124px,1fr))] gap-2.5">
+        <SectionHeader id="menu-h" en="Quick access" ur="جلدی کام" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
           {tiles.map((t) => (
-            <PictureTile key={t.href} tile={t} />
+            <ActionTile key={t.href} tile={t} />
           ))}
         </div>
       </section>
@@ -139,18 +136,19 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
       {metrics.low_stock_count > 0 && (
         <Link
           href={go.lowStock}
-          className="group flex items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2.5 transition hover:border-amber-400 hover:bg-amber-100 hover:shadow-md dark:border-amber-800 dark:bg-amber-950/30 dark:hover:bg-amber-950/60"
+          className="group flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 transition hover:border-amber-300 hover:bg-amber-100 dark:border-amber-900 dark:bg-amber-950/30 dark:hover:bg-amber-950/50"
         >
-          <span className="emoji text-2xl" aria-hidden="true">
-            ⚠️
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300">
+            <AlertTriangle className="h-5 w-5" />
           </span>
           <span className="min-w-0 flex-1 leading-tight">
-            <Ur className="block text-base font-bold text-amber-950 dark:text-amber-100">مال ختم ہو رہا ہے ({metrics.low_stock_count})</Ur>
-            <span className="block text-xs font-semibold text-amber-900/80 dark:text-amber-200/80">
-              {metrics.low_stock_count} item{metrics.low_stock_count > 1 ? 's' : ''} running out · Naya maal mangwayein
+            <span className="block text-sm font-semibold text-amber-950 dark:text-amber-100">
+              {metrics.low_stock_count} item{metrics.low_stock_count > 1 ? 's' : ''} running low
             </span>
+            <Ur className="block text-xs text-amber-900/80 dark:text-amber-200/80">مال ختم ہو رہا ہے — نیا مال منگوائیں</Ur>
           </span>
-          <ChevronRight className="h-6 w-6 text-amber-800 transition group-hover:translate-x-1 dark:text-amber-200" />
+          <span className="text-sm font-semibold text-amber-800 dark:text-amber-200">View</span>
+          <ChevronRight className="h-4 w-4 text-amber-800 transition group-hover:translate-x-0.5 dark:text-amber-200" />
         </Link>
       )}
 
@@ -159,178 +157,108 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
   );
 }
 
-// ---------------- home tiles ----------------
+// ---------------- pieces ----------------
 
-type TileTone = 'green' | 'teal' | 'violet' | 'red' | 'orange' | 'sky' | 'pink' | 'cyan' | 'slate' | 'amber';
+type Tone = 'emerald' | 'teal' | 'sky' | 'violet' | 'rose' | 'slate' | 'cyan' | 'pink' | 'amber' | 'indigo';
+
+const TONE: Record<Tone, { icon: string; value: string; hover: string }> = {
+  emerald: { icon: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400', value: 'text-emerald-700 dark:text-emerald-400', hover: 'hover:border-emerald-300 dark:hover:border-emerald-800' },
+  teal: { icon: 'bg-teal-50 text-teal-600 dark:bg-teal-950 dark:text-teal-400', value: 'text-teal-700 dark:text-teal-400', hover: 'hover:border-teal-300 dark:hover:border-teal-800' },
+  sky: { icon: 'bg-sky-50 text-sky-600 dark:bg-sky-950 dark:text-sky-400', value: 'text-sky-700 dark:text-sky-400', hover: 'hover:border-sky-300 dark:hover:border-sky-800' },
+  violet: { icon: 'bg-violet-50 text-violet-600 dark:bg-violet-950 dark:text-violet-400', value: 'text-violet-700 dark:text-violet-400', hover: 'hover:border-violet-300 dark:hover:border-violet-800' },
+  rose: { icon: 'bg-rose-50 text-rose-600 dark:bg-rose-950 dark:text-rose-400', value: 'text-rose-700 dark:text-rose-400', hover: 'hover:border-rose-300 dark:hover:border-rose-800' },
+  slate: { icon: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300', value: 'text-foreground', hover: 'hover:border-slate-300 dark:hover:border-slate-600' },
+  cyan: { icon: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-950 dark:text-cyan-400', value: 'text-cyan-700', hover: 'hover:border-cyan-300 dark:hover:border-cyan-800' },
+  pink: { icon: 'bg-pink-50 text-pink-600 dark:bg-pink-950 dark:text-pink-400', value: 'text-pink-700', hover: 'hover:border-pink-300 dark:hover:border-pink-800' },
+  amber: { icon: 'bg-amber-50 text-amber-600 dark:bg-amber-950 dark:text-amber-400', value: 'text-amber-700', hover: 'hover:border-amber-300 dark:hover:border-amber-800' },
+  indigo: { icon: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400', value: 'text-indigo-700', hover: 'hover:border-indigo-300 dark:hover:border-indigo-800' },
+};
 
 interface HomeTile {
-  emoji: string;
-  ur: string;
+  icon: LucideIcon;
   en: string;
+  ur: string;
   href: string;
-  tone: TileTone;
+  tone: Tone;
   shortcut?: string;
   permission?: string;
   manageOnly?: boolean;
 }
 
-/** Task-first: what the shopkeeper wants to do, each with a picture. */
 const HOME_TILES: HomeTile[] = [
-  { emoji: '🤝', ur: 'ادھار وصولی', en: 'Receive udhaar', href: '/udhaar?action=receive', tone: 'green', permission: 'udhaar:payment' },
-  { emoji: '📒', ur: 'ادھار کھاتہ', en: 'Udhaar khata', href: '/udhaar', tone: 'orange', shortcut: 'F4', permission: 'udhaar:view' },
-  { emoji: '📱', ur: 'مال / اسٹاک', en: 'Stock', href: '/products', tone: 'sky', shortcut: 'F3', permission: 'products:view' },
-  { emoji: '📦', ur: 'نیا مال آیا', en: 'Stock in', href: '/purchases/new', tone: 'cyan', shortcut: 'F7', manageOnly: true, permission: 'purchases:create' },
-  { emoji: '👥', ur: 'گاہک', en: 'Customers', href: '/customers', tone: 'pink', shortcut: 'F6', permission: 'customers:view' },
-  { emoji: '💸', ur: 'خرچہ لکھیں', en: 'Add expense', href: '/expenses?action=add', tone: 'red', shortcut: 'F9', manageOnly: true, permission: 'expenses:create' },
-  { emoji: '🚚', ur: 'سپلائر / ڈیلر', en: 'Suppliers', href: '/suppliers', tone: 'teal', shortcut: 'F8', manageOnly: true, permission: 'suppliers:view' },
-  { emoji: '📊', ur: 'حساب کتاب', en: 'Reports', href: '/reports', tone: 'violet', manageOnly: true, permission: 'reports:view' },
-  { emoji: '⚙️', ur: 'سیٹنگ', en: 'Settings', href: '/settings', tone: 'slate', manageOnly: true },
+  { icon: Smartphone, en: 'Stock', ur: 'مال / اسٹاک', href: '/products', tone: 'sky', shortcut: 'F3', permission: 'products:view' },
+  { icon: PackagePlus, en: 'Stock In', ur: 'نیا مال آیا', href: '/purchases/new', tone: 'cyan', shortcut: 'F7', manageOnly: true, permission: 'purchases:create' },
+  { icon: Users, en: 'Customers', ur: 'گاہک', href: '/customers', tone: 'pink', shortcut: 'F6', permission: 'customers:view' },
+  { icon: Wallet, en: 'Add Expense', ur: 'خرچہ لکھیں', href: '/expenses?action=add', tone: 'rose', shortcut: 'F9', manageOnly: true, permission: 'expenses:create' },
+  { icon: Truck, en: 'Suppliers', ur: 'سپلائر', href: '/suppliers', tone: 'teal', shortcut: 'F8', manageOnly: true, permission: 'suppliers:view' },
+  { icon: BarChart3, en: 'Reports', ur: 'حساب کتاب', href: '/reports', tone: 'violet', manageOnly: true, permission: 'reports:view' },
+  { icon: Settings, en: 'Settings', ur: 'سیٹنگ', href: '/settings', tone: 'slate', manageOnly: true },
 ];
 
-const TILE_HOVER: Record<TileTone, string> = {
-  green: 'hover:border-emerald-300 hover:bg-emerald-50/70 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/40',
-  teal: 'hover:border-teal-300 hover:bg-teal-50/70 dark:hover:border-teal-800 dark:hover:bg-teal-950/40',
-  violet: 'hover:border-violet-300 hover:bg-violet-50/70 dark:hover:border-violet-800 dark:hover:bg-violet-950/40',
-  red: 'hover:border-rose-300 hover:bg-rose-50/70 dark:hover:border-rose-800 dark:hover:bg-rose-950/40',
-  orange: 'hover:border-orange-300 hover:bg-orange-50/70 dark:hover:border-orange-800 dark:hover:bg-orange-950/40',
-  sky: 'hover:border-sky-300 hover:bg-sky-50/70 dark:hover:border-sky-800 dark:hover:bg-sky-950/40',
-  pink: 'hover:border-pink-300 hover:bg-pink-50/70 dark:hover:border-pink-800 dark:hover:bg-pink-950/40',
-  cyan: 'hover:border-cyan-300 hover:bg-cyan-50/70 dark:hover:border-cyan-800 dark:hover:bg-cyan-950/40',
-  slate: 'hover:border-slate-300 hover:bg-slate-100/80 dark:hover:border-slate-600 dark:hover:bg-slate-800/60',
-  amber: 'hover:border-amber-300 hover:bg-amber-50/70 dark:hover:border-amber-800 dark:hover:bg-amber-950/40',
-};
-
-const TILE_CHIP: Record<TileTone, string> = {
-  green: 'bg-emerald-50 dark:bg-emerald-950',
-  teal: 'bg-teal-50 dark:bg-teal-950',
-  violet: 'bg-violet-50 dark:bg-violet-950',
-  red: 'bg-rose-50 dark:bg-rose-950',
-  orange: 'bg-orange-50 dark:bg-orange-950',
-  sky: 'bg-sky-50 dark:bg-sky-950',
-  pink: 'bg-pink-50 dark:bg-pink-950',
-  cyan: 'bg-cyan-50 dark:bg-cyan-950',
-  slate: 'bg-slate-100 dark:bg-slate-800',
-  amber: 'bg-amber-50 dark:bg-amber-950',
-};
-
-const MONEY_TONE: Record<'green' | 'teal' | 'violet' | 'red' | 'orange' | 'sky', { chip: string; value: string; hover: string }> = {
-  green: { chip: 'bg-emerald-50 dark:bg-emerald-950', value: 'text-emerald-700 dark:text-emerald-400', hover: 'hover:border-emerald-300 hover:bg-emerald-50/70 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/40' },
-  teal: { chip: 'bg-teal-50 dark:bg-teal-950', value: 'text-teal-700 dark:text-teal-400', hover: 'hover:border-teal-300 hover:bg-teal-50/70 dark:hover:border-teal-800 dark:hover:bg-teal-950/40' },
-  violet: { chip: 'bg-violet-50 dark:bg-violet-950', value: 'text-violet-700 dark:text-violet-400', hover: 'hover:border-violet-300 hover:bg-violet-50/70 dark:hover:border-violet-800 dark:hover:bg-violet-950/40' },
-  red: { chip: 'bg-rose-50 dark:bg-rose-950', value: 'text-rose-700 dark:text-rose-400', hover: 'hover:border-rose-300 hover:bg-rose-50/70 dark:hover:border-rose-800 dark:hover:bg-rose-950/40' },
-  orange: { chip: 'bg-orange-50 dark:bg-orange-950', value: 'text-orange-700 dark:text-orange-400', hover: 'hover:border-orange-300 hover:bg-orange-50/70 dark:hover:border-orange-800 dark:hover:bg-orange-950/40' },
-  sky: { chip: 'bg-sky-50 dark:bg-sky-950', value: 'text-sky-700 dark:text-sky-400', hover: 'hover:border-sky-300 hover:bg-sky-50/70 dark:hover:border-sky-800 dark:hover:bg-sky-950/40' },
-};
-
-function PictureTile({ tile: t }: { tile: HomeTile }) {
+function ActionTile({ tile: t }: { tile: HomeTile }) {
+  const Icon = t.icon;
   return (
     <Link
       href={t.href}
-      className={`relative flex min-h-[104px] flex-col items-center justify-center gap-1 rounded-2xl border border-border bg-card p-2.5 text-center shadow-sm transition duration-150 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] ${TILE_HOVER[t.tone]}`}
+      title={t.shortcut ? `${t.en} (${t.shortcut})` : t.en}
+      className={`group relative flex items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${TONE[t.tone].hover}`}
     >
-      {t.shortcut && (
-        <kbd className="absolute right-1.5 top-1.5 hidden rounded bg-muted px-1 font-mono text-[10px] font-bold text-muted-foreground lg:block">{t.shortcut}</kbd>
-      )}
-      <span className={`emoji flex h-11 w-11 items-center justify-center rounded-full text-2xl ${TILE_CHIP[t.tone]}`} aria-hidden="true">
-        {t.emoji}
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${TONE[t.tone].icon}`}>
+        <Icon className="h-5 w-5" />
       </span>
-      <Ur className="block text-base font-bold leading-snug text-foreground">{t.ur}</Ur>
-      <span className="-mt-0.5 text-[11px] font-semibold text-muted-foreground">{t.en}</span>
+      <span className="min-w-0 flex-1 leading-tight">
+        <span className="block text-sm font-semibold text-foreground">{t.en}</span>
+        <Ur className="block truncate text-xs text-muted-foreground">{t.ur}</Ur>
+      </span>
     </Link>
   );
 }
 
-function MoneyCard({
-  emoji,
-  ur,
-  en,
-  value,
-  sub,
+function StatTile({
+  icon: Icon,
   tone,
+  en,
+  ur,
+  value,
+  note,
   href,
 }: {
-  emoji: string;
-  ur: string;
+  icon: LucideIcon;
+  tone: Tone;
   en: string;
-  value: number;
-  sub: string;
-  tone: keyof typeof MONEY_TONE;
-  href?: string;
+  ur: string;
+  value: string;
+  note: string;
+  href: string;
 }) {
-  const t = MONEY_TONE[tone];
-  const body = (
-    <>
-      <div className="flex items-center gap-2">
-        <span className={`emoji flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xl ${t.chip}`} aria-hidden="true">
-          {emoji}
-        </span>
-        <span className="min-w-0 leading-tight">
-          <Ur className="block truncate text-base font-bold text-foreground">{ur}</Ur>
-          <span className="block truncate text-[11px] font-semibold text-muted-foreground">{en}</span>
+  return (
+    <Link
+      href={href}
+      className={`group block rounded-xl border border-border bg-card p-4 shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${TONE[tone].hover}`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 leading-tight">
+          <p className="truncate text-sm font-medium text-muted-foreground">{en}</p>
+          <Ur className="block truncate text-xs text-muted-foreground/80">{ur}</Ur>
+        </div>
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${TONE[tone].icon}`}>
+          <Icon className="h-[18px] w-[18px]" />
         </span>
       </div>
-      <div className={`mt-1.5 font-mono text-xl font-extrabold tabular-nums tracking-tight sm:text-2xl ${t.value}`}>{formatPKR(value)}</div>
-      <div className="truncate text-xs font-medium text-muted-foreground">{sub}</div>
-    </>
-  );
-  const cls = 'block rounded-2xl border border-border bg-card p-3.5 shadow-sm';
-  return href ? (
-    <Link href={href} className={`${cls} group transition duration-150 hover:-translate-y-0.5 hover:shadow-md ${t.hover}`}>
-      {body}
+      <p className={`mt-2 font-mono text-2xl font-bold tabular-nums tracking-tight ${TONE[tone].value}`}>{value}</p>
+      <p className="mt-0.5 truncate text-xs text-muted-foreground">{note}</p>
     </Link>
-  ) : (
-    <div className={cls}>{body}</div>
   );
 }
 
-function MiniStat({
-  emoji,
-  ur,
-  en,
-  value,
-  href,
-  tone,
-}: {
-  emoji: string;
-  ur: string;
-  en: string;
-  value: number;
-  href?: string;
-  tone: keyof typeof MONEY_TONE;
-}) {
-  const body = (
-    <>
-      <span className="flex min-w-0 items-center gap-2">
-        <span className="emoji text-xl" aria-hidden="true">{emoji}</span>
-        <span className="min-w-0 leading-tight">
-          <Ur className="block text-sm font-bold text-foreground">{ur}</Ur>
-          <span className="block text-[11px] font-semibold text-muted-foreground">{en}</span>
-        </span>
-      </span>
-      <span className="font-mono text-base font-extrabold tabular-nums text-foreground">{formatPKR(value)}</span>
-    </>
-  );
-  const cls =
-    'flex flex-col gap-0.5 rounded-xl border border-border bg-card px-3 py-2 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:gap-2';
-  return href ? (
-    <Link href={href} className={`${cls} transition duration-150 hover:-translate-y-0.5 hover:shadow-md ${MONEY_TONE[tone].hover}`}>
-      {body}
-    </Link>
-  ) : (
-    <div className={cls}>{body}</div>
-  );
-}
-
-function SectionHeader({ id, emoji, ur, en }: { id?: string; emoji: string; ur: string; en: string }) {
+function SectionHeader({ id, en, ur }: { id?: string; en: string; ur: string }) {
   return (
-    <h2 id={id} className="flex items-center gap-2">
-      <span className="emoji text-lg" aria-hidden="true">{emoji}</span>
-      <Ur className="text-xl font-bold text-foreground">{ur}</Ur>
-      <span className="text-sm font-semibold text-muted-foreground">· {en}</span>
+    <h2 id={id} className="flex items-baseline gap-2">
+      <span className="text-base font-semibold text-foreground">{en}</span>
+      <Ur className="text-sm text-muted-foreground">{ur}</Ur>
     </h2>
   );
 }
-
 
 function PayDialog({ subscription, onClose }: { subscription?: ShopSubscription | null; onClose: () => void }) {
   const [copied, setCopied] = useState<string | null>(null);

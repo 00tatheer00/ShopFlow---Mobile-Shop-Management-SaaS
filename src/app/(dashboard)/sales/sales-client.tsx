@@ -192,7 +192,7 @@ export function SalesClient({
         hour: '2-digit',
         minute: '2-digit',
       }),
-      customerName: sale.customer?.name || (sale.amount_due > 0 ? 'Valued Customer' : 'Walk-in Customer'),
+      customerName: sale.customer?.name || 'Walk-in Customer',
       customerPhone: sale.customer?.phone || null,
       items: (sale.sale_items || []).map((item) => ({
         id: item.id,
@@ -206,7 +206,7 @@ export function SalesClient({
       discount: sale.discount,
       totalAmount: sale.total_amount,
       amountPaid: sale.amount_paid,
-      amountDue: sale.amount_due,
+      amountDue: 0,
       paymentMethod: sale.payment_method.toUpperCase(),
     };
     setReceiptData(data);
@@ -223,7 +223,6 @@ export function SalesClient({
       'Discount (PKR)',
       'Total Amount (PKR)',
       'Amount Paid (PKR)',
-      'Amount Due (PKR)',
       'Payment Method',
       'Status',
     ];
@@ -237,7 +236,6 @@ export function SalesClient({
       Math.round(sale.discount / 100),
       Math.round(sale.total_amount / 100),
       Math.round(sale.amount_paid / 100),
-      Math.round(sale.amount_due / 100),
       sale.payment_method.toUpperCase(),
       sale.status.toUpperCase(),
     ]);
@@ -332,7 +330,7 @@ export function SalesClient({
       </section>
 
       {/* ===== Totals for these days (all bills, not just this page) ===== */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
         <StatCard
           title="Total Sale"
           ur="کل سیل"
@@ -350,15 +348,6 @@ export function SalesClient({
           icon={TrendingUp}
           color="emerald"
           urduDetail="ان بلوں پر نقد اور آن لائن (ایزی پیسہ، جاز کیش، بینک) کتنی رقم وصول ہوئی۔"
-        />
-        <StatCard
-          title="Udhaar Given"
-          ur="ادھار دیا"
-          value={formatPKR(summary.amount_due)}
-          subtitle="Left unpaid on these bills"
-          icon={Receipt}
-          color="amber"
-          urduDetail="ان تاریخوں کے بلوں پر کتنی رقم ادھار رہ گئی۔"
         />
         <StatCard
           title="Cancelled"
@@ -432,7 +421,6 @@ export function SalesClient({
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                       <Badge tone={isCancelled ? 'rose' : 'emerald'} dot>{isCancelled ? 'Cancelled' : 'Completed'}</Badge>
                       <Badge tone="slate">{sale.payment_method.replace('_', ' ')}</Badge>
-                      {sale.amount_due > 0 && !isCancelled && <Badge tone="amber">Udhaar {formatPKR(sale.amount_due)}</Badge>}
                     </div>
                   </button>
                   <div className="flex shrink-0 flex-col items-end gap-1">
@@ -463,7 +451,6 @@ export function SalesClient({
                   <th className="px-4 py-3 font-semibold">Payment</th>
                   <th className="px-4 py-3 font-semibold text-right">Total</th>
                   <th className="px-4 py-3 font-semibold text-right">Paid</th>
-                  <th className="px-4 py-3 font-semibold text-right">Due</th>
                   <th className="px-4 py-3 font-semibold text-center">Status</th>
                   <th className="px-4 py-3 font-semibold text-right">Actions</th>
                 </tr>
@@ -506,15 +493,6 @@ export function SalesClient({
                       </td>
                       <td className="px-4 py-3.5 text-right font-medium text-emerald-600 dark:text-emerald-400">
                         {formatPKR(sale.amount_paid)}
-                      </td>
-                      <td className="px-4 py-3.5 text-right font-medium">
-                        {sale.amount_due > 0 ? (
-                          <span className="text-rose-600 dark:text-rose-400 font-semibold">
-                            {formatPKR(sale.amount_due)}
-                          </span>
-                        ) : (
-                          <span className="text-xs text-muted-foreground/60">—</span>
-                        )}
                       </td>
                       <td className="px-4 py-3.5 text-center">
                         <Badge tone={isCancelled ? 'rose' : 'emerald'} dot>
@@ -590,7 +568,7 @@ export function SalesClient({
           if (saleToCancel) executeCancel(saleToCancel);
         }}
         title="Cancel Sale Invoice?"
-        description={`Are you sure you want to cancel Invoice #${saleToCancel?.invoice_number}? This will permanently void this sale, return the purchased units to your inventory, and reverse any Udhaar balance recorded for this transaction.`}
+        description={`Are you sure you want to cancel Invoice #${saleToCancel?.invoice_number}? This will permanently void this sale, and return the sold items to your stock.`}
         confirmLabel="Cancel Sale"
         variant="danger"
         loading={isPending}

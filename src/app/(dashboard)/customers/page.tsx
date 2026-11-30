@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { requireShopAccess } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
-import { getLatestUdhaarBalances, sanitizeSearch } from '@/lib/supabase/queries';
+import { sanitizeSearch } from '@/lib/supabase/queries';
 import { CustomersClient } from './customers-client';
 
 export const metadata: Metadata = { title: 'Customers' };
@@ -34,14 +34,7 @@ export default async function CustomersPage(props: {
 
   const { data: customers, count } = await query;
 
-  // Get udhaar balances for each customer
-  const customerIds = customers?.map((c) => c.id) || [];
-  const balances = await getLatestUdhaarBalances(supabase, user.shop_id!, customerIds);
-
-  const enrichedCustomers = (customers || []).map((c) => ({
-    ...c,
-    udhaar_balance: balances.get(c.id)?.balance_after || 0,
-  }));
+  const enrichedCustomers = customers || [];
 
   const totalPages = Math.ceil((count || 0) / perPage);
 

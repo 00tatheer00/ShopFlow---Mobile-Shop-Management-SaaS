@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { requireShopAccess } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
-import { fetchAllRows, getLatestUdhaarBalances } from '@/lib/supabase/queries';
+import { fetchAllRows } from '@/lib/supabase/queries';
 import { pktHour, pktMonthStr, pktTodayDateStr, pktTodayRange } from '@/lib/time';
 import { DashboardContent } from '@/components/dashboard/dashboard-content';
 import type { DashboardMetrics } from '@/lib/types';
@@ -38,8 +38,6 @@ export default async function DashboardPage() {
     todaySaleItems,
     todayPayments,
     { data: todayExpensesData },
-    { data: activeCustomers },
-    udhaarBalances,
     { data: productsData },
     { data: currentSubscription },
   ] = await Promise.all([
@@ -80,14 +78,6 @@ export default async function DashboardPage() {
       .select('amount, payment_method')
       .eq('shop_id', shopId)
       .eq('expense_date', todayStr),
-
-    supabase
-      .from('customers')
-      .select('id')
-      .eq('shop_id', shopId)
-      .eq('is_active', true),
-
-    getLatestUdhaarBalances(supabase, shopId),
 
     supabase
       .from('products')
@@ -132,11 +122,8 @@ export default async function DashboardPage() {
     if (p.payment_type === 'udhaar_payment') udhaarRecovered += p.amount;
   }
 
-  // ---- Udhaar outstanding (active customers only) ----
-  const totalUdhaar = (activeCustomers || []).reduce((sum, c) => {
-    const bal = udhaarBalances.get(c.id)?.balance_after || 0;
-    return sum + (bal > 0 ? bal : 0);
-  }, 0);
+  // Udhaar is switched off; old balances stay in the database but are not shown.
+  const totalUdhaar = 0;
 
   // ---- Stock ----
   const totalProducts = productsData?.length ?? 0;

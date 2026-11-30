@@ -53,7 +53,6 @@ interface ReportsClientProps {
   totalRevenue: number;
   totalDiscounts: number;
   totalCollected: number;
-  totalUdhaar: number;
   salesCount: number;
   cancelledCount: number;
   cancelledTotal: number;
@@ -83,7 +82,6 @@ export function ReportsClient({
   totalRevenue,
   totalDiscounts,
   totalCollected,
-  totalUdhaar,
   salesCount,
   cancelledCount,
   cancelledTotal,
@@ -141,7 +139,6 @@ export function ReportsClient({
         ['Operating Expenses', Math.round(totalExpenses / 100), 'Total business expenditures'],
         ['Net Profit (Loss)', Math.round(netProfit / 100), 'Gross Profit minus Operating Expenses'],
         ['Net Profit Margin', `${netMarginPct}%`, 'Net margin percentage'],
-        ['Udhaar Unpaid (Receivables)', Math.round(totalUdhaar / 100), 'Outstanding credit receivables'],
         ['Cash Collected', Math.round(totalCollected / 100), 'Realized cash inflow'],
       ];
       exportToCSV(`pnl_report_${dateRange}`, headers, rows);
@@ -151,7 +148,6 @@ export function ReportsClient({
         ['Total Completed Sales', salesCount, 'Transactions count'],
         ['Gross Sales Revenue', Math.round(totalRevenue / 100), 'Total sales PKR'],
         ['Cash Collected', Math.round(totalCollected / 100), 'Collected PKR'],
-        ['Unpaid Udhaar', Math.round(totalUdhaar / 100), 'Credit balance PKR'],
         ['Cancelled Invoices', cancelledCount, 'Voided transactions'],
         ['Cancelled Total Value', Math.round(cancelledTotal / 100), 'Voided PKR'],
         ...topProducts.map((p) => [p.name, `${p.quantity} units`, `Revenue: Rs. ${Math.round(p.revenue / 100)}`]),
@@ -351,16 +347,6 @@ export function ReportsClient({
               urduDetail="دکان کے تمام اخراجات اور سامان کی اصل لاگت نکال کر آخری خالص بچت۔"
               badge={isNetPositive ? 'Profitable' : 'Loss'}
             />
-
-            <StatCard
-              title="New Udhaar Given"
-              ur="نیا ادھار دیا"
-              value={formatPKR(totalUdhaar)}
-              subtitle="Amount added to customer Udhaar"
-              icon={Wallet}
-              color="amber"
-              urduDetail="اس مدت میں گاہکوں کو کتنا نیا ادھار سامان دیا گیا۔"
-            />
           </div>
 
           {/* Top Selling Products & Payment Distribution */}
@@ -475,16 +461,6 @@ export function ReportsClient({
               color="emerald"
               urduDetail="گاہکوں سے کاؤنٹر پر وصول کی گئی نقد اور آن لائن رقم۔"
             />
-
-            <StatCard
-              title="Customer Udhaar"
-              ur="گاہکوں کا ادھار"
-              value={formatPKR(totalUdhaar)}
-              subtitle="Unpaid balance on credit"
-              icon={Receipt}
-              color="rose"
-              urduDetail="سیلز میں سے کتنی رقم گاہکوں کے کھاتے میں ادھار رکھی گئی۔"
-            />
           </div>
 
           {/* Cancelled Sales Report (Separately Isolated) */}
@@ -499,7 +475,7 @@ export function ReportsClient({
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
-              Cancelled sales are safely excluded from revenue, profit, stock, and Udhaar calculations, preserving full audit history.
+              Cancelled sales are safely excluded from revenue, profit and stock calculations, preserving full audit history.
             </p>
             <div className="text-lg font-bold text-muted-foreground font-mono">
               Total Void Amount: {formatPKR(cancelledTotal)}

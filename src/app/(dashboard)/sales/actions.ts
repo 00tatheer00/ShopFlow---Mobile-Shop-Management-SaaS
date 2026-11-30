@@ -33,7 +33,6 @@ type ServerClient = Awaited<ReturnType<typeof createClient>>;
 function revalidateSalePaths() {
   revalidatePath('/sales');
   revalidatePath('/products');
-  revalidatePath('/udhaar');
   revalidatePath('/customers');
   revalidatePath('/dashboard');
   revalidatePath('/reports');
@@ -73,6 +72,12 @@ export async function createSale(payload: CreateSalePayload): Promise<SaleResult
 
   const discountPaisas = toPaisas(data.discount || 0);
   const amountPaidPaisas = toPaisas(data.amount_paid);
+
+  // Udhaar (credit) is switched off: every bill must be paid in full.
+  const billTotal = items.reduce((sum, i) => sum + i.quantity * i.unit_price, 0) - discountPaisas;
+  if (amountPaidPaisas < billTotal) {
+    return { error: 'Please take the full amount — udhaar is not available. (پوری رقم لیں)' };
+  }
 
   // ---- Preferred path: one atomic database transaction (migration 017) ----
   const { data: rpcData, error: rpcError } = await supabase.rpc('process_sale', {

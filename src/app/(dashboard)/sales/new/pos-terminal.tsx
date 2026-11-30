@@ -16,7 +16,6 @@ import {
   Check,
   Banknote,
   Smartphone,
-  Wallet,
   Loader2,
   ChevronRight,
   UserPlus,
@@ -58,7 +57,7 @@ interface CartItem {
   imei_number?: string;
 }
 
-type PayMode = 'cash' | 'online' | 'udhaar';
+type PayMode = 'cash' | 'online';
 type OnlineMethod = 'easypaisa' | 'jazzcash' | 'bank_transfer';
 type DiscountType = 'rs' | 'percent';
 
@@ -340,14 +339,13 @@ export function PosTerminal({
       setErrorMessage('Every item needs a price above zero.');
       return;
     }
-    if (due > 0 && !customerId) {
+    if (due > 0) {
       setMobileView('bill');
-      setCustomerPickerOpen(true);
-      setErrorMessage('Udhaar needs a customer — please choose the customer. (گاہک چنیں)');
+      setErrorMessage(`Take the full amount — ${money(due)} short. (پوری رقم لیں)`);
       return;
     }
     setConfirmOpen(true);
-  }, [cart, due, customerId]);
+  }, [cart, due]);
 
   /** Step 2: save on the server. The receipt only appears after the server confirms. */
   function confirmSale() {
@@ -404,7 +402,7 @@ export function PosTerminal({
         )
       );
 
-      const methodLabel = due > 0 ? `${PAYMENT_LABEL[paymentMethod]} + UDHAAR` : PAYMENT_LABEL[paymentMethod];
+      const methodLabel = PAYMENT_LABEL[paymentMethod];
 
       setReceipt({
         shopName: shopName || 'Mobile Shop',
@@ -522,14 +520,14 @@ export function PosTerminal({
       ``,
       `Bill: ${sale.invoiceNumber}`,
       `Total: ${money(sale.total)}`,
-      sale.due > 0 ? `Baqi udhaar: ${money(sale.due)}` : `Poori raqam wasool ho gayi.`,
+      `Poori raqam wasool ho gayi.`,
     ];
     return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`;
   }
 
   // ======================= RENDER =======================
   const methodLabel =
-    payMode === 'online' ? ONLINE_METHODS.find((m) => m.id === onlineMethod)?.label || 'Online' : payMode === 'cash' ? 'Cash' : 'Udhaar';
+    payMode === 'online' ? ONLINE_METHODS.find((m) => m.id === onlineMethod)?.label || 'Online' : 'Cash';
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-muted/50">
@@ -913,20 +911,9 @@ export function PosTerminal({
             </dl>
 
             {/* payment method */}
-            <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1" role="radiogroup" aria-label="Payment method">
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="radiogroup" aria-label="Payment method">
               <PayOption active={payMode === 'cash'} onClick={() => { setPayMode('cash'); setReceivedInput(''); }} icon={Banknote} en="Cash" ur={UR.cash} />
               <PayOption active={payMode === 'online'} onClick={() => { setPayMode('online'); setReceivedInput(''); }} icon={Smartphone} en="Online" ur={UR.onlinePay} />
-              <PayOption
-                active={payMode === 'udhaar'}
-                onClick={() => {
-                  setPayMode('udhaar');
-                  setReceivedInput('');
-                  if (!customerId) setCustomerPickerOpen(true);
-                }}
-                icon={Wallet}
-                en="Udhaar"
-                ur={UR.credit}
-              />
             </div>
 
             {payMode === 'online' && (
@@ -950,8 +937,7 @@ export function PosTerminal({
               <div className="space-y-2">
                 <label className="flex items-center justify-between gap-3">
                   <span className="text-sm text-muted-foreground">
-                    {payMode === 'cash' ? 'Cash received' : 'Paid now'}{' '}
-                    <Ur className="text-xs">{payMode === 'cash' ? 'گاہک نے دیے' : 'ابھی دیے'}</Ur>
+                    Cash received <Ur className="text-xs">گاہک نے دیے</Ur>
                   </span>
                   <span className="relative">
                     <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">Rs</span>
@@ -959,7 +945,7 @@ export function PosTerminal({
                       type="number"
                       inputMode="decimal"
                       min="0"
-                      placeholder={payMode === 'cash' ? String(total) : '0'}
+                      placeholder={String(total)}
                       value={receivedInput}
                       onChange={(e) => setReceivedInput(e.target.value)}
                       className="h-10 w-36 rounded-lg border border-border bg-card pl-8 pr-2.5 text-right font-mono text-base font-semibold tabular-nums focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
@@ -992,9 +978,9 @@ export function PosTerminal({
                   </div>
                 )}
                 {due > 0 && (
-                  <div className="flex items-center justify-between rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                  <div className="flex items-center justify-between rounded-lg bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800 dark:bg-rose-950/50 dark:text-rose-300">
                     <span>
-                      Goes to udhaar <Ur className="text-xs font-normal">{UR.remaining}</Ur>
+                      Short — take full amount <Ur className="text-xs font-normal">پوری رقم لیں</Ur>
                     </span>
                     <span className="font-mono tabular-nums">{money(due)}</span>
                   </div>
@@ -1170,9 +1156,8 @@ export function PosTerminal({
           <dl className="mt-4 space-y-2 text-sm">
             <SummaryRow label="Payment" value={methodLabel} />
             {discount > 0 && <SummaryRow label="Discount" value={`− ${money(discount)}`} />}
-            {payMode !== 'online' && <SummaryRow label={payMode === 'cash' ? 'Cash received' : 'Paid now'} value={money(received)} />}
+            {payMode === 'cash' && <SummaryRow label="Cash received" value={money(received)} />}
             {change > 0 && <SummaryRow label="Give back" value={money(change)} strong="text-emerald-600 dark:text-emerald-400" />}
-            {due > 0 && <SummaryRow label="Goes to udhaar" value={money(due)} strong="text-amber-600 dark:text-amber-400" />}
           </dl>
           <div className="mt-5 flex gap-2">
             <button disabled={isSaving} onClick={() => setConfirmOpen(false)} className="btn btn-outline h-12 flex-1">
@@ -1210,7 +1195,6 @@ export function PosTerminal({
               <SummaryRow label="Total" value={money(completed.total)} strong="text-foreground text-base" />
               <SummaryRow label="Payment" value={completed.method} />
               {completed.change > 0 && <SummaryRow label="Give back" value={money(completed.change)} strong="text-emerald-600 dark:text-emerald-400 text-base" />}
-              {completed.due > 0 && <SummaryRow label="Added to udhaar" value={money(completed.due)} strong="text-amber-600 dark:text-amber-400" />}
             </dl>
 
             <div className="mt-4 grid grid-cols-2 gap-2">

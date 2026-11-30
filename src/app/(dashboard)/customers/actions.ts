@@ -188,22 +188,6 @@ export async function deleteCustomer(id: string) {
     return { error: 'Customer not found.' };
   }
 
-  // Check for outstanding udhaar balance
-  const { data: latestLedger } = await supabase
-    .from('udhaar_ledger')
-    .select('balance_after')
-    .eq('shop_id', user.shop_id!)
-    .eq('customer_id', id)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (latestLedger && latestLedger.balance_after > 0) {
-    return {
-      error: `Cannot delete customer "${customer.name}" — they have an outstanding Udhaar balance of Rs. ${(latestLedger.balance_after / 100).toLocaleString()}. Please settle the balance first.`,
-    };
-  }
-
   // Soft delete (preserves sales history and ledger references)
   const { error } = await supabase
     .from('customers')

@@ -7,7 +7,7 @@ import {
   LayoutDashboard,
   ShoppingCart,
   Smartphone,
-  Wallet,
+  Users,
   X,
   LogOut,
   Store,
@@ -72,7 +72,7 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
     return () => clearTimeout(timer);
   }, [router, modules]);
 
-  // Desktop-software function keys: F2 New Sale, F3 Stock, F4 Udhaar, ...
+  // Desktop-software function keys: F2 New Sale, F3 Stock, F6 Customers, ...
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
@@ -245,7 +245,7 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
         <div className={isPos ? 'flex h-full min-h-0 w-full flex-col' : 'mx-auto flex w-full max-w-[1600px] flex-1 flex-col px-3 py-4 sm:px-4 lg:px-6 lg:py-6'}>
           {children}
         </div>
-        {!isPos && (
+        {!isPos && !isHome && (
           <footer className="hidden py-4 text-center text-xs font-semibold text-muted-foreground lg:block print:hidden">
             ShopFlow v{CURRENT_APP_VERSION.version} · Keyboard:{' '}
             {modules
@@ -264,7 +264,7 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
         >
           <div className="mx-auto grid h-[66px] max-w-lg grid-cols-5 items-stretch px-1">
             <TabLink href="/dashboard" ur={UR.home} label="Home" icon={LayoutDashboard} active={isActive('/dashboard')} />
-            <TabLink href="/udhaar" ur="ادھار" label="Udhaar" icon={Wallet} active={isActive('/udhaar')} />
+            <TabLink href="/customers" ur="گاہک" label="Customers" icon={Users} active={isActive('/customers')} />
             <Link href="/sales/new" aria-label="New Sale" className="flex flex-col items-center justify-end pb-1.5">
               <span className="-mt-7 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-lg ring-4 ring-card transition active:scale-95">
                 <ShoppingCart className="h-6 w-6" />

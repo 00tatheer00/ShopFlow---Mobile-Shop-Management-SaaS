@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     template: "%s | ShopFlow",
   },
   description:
-    "Simple, powerful cloud-based management system for Pakistani mobile phone shops. Track sales, inventory, IMEI, Udhaar, and daily cash reconciliation.",
+    "Simple, powerful cloud-based management system for Pakistani mobile phone shops. Track sales, inventory, IMEI, and daily cash reconciliation.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
@@ -56,7 +56,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "ShopFlow — Mobile Shop Management SaaS",
-    description: "Cloud-based POS, inventory, IMEI tracking, and Udhaar management tailored for Pakistani mobile shops.",
+    description: "Cloud-based POS, inventory and IMEI tracking tailored for Pakistani mobile shops.",
     url: "/",
     siteName: "ShopFlow",
     locale: "en_PK",
@@ -65,14 +65,13 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "ShopFlow — Mobile Shop Management SaaS",
-    description: "Cloud-based POS, inventory, IMEI tracking, and Udhaar management.",
+    description: "Cloud-based POS, inventory and IMEI tracking.",
   },
   keywords: [
     "mobile shop management",
     "POS system",
     "inventory management",
     "IMEI tracking",
-    "udhaar management",
     "Pakistan",
     "Lahore",
     "Karachi",

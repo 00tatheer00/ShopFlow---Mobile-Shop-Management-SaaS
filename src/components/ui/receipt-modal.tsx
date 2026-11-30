@@ -297,14 +297,6 @@ export function ReceiptModal({ open, onClose, data }: ReceiptModalProps) {
               </>
             ) : null}
 
-            {data.amountDue > 0 && (
-              <div className="flex justify-between font-bold text-black border border-black p-1 rounded mt-1">
-                <span>Balance Due (Udhaar):</span>
-                <span className="font-mono">
-                  Rs. {Math.round(data.amountDue / 100).toLocaleString('en-PK')}
-                </span>
-              </div>
-            )}
           </div>
 
           {/* FBR QR Code & Verification Block */}

@@ -115,7 +115,6 @@ export default async function ReportsPage(props: {
   let totalRevenue = 0;
   let totalDiscounts = 0;
   let totalCollected = 0;
-  let totalUdhaar = 0;
   let cogs = 0;
   const paymentMap: Record<string, { total: number; count: number }> = {};
   const productMap: Record<string, { name: string; model: string | null; quantity: number; revenue: number }> = {};
@@ -131,7 +130,6 @@ export default async function ReportsPage(props: {
     totalRevenue += sale.total_amount || 0;
     totalDiscounts += sale.discount || 0;
     totalCollected += sale.amount_paid || 0;
-    totalUdhaar += sale.amount_due || 0;
 
     const pm = sale.payment_method || 'cash';
     if (!paymentMap[pm]) {
@@ -242,7 +240,6 @@ export default async function ReportsPage(props: {
       totalRevenue={totalRevenue}
       totalDiscounts={totalDiscounts}
       totalCollected={totalCollected}
-      totalUdhaar={totalUdhaar}
       salesCount={sales?.length || 0}
       cancelledCount={cancelledCount}
       cancelledTotal={cancelledTotal}
