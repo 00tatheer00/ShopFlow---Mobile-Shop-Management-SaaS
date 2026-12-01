@@ -11,7 +11,6 @@ import {
   CheckCircle2,
   AlertTriangle,
   XCircle,
-  Calendar,
   Download,
   Trash2,
   RotateCcw,
@@ -437,13 +436,11 @@ export function ShopsClient({
             <table className="sf-table">
               <thead>
                 <tr className="border-b border-border bg-muted/30 text-xs font-medium text-muted-foreground">
-                  <th className="py-3.5 px-6">Shop ID & Name</th>
+                  <th className="py-3.5 px-4">Shop</th>
                   <th className="py-3.5 px-4">Owner</th>
-                  <th className="py-3.5 px-4">Phone</th>
                   <th className="py-3.5 px-4">{isTrashView ? 'Deleted Date' : 'Status'}</th>
-                  <th className="py-3.5 px-4">{isTrashView ? 'Days Remaining' : 'Subscription Due'}</th>
-                  <th className="py-3.5 px-4">Created Date</th>
-                  <th className="py-3.5 px-6 text-right">Row Actions</th>
+                  <th className="hidden py-3.5 px-4 xl:table-cell">{isTrashView ? 'Days Remaining' : 'Subscription Due'}</th>
+                  <th className="py-3.5 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -469,13 +466,13 @@ export function ShopsClient({
                       }`}
                     >
                       {/* Name & ID */}
-                      <td className="py-4 px-6">
-                        <div className="font-mono text-xs font-bold text-foreground">
+                      <td className="py-3.5 px-4">
+                        <div className="font-mono text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
                           {shop.display_shop_id || 'N/A'}
                         </div>
                         <div className="font-semibold text-foreground text-sm">{shop.name}</div>
                         <div className="text-[11px] text-muted-foreground font-mono truncate max-w-[160px]">
-                          {shop.city} &bull; {shop.slug}
+                          {shop.city} &bull; since {new Date(shop.created_at).toLocaleDateString('en-PK')}
                         </div>
                       </td>
 
@@ -484,18 +481,15 @@ export function ShopsClient({
                         <div className="font-medium text-foreground">
                           {shop.owner?.full_name || 'Unassigned'}
                         </div>
-                        <div className="text-[11px] text-muted-foreground truncate max-w-[170px]">
+                        <div className="text-[11px] text-muted-foreground truncate max-w-[200px]">
                           {shop.owner?.email || 'No email'}
+                        </div>
+                        <div className="mt-0.5 inline-flex items-center gap-1 font-mono text-[11px] text-muted-foreground">
+                          <Phone className="h-3 w-3" />
+                          {displayPhone}
                         </div>
                       </td>
 
-                      {/* Phone */}
-                      <td className="py-4 px-4 text-xs">
-                        <div className="inline-flex items-center gap-1.5 font-mono text-foreground">
-                          <Phone className="h-3 w-3 text-muted-foreground" />
-                          <span>{displayPhone}</span>
-                        </div>
-                      </td>
 
                       {/* Status OR Deleted Date */}
                       <td className="py-4 px-4">
@@ -527,7 +521,7 @@ export function ShopsClient({
                       </td>
 
                       {/* Subscription Due OR Days Remaining */}
-                      <td className="py-4 px-4 text-xs">
+                      <td className="hidden py-4 px-4 text-xs xl:table-cell">
                         {isTrashView ? (
                           <span
                             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold ${
@@ -552,16 +546,9 @@ export function ShopsClient({
                         )}
                       </td>
 
-                      {/* Created Date */}
-                      <td className="py-4 px-4 text-xs text-muted-foreground">
-                        <div className="flex items-center gap-1">
-                          <Calendar className="h-3 w-3 text-muted-foreground" />
-                          <span>{new Date(shop.created_at).toLocaleDateString()}</span>
-                        </div>
-                      </td>
 
                       {/* Row Actions */}
-                      <td className="py-4 px-6 text-right">
+                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
                         {isTrashView ? (
                           <div className="inline-flex items-center gap-2">
                             {/* Restore Button */}
@@ -613,11 +600,11 @@ export function ShopsClient({
                                 onClick={() =>
                                   setStatusModal({ shop, targetStatus: 'suspended' })
                                 }
-                                className="inline-flex items-center gap-1 rounded-xl bg-amber-500/10 border border-amber-500/20 px-2 py-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                                className="inline-flex items-center gap-1 rounded-xl bg-amber-500/10 border border-amber-500/20 p-2 text-xs font-semibold text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                                 title="Suspend Shop Access"
                               >
                                 <Lock className="h-3 w-3" />
-                                <span className="hidden sm:inline">Suspend</span>
+                                <span className="sr-only">Suspend</span>
                               </button>
                             ) : (
                               <button
@@ -626,11 +613,11 @@ export function ShopsClient({
                                 onClick={() =>
                                   setStatusModal({ shop, targetStatus: 'active' })
                                 }
-                                className="inline-flex items-center gap-1 rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-2 py-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                                className="inline-flex items-center gap-1 rounded-xl bg-emerald-500/10 border border-emerald-500/20 p-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                                 title="Reactivate Shop Access"
                               >
                                 <Unlock className="h-3 w-3" />
-                                <span className="hidden sm:inline">Activate</span>
+                                <span className="sr-only">Activate</span>
                               </button>
                             )}
 
@@ -641,11 +628,11 @@ export function ShopsClient({
                                 onClick={() =>
                                   setStatusModal({ shop, targetStatus: 'deactivated' })
                                 }
-                                className="inline-flex items-center gap-1 rounded-xl bg-muted border border-border px-2 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                                className="inline-flex items-center gap-1 rounded-xl bg-muted border border-border p-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                                 title="Deactivate Shop Account"
                               >
                                 <XCircle className="h-3 w-3" />
-                                <span className="hidden sm:inline">Deactivate</span>
+                                <span className="sr-only">Deactivate</span>
                               </button>
                             )}
 
@@ -654,7 +641,7 @@ export function ShopsClient({
                               type="button"
                               disabled={isOperating}
                               onClick={() => setTrashModalShop(shop)}
-                              className="inline-flex items-center justify-center rounded-xl p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                              className="inline-flex items-center justify-center rounded-xl p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                               title="Move Shop to Trash (Soft Delete)"
                             >
                               <Trash2 className="h-3.5 w-3.5" />

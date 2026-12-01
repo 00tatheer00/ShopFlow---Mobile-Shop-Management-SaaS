@@ -12,6 +12,9 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
+  CheckCircle2,
+  MapPin,
+  KeyRound,
 } from 'lucide-react';
 import { createShopAction, checkShopEmailAvailabilityAction } from '@/app/admin/actions';
 import type { Plan } from '@/lib/types';
@@ -32,6 +35,16 @@ export function NewShopForm({ plans, suggestedDisplayId }: NewShopFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [ownerPassword, setOwnerPassword] = useState('');
+  const [preview, setPreview] = useState({ name: '', city: '', owner: '' });
+
+  function onFormChange(e: React.FormEvent<HTMLFormElement>) {
+    const f = new FormData(e.currentTarget);
+    setPreview({
+      name: String(f.get('name') || ''),
+      city: String(f.get('city') || ''),
+      owner: String(f.get('owner_name') || ''),
+    });
+  }
 
   // Email conflict states
   const [ownerEmail, setOwnerEmail] = useState('');
@@ -157,7 +170,12 @@ export function NewShopForm({ plans, suggestedDisplayId }: NewShopFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8 max-w-4xl">
+    <form
+      onSubmit={handleSubmit}
+      onChange={onFormChange}
+      className="grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start"
+    >
+      <div className="min-w-0 space-y-6">
       {/* Top action bar */}
       <div className="flex items-center justify-between">
         <Link
@@ -183,8 +201,9 @@ export function NewShopForm({ plans, suggestedDisplayId }: NewShopFormProps) {
             <Store className="h-5 w-5" />
           </div>
           <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Step 1 of 3</p>
             <h2 className="text-base font-semibold text-foreground">Shop Details</h2>
-            <p className="text-xs text-muted-foreground">Tenant business identity and location information</p>
+            <p className="text-xs text-muted-foreground">Name and location as it will appear on bills</p>
           </div>
         </div>
 
@@ -286,6 +305,7 @@ export function NewShopForm({ plans, suggestedDisplayId }: NewShopFormProps) {
             <User className="h-5 w-5" />
           </div>
           <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Step 2 of 3</p>
             <h2 className="text-base font-semibold text-foreground">Shop Owner Account</h2>
             <p className="text-xs text-muted-foreground">
               Primary administrative credentials for the shopkeeper to log in at /login
@@ -414,8 +434,9 @@ export function NewShopForm({ plans, suggestedDisplayId }: NewShopFormProps) {
             <Shield className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-base font-semibold text-foreground">Subscription & Access</h2>
-            <p className="text-xs text-muted-foreground">Plan tier and initial operational status</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Step 3 of 3</p>
+            <h2 className="text-base font-semibold text-foreground">Fee & Access</h2>
+            <p className="text-xs text-muted-foreground">One fixed fee for every shop</p>
           </div>
         </div>
 
@@ -443,23 +464,60 @@ export function NewShopForm({ plans, suggestedDisplayId }: NewShopFormProps) {
         </div>
       </div>
 
-      {/* Submit Button */}
-      <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
-        <Link
-          href="/admin/shops"
-          className="rounded-xl border border-border px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-muted transition-colors"
-        >
-          Cancel
-        </Link>
-        <button
-          type="submit"
-          disabled={loading || !!ownerEmailConflict || !!shopEmailConflict || checkingOwnerEmail}
-          className="btn btn-primary"
-        >
-          {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-          <span>{loading ? 'Provisioning Shop...' : 'Create & Provision Shop'}</span>
-        </button>
       </div>
+
+      {/* Summary + submit (sticky on desktop) */}
+      <aside className="space-y-4 lg:sticky lg:top-4">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+          <div className="bg-gradient-to-br from-indigo-600 to-violet-700 p-5 text-white">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-100">New shop preview</p>
+            <div className="mt-3 flex items-center gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25">
+                <Store className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-base font-bold">{preview.name || 'Shop name'}</p>
+                <p className="flex items-center gap-1 truncate text-xs text-indigo-100">
+                  <MapPin className="h-3 w-3" /> {preview.city || 'City'}
+                </p>
+              </div>
+            </div>
+          </div>
+          <dl className="divide-y divide-border text-sm">
+            <div className="flex justify-between gap-3 px-5 py-3">
+              <dt className="text-muted-foreground">Shop ID</dt>
+              <dd className="font-mono font-semibold">{suggestedDisplayId}</dd>
+            </div>
+            <div className="flex justify-between gap-3 px-5 py-3">
+              <dt className="text-muted-foreground">Owner</dt>
+              <dd className="truncate font-semibold">{preview.owner || '—'}</dd>
+            </div>
+            <div className="flex justify-between gap-3 px-5 py-3">
+              <dt className="text-muted-foreground">Monthly fee</dt>
+              <dd className="font-bold text-emerald-600 dark:text-emerald-400">{formatPKR(SUBSCRIPTION_PRICE_PAISAS)}</dd>
+            </div>
+          </dl>
+          <div className="space-y-2 border-t border-border bg-muted/30 px-5 py-4 text-xs text-muted-foreground">
+            <p className="font-semibold text-foreground">What happens next</p>
+            <p className="flex gap-2"><CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" /> Shop and owner login are created</p>
+            <p className="flex gap-2"><CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" /> First month&apos;s bill is added</p>
+            <p className="flex gap-2"><KeyRound className="h-4 w-4 shrink-0 text-indigo-500" /> You get login details to share on WhatsApp</p>
+          </div>
+          <div className="flex flex-col gap-2 border-t border-border p-4">
+            <button
+              type="submit"
+              disabled={loading || !!ownerEmailConflict || !!shopEmailConflict || checkingOwnerEmail}
+              className="btn btn-primary h-11 w-full justify-center text-sm"
+            >
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+              <span>{loading ? 'Creating shop…' : 'Create Shop'}</span>
+            </button>
+            <Link href="/admin/shops" className="btn btn-outline h-10 w-full justify-center">
+              Cancel
+            </Link>
+          </div>
+        </div>
+      </aside>
     </form>
   );
 }

@@ -360,7 +360,7 @@ export function ShopDetailsClient({
                   {shop.status.charAt(0).toUpperCase() + shop.status.slice(1)}
                 </span>
               </div>
-              <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 <span className="font-mono font-semibold text-foreground">
                   ID: {shop.display_shop_id || 'N/A'}
                 </span>

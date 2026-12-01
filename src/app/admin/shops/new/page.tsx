@@ -45,9 +45,9 @@ export default async function NewShopPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">Provision New Shop</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">Create New Shop</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
-          Create a new tenant mobile shop, set subscription plan, and configure the owner account.
+          Add a mobile shop and its owner login. Takes less than a minute.
         </p>
       </div>
 

@@ -259,14 +259,14 @@ export function SubscriptionsClient({
   return (
     <div className="space-y-8">
       {/* Page Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div>
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
               <CreditCard className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              <h1 className="text-2xl font-bold tracking-tight whitespace-nowrap text-foreground">
                 Shop Subscriptions & Billing
               </h1>
               <p className="text-xs text-muted-foreground mt-0.5">
@@ -276,7 +276,7 @@ export function SubscriptionsClient({
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={handleExportCSV}
@@ -308,15 +308,15 @@ export function SubscriptionsClient({
       </div>
 
       {/* KPI Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {/* Rate Card */}
         <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
           <div className="flex items-center justify-between text-muted-foreground text-xs font-medium">
             <span>Monthly Subscription Fee</span>
             <Building2 className="h-4 w-4 text-primary" />
           </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-bold tracking-tight text-foreground font-mono">{formatPKR(SUBSCRIPTION_PRICE_PAISAS)}</span>
+          <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span className="text-2xl font-bold tracking-tight whitespace-nowrap text-foreground font-mono">{formatPKR(SUBSCRIPTION_PRICE_PAISAS)}</span>
             <span className="text-xs text-muted-foreground">/ shop / month</span>
           </div>
           <p className="mt-1 text-[11px] text-muted-foreground">
@@ -330,8 +330,8 @@ export function SubscriptionsClient({
             <span>Collected / Paid</span>
             <CheckCircle2 className="h-4 w-4 text-emerald-500" />
           </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
+          <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span className="text-2xl font-bold tracking-tight whitespace-nowrap text-emerald-600 dark:text-emerald-400">
               Rs. {toRupees(totalCollectedPaisas).toLocaleString()}
             </span>
             <span className="text-xs text-emerald-700/70 dark:text-emerald-400/70 font-semibold">
@@ -349,8 +349,8 @@ export function SubscriptionsClient({
             <span>Pending / Unpaid</span>
             <Clock className="h-4 w-4 text-amber-500" />
           </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-bold tracking-tight text-amber-600 dark:text-amber-400">
+          <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span className="text-2xl font-bold tracking-tight whitespace-nowrap text-amber-600 dark:text-amber-400">
               Rs. {toRupees(totalPendingPaisas).toLocaleString()}
             </span>
             <span className="text-xs text-amber-700/70 dark:text-amber-400/70 font-semibold">
@@ -368,8 +368,8 @@ export function SubscriptionsClient({
             <span>Collection Status</span>
             <Calendar className="h-4 w-4 text-indigo-400" />
           </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-bold tracking-tight text-foreground">
+          <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span className="text-2xl font-bold tracking-tight whitespace-nowrap text-foreground">
               {targetSubs.length > 0 ? Math.round((paidSubs.length / targetSubs.length) * 100) : 0}%
             </span>
             <span className="text-xs text-muted-foreground">
@@ -388,7 +388,7 @@ export function SubscriptionsClient({
       </div>
 
       {/* Filters & Search Toolbar */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-3">
           {/* Month Selector */}
           <div className="flex items-center gap-2">
@@ -426,7 +426,7 @@ export function SubscriptionsClient({
         </div>
 
         {/* Search input */}
-        <div className="relative w-full md:w-72">
+        <div className="relative w-full lg:w-72">
           <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
           <input
             type="text"
@@ -444,12 +444,12 @@ export function SubscriptionsClient({
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-border bg-muted/40 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                <th className="px-5 py-3.5">Shop & Owner</th>
-                <th className="px-5 py-3.5">Billing Month</th>
-                <th className="px-5 py-3.5">Fee (Monthly)</th>
-                <th className="px-5 py-3.5">Status</th>
-                <th className="px-5 py-3.5">Payment Details</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
+                <th className="px-4 py-3.5">Shop & Owner</th>
+                <th className="hidden px-4 py-3.5 xl:table-cell">Billing Month</th>
+                <th className="px-4 py-3.5">Fee (Monthly)</th>
+                <th className="px-4 py-3.5">Status</th>
+                <th className="hidden px-4 py-3.5 xl:table-cell">Payment Details</th>
+                <th className="px-4 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border text-xs">
@@ -467,7 +467,7 @@ export function SubscriptionsClient({
                   return (
                     <tr key={sub.id} className="hover:bg-muted/20 transition-colors">
                       {/* Shop Column */}
-                      <td className="px-5 py-4">
+                      <td className="px-4 py-4">
                         <div className="font-semibold text-foreground text-sm flex items-center gap-2">
                           <span>{sub.shop?.name || 'Unnamed Shop'}</span>
                           {sub.shop?.display_shop_id && (
@@ -488,7 +488,7 @@ export function SubscriptionsClient({
                       </td>
 
                       {/* Billing Month */}
-                      <td className="px-5 py-4">
+                      <td className="hidden px-4 py-4 xl:table-cell">
                         <div className="font-medium text-foreground">{sub.month_name}</div>
                         <div className="text-[11px] text-muted-foreground">
                           Due: {new Date(sub.due_date).toLocaleDateString()}
@@ -496,14 +496,14 @@ export function SubscriptionsClient({
                       </td>
 
                       {/* Fee */}
-                      <td className="px-5 py-4">
+                      <td className="px-4 py-4">
                         <span className="font-bold text-sm text-foreground font-mono">
                           Rs. {toRupees(sub.amount).toLocaleString()}
                         </span>
                       </td>
 
                       {/* Status */}
-                      <td className="px-5 py-4">
+                      <td className="px-4 py-4">
                         {isPaid ? (
                           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                             <Check className="h-3.5 w-3.5" />
@@ -518,7 +518,7 @@ export function SubscriptionsClient({
                       </td>
 
                       {/* Payment Details */}
-                      <td className="px-5 py-4 text-[11px]">
+                      <td className="hidden px-4 py-4 text-[11px] xl:table-cell">
                         {isPaid ? (
                           <div>
                             <div className="font-medium text-foreground">
@@ -539,7 +539,7 @@ export function SubscriptionsClient({
                       </td>
 
                       {/* Actions */}
-                      <td className="px-5 py-4 text-right">
+                      <td className="px-4 py-4 text-right">
                         <div className="flex items-center justify-end gap-2">
                           {!isPaid ? (
                             <>
@@ -549,7 +549,7 @@ export function SubscriptionsClient({
                                 className="btn btn-success"
                               >
                                 <Check className="h-3.5 w-3.5" />
-                                <span>Approve (Mark Paid)</span>
+                                <span>Mark Paid</span>
                               </button>
 
                               <button
@@ -562,7 +562,7 @@ export function SubscriptionsClient({
                                 className="inline-flex items-center gap-1 rounded-xl border border-border bg-card hover:bg-accent px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                               >
                                 <Send className="h-3.5 w-3.5 text-amber-400" />
-                                <span>Reminder</span>
+                                <span className="sr-only">Email reminder</span>
                               </button>
 
                               {waLink(sub) && (
