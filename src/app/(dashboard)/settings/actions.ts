@@ -61,6 +61,7 @@ export async function updateShopPreferences(formData: FormData) {
   const raw = {
     receipt_header: (formData.get('receipt_header') as string) || undefined,
     receipt_footer: (formData.get('receipt_footer') as string) || undefined,
+    receipt_phones: ((formData.get('receipt_phones') as string) || '').trim() || undefined,
     low_stock_threshold:
       thresholdRaw === null || String(thresholdRaw).trim() === '' ? 5 : Number(thresholdRaw),
     default_payment_method: (formData.get('default_payment_method') as string) || 'cash',
@@ -76,17 +77,21 @@ export async function updateShopPreferences(formData: FormData) {
   // page, so write through the admin client after the role check.
   const client = getAdminClient() ?? (await createClient());
 
-  const { error } = await client.from('shop_settings').upsert(
-    {
-      shop_id: user.shop_id!,
-      receipt_header: result.data.receipt_header || null,
-      receipt_footer: result.data.receipt_footer || null,
-      low_stock_threshold: result.data.low_stock_threshold,
-      default_payment_method: result.data.default_payment_method,
-      invoice_prefix: result.data.invoice_prefix,
-    },
-    { onConflict: 'shop_id' }
-  );
+  const row = {
+    shop_id: user.shop_id!,
+    receipt_header: result.data.receipt_header || null,
+    receipt_footer: result.data.receipt_footer || null,
+    low_stock_threshold: result.data.low_stock_threshold,
+    default_payment_method: result.data.default_payment_method,
+    invoice_prefix: result.data.invoice_prefix,
+  };
+  let { error } = await client
+    .from('shop_settings')
+    .upsert({ ...row, receipt_phones: result.data.receipt_phones || null }, { onConflict: 'shop_id' });
+  // Older database without the receipt_phones column (SQL 023): save the rest.
+  if (error && /receipt_phones/.test(error.message)) {
+    ({ error } = await client.from('shop_settings').upsert(row, { onConflict: 'shop_id' }));
+  }
 
   if (error) {
     return { error: 'Failed to save shop preferences.' };
@@ -94,6 +99,7 @@ export async function updateShopPreferences(formData: FormData) {
 
   revalidatePath('/settings/preferences');
   revalidatePath('/sales/new');
+  revalidatePath('/sales');
   return { success: true };
 }
 

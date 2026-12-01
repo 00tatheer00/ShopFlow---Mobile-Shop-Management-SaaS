@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Printer, X, ShieldCheck } from 'lucide-react';
+import { Printer, X, ReceiptText } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 
 export interface ReceiptItem {
@@ -11,18 +11,22 @@ export interface ReceiptItem {
   unit_price: number; // in paisas
   total_price: number; // in paisas
   imei?: string | null;
+  /** e.g. "128GB · Black · PTA" */
+  details?: string | null;
 }
 
 export interface ReceiptData {
   shopName: string;
   shopLogoUrl?: string | null;
   shopPhone?: string | null;
+  /** Extra numbers printed in the header, e.g. "Fawad 0313-9300009, Nadeem 0347-3837457" */
+  shopPhones?: string | null;
   shopAddress?: string | null;
   shopCity?: string | null;
-  shopStrn?: string | null;
-  shopNtn?: string | null;
-  fbrPosId?: string | null;
-  fbrInvoiceNumber?: string | null;
+  /** Bill & Printing → header line, e.g. "Urgent Software & Repairing Available" */
+  headerNote?: string | null;
+  /** Bill & Printing → footer / terms, e.g. "7 din check warranty..." */
+  footerNote?: string | null;
   invoiceNumber: string;
   date: string;
   customerName?: string | null;
@@ -35,6 +39,9 @@ export interface ReceiptData {
   amountPaid: number; // in paisas
   amountDue: number; // in paisas
   paymentMethod: string;
+  /** Exact split when known (paisas); otherwise derived from paymentMethod. */
+  cashPaid?: number;
+  onlinePaid?: number;
   cashTendered?: number; // in paisas
   cashChange?: number; // in paisas
 }
@@ -45,15 +52,22 @@ interface ReceiptModalProps {
   data: ReceiptData | null;
 }
 
+const rs = (paisas: number) => `Rs ${Math.round(paisas / 100).toLocaleString('en-PK')}`;
+
+/** 03001234567 -> 923001234567 for a WhatsApp QR. */
+function waNumber(phone?: string | null): string | null {
+  const d = (phone || '').replace(/\D/g, '');
+  const intl = d.startsWith('92') ? d : d.startsWith('0') ? `92${d.slice(1)}` : d.length === 10 ? `92${d}` : '';
+  return intl.length === 12 ? intl : null;
+}
+
 export function ReceiptModal({ open, onClose, data }: ReceiptModalProps) {
   const [format, setFormat] = useState<'80mm' | '58mm' | 'a4'>('80mm');
 
   useEffect(() => {
     if (!open) return;
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        onClose();
-      }
+      if (e.key === 'Escape') onClose();
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -61,302 +75,192 @@ export function ReceiptModal({ open, onClose, data }: ReceiptModalProps) {
 
   if (!open || !data) return null;
 
-  const handlePrint = () => {
-    window.print();
-  };
-
-  // Derive FBR fields (standardized Pakistani tax formatting)
-  const ntn = data.shopNtn || '8492019-3';
-  const strn = data.shopStrn || '32-77-8761-001-28';
-  const posId = data.fbrPosId || 'POS-PK-1082';
-  // Standard 16-18 digit FBR fiscal invoice number
-  const numericInvoice = data.invoiceNumber.replace(/\D/g, '') || '101';
-  const fbrInvoiceNo = data.fbrInvoiceNumber || `FBR-9842-${numericInvoice.padStart(6, '0')}-2026`;
-
-  // Standard Sales Tax / GST calculation (Standard 18% GST component in FBR POS)
-  const totalRupees = Math.round(data.totalAmount / 100);
-  const calculatedGstRupees = Math.round((totalRupees * 18) / 118);
-  const exclGstRupees = totalRupees - calculatedGstRupees;
-
-  // FBR QR code payload string
-  const qrPayload = `FBR_INV:${fbrInvoiceNo}|POS_ID:${posId}|STRN:${strn}|DATE:${data.date}|TOTAL:${totalRupees}|GST:${calculatedGstRupees}`;
+  const isOnline = !/^cash$/i.test(data.paymentMethod);
+  const cashPaid = data.cashPaid ?? (isOnline ? 0 : data.amountPaid);
+  const onlinePaid = data.onlinePaid ?? (isOnline ? data.amountPaid : 0);
+  const onlineLabel = data.paymentMethod.replace(/^Cash \+ /i, '');
+  const wa = waNumber(data.shopPhone);
+  const small = format === '58mm';
+  const wide = format === 'a4';
 
   return (
     <div
-      className="receipt-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs p-2 sm:p-4 animate-in fade-in duration-150"
+      className="receipt-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-2 backdrop-blur-xs animate-in fade-in duration-150 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className={`receipt-modal-container w-full ${
-          format === '58mm'
-            ? 'max-w-xs'
-            : format === 'a4'
-            ? 'max-w-2xl'
-            : 'max-w-md'
-        } rounded-2xl border border-border bg-card shadow-2xl overflow-hidden flex flex-col max-h-[92vh] animate-in zoom-in-95 duration-150`}
+        className={`receipt-modal-container flex max-h-[92vh] w-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl animate-in zoom-in-95 duration-150 ${
+          small ? 'max-w-xs' : wide ? 'max-w-2xl' : 'max-w-md'
+        }`}
       >
-        {/* Top Controls Bar (Cleanly hidden in print) */}
-        <div className="flex items-center justify-between border-b border-border px-4 py-3 bg-muted/50 print:hidden flex-wrap gap-2">
-          <div className="flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-            <ShieldCheck className="h-4 w-4" />
-            <span>FBR POS Tax Invoice</span>
+        {/* Controls (not printed) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/50 px-4 py-3 print:hidden">
+          <div className="flex items-center gap-2 text-sm font-bold text-foreground">
+            <ReceiptText className="h-4 w-4 text-emerald-600" />
+            <span>Bill / Invoice</span>
           </div>
-
           <div className="flex items-center gap-2">
-            {/* Format Selector: 80mm Thermal, 58mm Thermal, A4 Tax Invoice */}
-            <div className="flex rounded-lg border border-border bg-background p-0.5 text-[10px] font-semibold">
-              <button
-                type="button"
-                onClick={() => setFormat('80mm')}
-                className={`rounded px-2 py-0.5 transition-colors ${
-                  format === '80mm'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                80mm POS
-              </button>
-              <button
-                type="button"
-                onClick={() => setFormat('58mm')}
-                className={`rounded px-2 py-0.5 transition-colors ${
-                  format === '58mm'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                58mm Mini
-              </button>
-              <button
-                type="button"
-                onClick={() => setFormat('a4')}
-                className={`rounded px-2 py-0.5 transition-colors ${
-                  format === 'a4'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                A4 Tax Sheet
-              </button>
+            <div className="flex rounded-lg border border-border bg-background p-0.5 text-[11px] font-semibold" role="radiogroup" aria-label="Paper size">
+              {(
+                [
+                  ['80mm', '80mm'],
+                  ['58mm', '58mm'],
+                  ['a4', 'A4 page'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={format === id}
+                  onClick={() => setFormat(id)}
+                  className={`rounded px-2 py-0.5 transition-colors ${format === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
-
-            <button
-              onClick={onClose}
-              className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-            >
+            <button onClick={onClose} className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground" aria-label="Close">
               <X className="h-4 w-4" />
             </button>
           </div>
         </div>
 
-        {/* =========================================================================
-            PRINTABLE FBR TAX INVOICE CONTENT AREA
-            Only this section prints. All borders, black text, and FBR tags are high contrast.
-           ========================================================================= */}
-        <div
-          id="fbr-invoice"
-          className={`format-${format} p-5 overflow-y-auto font-mono text-xs bg-white text-black space-y-3`}
-        >
-          {/* FBR Official POS Header */}
-          <div className="text-center space-y-1 border-b-2 border-black pb-2.5">
-            <div className="inline-flex items-center justify-center gap-1.5 px-2 py-0.5 border border-black rounded text-[10px] font-bold uppercase tracking-wider font-sans mb-1">
-              <span>★ FBR POS INTEGRATED INVOICE ★</span>
-            </div>
+        {/* ================= Printable bill ================= */}
+        <div id="fbr-invoice" className={`format-${format} overflow-y-auto bg-white p-4 font-sans text-black ${small ? 'text-[10px]' : 'text-xs'}`}>
+          {/* Header */}
+          <div className={`flex items-center gap-3 border-b-2 border-black pb-2.5 ${wide ? '' : 'flex-col text-center'}`}>
             {data.shopLogoUrl && (
               // eslint-disable-next-line @next/next/no-img-element -- shop logo from Supabase Storage
-              <img src={data.shopLogoUrl} alt="" className="mx-auto h-14 w-auto max-w-[60%] object-contain grayscale" />
+              <img src={data.shopLogoUrl} alt="" className={`${wide ? 'h-20 w-20' : 'h-14 w-auto max-w-[55%]'} shrink-0 object-contain`} />
             )}
-            <h1 className="text-base sm:text-lg font-bold uppercase tracking-wider font-sans leading-tight">
-              {data.shopName}
-            </h1>
-            {data.shopAddress && (
-              <p className="text-[10px] text-gray-700 font-sans">{data.shopAddress}{data.shopCity ? `, ${data.shopCity}` : ''}</p>
-            )}
-            {data.shopPhone && (
-              <p className="text-[10px] text-gray-700 font-sans">Helpline: {data.shopPhone}</p>
-            )}
-
-            {/* Tax Registration Details */}
-            <div className="pt-1 text-[9.5px] text-gray-800 space-y-0.5 font-mono">
-              <div className="flex justify-between px-1">
-                <span>STRN: <strong>{strn}</strong></span>
-                <span>NTN: <strong>{ntn}</strong></span>
-              </div>
-              <div className="flex justify-between px-1">
-                <span>POS ID: <strong>{posId}</strong></span>
-                <span>Tier-1 Retailer</span>
-              </div>
+            <div className={`min-w-0 ${wide ? 'flex-1' : ''}`}>
+              <h1 className={`font-extrabold uppercase leading-tight tracking-wide ${wide ? 'text-2xl' : small ? 'text-sm' : 'text-lg'}`}>{data.shopName}</h1>
+              {data.headerNote && <p className="mt-0.5 whitespace-pre-line font-semibold" dir="auto">{data.headerNote}</p>}
+              {data.shopAddress && (
+                <p className="mt-0.5 text-gray-700">
+                  {data.shopAddress}
+                  {data.shopCity && !data.shopAddress.toLowerCase().includes(data.shopCity.toLowerCase()) ? `, ${data.shopCity}` : ''}
+                </p>
+              )}
+              {(data.shopPhone || data.shopPhones) && (
+                <p className="mt-0.5 font-semibold">{[data.shopPhone, data.shopPhones].filter(Boolean).join('  •  ')}</p>
+              )}
             </div>
           </div>
 
-          {/* Invoice & Fiscal Meta */}
-          <div className="space-y-1 text-[10.5px] border-b border-dashed border-gray-400 pb-2">
-            <div className="flex justify-between">
-              <span className="text-gray-600">Shop Inv #:</span>
-              <span className="font-bold">{data.invoiceNumber}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-600">FBR Fiscal Inv #:</span>
-              <span className="font-bold tracking-tight">{fbrInvoiceNo}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-600">Date & Time:</span>
-              <span>{data.date}</span>
-            </div>
-            {data.customerName && (
-              <div className="flex justify-between">
-                <span className="text-gray-600">Customer:</span>
-                <span className="font-semibold">{data.customerName}</span>
-              </div>
-            )}
-            {data.customerPhone && (
-              <div className="flex justify-between">
-                <span className="text-gray-600">Contact #:</span>
-                <span>{data.customerPhone}</span>
-              </div>
-            )}
-            {data.customerCnic && (
-              <div className="flex justify-between">
-                <span className="text-gray-600">CNIC / NTN:</span>
-                <span>{data.customerCnic}</span>
-              </div>
-            )}
-          </div>
-
-          {/* Line Items Table */}
-          <div className="space-y-1.5 border-b border-black pb-2.5">
-            <div className="flex justify-between font-bold text-[10.5px] border-b border-black pb-1">
-              <span className="flex-1">Description</span>
-              <span className="w-12 text-center">Qty</span>
-              <span className="w-16 text-right">Rate</span>
-              <span className="w-20 text-right">Total (Rs)</span>
-            </div>
-
-            {data.items.map((item, idx) => (
-              <div key={idx} className="space-y-0.5 text-[10.5px] py-1 border-b border-dotted border-gray-200">
-                <div className="flex justify-between items-start">
-                  <div className="flex-1 pr-2">
-                    <span className="font-bold block">{item.name}</span>
-                    {item.imei && (
-                      <span className="text-[9.5px] text-gray-700 block font-semibold">
-                        IMEI: <span className="font-mono underline">{item.imei}</span>
-                      </span>
-                    )}
-                  </div>
-                  <span className="w-12 text-center font-mono">{item.quantity}</span>
-                  <span className="w-16 text-right font-mono">
-                    {Math.round(item.unit_price / 100).toLocaleString('en-PK')}
-                  </span>
-                  <span className="w-20 text-right font-bold font-mono">
-                    {Math.round(item.total_price / 100).toLocaleString('en-PK')}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* FBR Tax Breakdown & Financial Totals */}
-          <div className="space-y-1 text-[11px] border-b-2 border-black pb-2.5">
-            <div className="flex justify-between text-gray-700">
-              <span>Value Excl. Sales Tax:</span>
-              <span className="font-mono">Rs. {exclGstRupees.toLocaleString('en-PK')}</span>
-            </div>
-            <div className="flex justify-between text-gray-700">
-              <span>Sales Tax / GST (18% FBR):</span>
-              <span className="font-mono">Rs. {calculatedGstRupees.toLocaleString('en-PK')}</span>
-            </div>
-            {data.discount > 0 && (
-              <div className="flex justify-between text-emerald-800 font-semibold">
-                <span>Special Discount:</span>
-                <span className="font-mono">- Rs. {Math.round(data.discount / 100).toLocaleString('en-PK')}</span>
-              </div>
-            )}
-            <div className="flex justify-between font-bold text-sm pt-1 border-t border-black">
-              <span>NET PAYABLE:</span>
-              <span className="font-mono">Rs. {totalRupees.toLocaleString('en-PK')}</span>
-            </div>
-            <div className="flex justify-between pt-1 text-[10.5px]">
-              <span className="text-gray-700">Paid ({data.paymentMethod.toUpperCase()}):</span>
-              <span className="font-mono font-bold">
-                Rs. {Math.round(data.amountPaid / 100).toLocaleString('en-PK')}
-              </span>
-            </div>
-
-            {/* Cash Handed Over & Change Returned */}
-            {data.cashChange && data.cashChange > 0 ? (
-              <>
-                <div className="flex justify-between text-[10px] text-gray-600">
-                  <span>Cash Handed Over:</span>
-                  <span className="font-mono">
-                    Rs. {Math.round((data.cashTendered || (data.amountPaid + data.cashChange)) / 100).toLocaleString('en-PK')}
-                  </span>
-                </div>
-                <div className="flex justify-between font-bold text-black text-[11px] bg-gray-100 p-0.5 px-1 rounded">
-                  <span>Change Returned (Wapsi):</span>
-                  <span className="font-mono">
-                    Rs. {Math.round(data.cashChange / 100).toLocaleString('en-PK')}
-                  </span>
-                </div>
-              </>
-            ) : null}
-
-          </div>
-
-          {/* FBR QR Code & Verification Block */}
-          <div className="text-center space-y-1.5 pt-1 border-b border-dashed border-gray-400 pb-2.5 flex flex-col items-center">
-            <div className="p-1 bg-white border border-black rounded inline-block">
-              <QRCodeSVG
-                value={qrPayload}
-                size={format === '58mm' ? 76 : 94}
-                level="M"
-                includeMargin={false}
-              />
-            </div>
-            <div className="space-y-0.5">
-              <p className="text-[9.5px] font-bold uppercase tracking-tight text-black">
-                Verify via FBR TaxAsaan Mobile App
+          {/* Invoice no / date / customer */}
+          <div className="mt-2.5 flex items-start justify-between gap-3">
+            <div className="min-w-0 space-y-0.5">
+              <p>
+                <span className="text-gray-600">Customer Name: </span>
+                <span className="font-semibold">{data.customerName || 'Walk-in Customer'}</span>
               </p>
-              <p className="text-[9px] text-gray-700 font-sans" dir="rtl">
-                تصدیق کے لیے FBR TaxAsaan ایپ سے QR کوڈ اسکین کریں
+              {data.customerPhone && (
+                <p>
+                  <span className="text-gray-600">Customer Mobile No: </span>
+                  <span className="font-semibold">{data.customerPhone}</span>
+                </p>
+              )}
+            </div>
+            <div className="shrink-0 text-right">
+              <p className={`font-extrabold tracking-widest ${small ? 'text-xs' : 'text-sm'}`}>INVOICE</p>
+              <p>
+                No. <span className="font-bold">{data.invoiceNumber}</span>
               </p>
-              <p className="text-[8.5px] text-gray-500 font-mono">
-                FBR Fiscal Tracking ID: {fbrInvoiceNo}
-              </p>
+              <p className="text-gray-700">{data.date}</p>
             </div>
           </div>
 
-          {/* Footer Terms */}
-          <div className="text-center text-[9px] text-gray-600 space-y-0.5 pt-0.5">
-            <p className="font-semibold text-black">Thank you for your business!</p>
-            <p>1. Original receipt & IMEI match required for warranty / return claims.</p>
-            <p>2. Physical damage, liquid damage, or broken seals void all warranties.</p>
-            <p className="text-[8px] text-gray-500 font-mono pt-1">
-              Powered by ShopFlow Mobile SaaS — FBR POS Certified
-            </p>
+          {/* Items */}
+          <table className="mt-2.5 w-full border-collapse border border-black">
+            <thead>
+              <tr className="bg-gray-100 text-left">
+                <th className="border border-black px-1.5 py-1 font-bold uppercase">Description</th>
+                <th className="w-[12%] border border-black px-1 py-1 text-center font-bold uppercase">{small ? 'Qty' : 'Quantity'}</th>
+                {!small && <th className="w-[20%] border border-black px-1.5 py-1 text-right font-bold uppercase">Price</th>}
+                <th className="w-[22%] border border-black px-1.5 py-1 text-right font-bold uppercase">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.items.map((item) => (
+                <tr key={item.id} className="align-top">
+                  <td className="border border-black px-1.5 py-1">
+                    <p className="font-semibold">{item.name}</p>
+                    {item.details && <p className="font-semibold">{item.details}</p>}
+                    {item.imei && <p className="font-mono">IMEI: {item.imei}</p>}
+                  </td>
+                  <td className="border border-black px-1 py-1 text-center">{item.quantity}</td>
+                  {!small && <td className="border border-black px-1.5 py-1 text-right">{rs(item.unit_price)}</td>}
+                  <td className="border border-black px-1.5 py-1 text-right font-semibold">{rs(item.total_price)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          {/* Totals + QR/signature */}
+          <div className={`mt-2.5 flex gap-3 ${wide ? 'items-start' : 'flex-col-reverse'}`}>
+            <div className={`flex items-end gap-3 ${wide ? 'flex-1' : 'justify-between'}`}>
+              {wa && (
+                <div className="text-center">
+                  <QRCodeSVG value={`https://wa.me/${wa}`} size={small ? 56 : 68} level="M" includeMargin={false} />
+                  <p className="mt-0.5 text-[9px]">WhatsApp</p>
+                </div>
+              )}
+              <div className="flex-1 pb-1 text-center">
+                <div className="mx-auto w-4/5 border-t border-black" />
+                <p className="mt-0.5 text-[10px] text-gray-700">Signature</p>
+              </div>
+            </div>
+            <table className={`border-collapse border border-black ${wide ? 'w-[46%]' : 'w-full'}`}>
+              <tbody>
+                {data.discount > 0 && (
+                  <>
+                    <TotalRow label="SUBTOTAL" value={rs(data.subtotal)} />
+                    <TotalRow label="DISCOUNT" value={`- ${rs(data.discount)}`} />
+                  </>
+                )}
+                <TotalRow label="TOTAL" value={rs(data.totalAmount)} strong />
+                <TotalRow label="CASH PAYMENT" value={cashPaid > 0 ? rs(cashPaid) : '—'} />
+                <TotalRow label={onlinePaid > 0 ? `ONLINE (${onlineLabel})` : 'ONLINE PAYMENT'} value={onlinePaid > 0 ? rs(onlinePaid) : '—'} />
+                {data.cashChange ? <TotalRow label="CHANGE GIVEN" value={rs(data.cashChange)} /> : null}
+                <TotalRow label="BALANCE" value={rs(data.amountDue)} strong />
+              </tbody>
+            </table>
+          </div>
+
+          {/* Footer */}
+          <div className="mt-3 border-t-2 border-black pt-2 text-center">
+            <p className={`font-extrabold ${small ? 'text-xs' : 'text-base'}`}>Thank You! <span className="font-semibold">For your trust</span></p>
+            {data.footerNote && (
+              <p className="mt-1 whitespace-pre-line font-urdu leading-relaxed" dir="auto">
+                {data.footerNote}
+              </p>
+            )}
           </div>
         </div>
 
-        {/* Action Buttons (Strictly hidden during print) */}
-        <div className="p-4 border-t border-border bg-card flex items-center justify-between gap-3 print:hidden">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 rounded-xl border border-border px-3.5 py-2.5 text-xs font-semibold text-foreground hover:bg-muted transition-colors text-center"
-          >
-            Close
+        {/* Actions (not printed) */}
+        <div className="flex gap-2 border-t border-border bg-muted/30 p-3 print:hidden">
+          <button type="button" onClick={() => window.print()} className="btn btn-primary h-11 flex-1 justify-center">
+            <Printer className="h-4 w-4" /> Print bill
           </button>
-          <button
-            type="button"
-            onClick={handlePrint}
-            className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground shadow-md hover:bg-primary/90 transition-all hover:scale-[1.02] active:scale-[0.98]"
-          >
-            <Printer className="h-4 w-4" />
-            <span>Print FBR Invoice</span>
+          <button type="button" onClick={onClose} className="btn btn-outline h-11">
+            Close
           </button>
         </div>
       </div>
     </div>
+  );
+}
+
+function TotalRow({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <tr>
+      <th className={`w-1/2 border border-black bg-gray-100 px-1.5 py-1 text-left ${strong ? 'font-extrabold' : 'font-bold'}`}>{label}</th>
+      <td className={`border border-black px-1.5 py-1 text-right ${strong ? 'text-sm font-extrabold' : 'font-semibold'}`}>{value}</td>
+    </tr>
   );
 }

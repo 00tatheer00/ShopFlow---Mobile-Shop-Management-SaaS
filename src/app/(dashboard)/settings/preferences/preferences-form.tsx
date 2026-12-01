@@ -119,26 +119,44 @@ export function PreferencesForm({ settings }: PreferencesFormProps) {
 
         <div>
           <label className="block text-xs font-semibold text-foreground mb-1">
-            Receipt Header Message
+            Bill header line <span className="font-normal text-muted-foreground">(printed under the shop name)</span>
           </label>
           <input
             type="text"
             name="receipt_header"
+            maxLength={200}
             defaultValue={settings?.receipt_header || ''}
-            placeholder="e.g. Welcome to Star Mobile Centre! All types of mobile phones & accessories."
+            placeholder="e.g. Authorized Dealer • Urgent Software & Repairing Available"
             className="field"
           />
         </div>
 
         <div>
           <label className="block text-xs font-semibold text-foreground mb-1">
-            Receipt Footer / Terms & Warranty Note
+            Extra phone numbers on the bill
+          </label>
+          <input
+            type="text"
+            name="receipt_phones"
+            maxLength={150}
+            defaultValue={(settings as { receipt_phones?: string | null } | null)?.receipt_phones || ''}
+            placeholder="e.g. Fawad 0313-9300009, Nadeem 0347-3837457"
+            className="field"
+          />
+          <p className="text-[11px] text-muted-foreground mt-1">The shop phone from Shop Profile is printed first.</p>
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-foreground mb-1">
+            Bill note / warranty terms <span className="font-normal text-muted-foreground">(Urdu or English, printed at the bottom)</span>
           </label>
           <textarea
             name="receipt_footer"
             rows={3}
+            maxLength={500}
+            dir="auto"
             defaultValue={settings?.receipt_footer || ''}
-            placeholder="e.g. 7-day checking warranty. Goods once sold will not be returned without original invoice."
+            placeholder="e.g. نوٹ: 7 دن چیک گارنٹی • پسند ناپسند کی کوئی گارنٹی نہیں • کیمرہ اور ڈسپلے موقع پر چیک کریں"
             className="field"
           />
         </div>

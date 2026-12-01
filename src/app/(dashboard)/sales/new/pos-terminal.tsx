@@ -16,6 +16,7 @@ import {
   Check,
   Banknote,
   Smartphone,
+  Wallet,
   Loader2,
   ChevronRight,
   UserPlus,
@@ -45,6 +46,10 @@ interface PosTerminalProps {
   shopName: string;
   shopPhone?: string | null;
   shopLogoUrl?: string | null;
+  shopCity?: string | null;
+  headerNote?: string | null;
+  footerNote?: string | null;
+  shopPhones?: string | null;
   shopAddress?: string | null;
   defaultPaymentMethod?: PaymentMethod;
 }
@@ -56,9 +61,30 @@ interface CartItem {
   unit_price: number; // rupees
   imei_record_id?: string;
   imei_number?: string;
+  details?: PhoneDetails;
 }
 
-type PayMode = 'cash' | 'online';
+/** Printed on the bill like the paper invoice (all optional). */
+interface PhoneDetails {
+  imei_text: string;
+  storage: string;
+  color: string;
+  pta_status: '' | 'pta' | 'non_pta' | 'jv';
+}
+const EMPTY_DETAILS: PhoneDetails = { imei_text: '', storage: '', color: '', pta_status: '' };
+const STORAGE_CHOICES = ['64GB', '128GB', '256GB', '512GB', '1TB'];
+const PTA_CHOICES: { id: PhoneDetails['pta_status']; label: string }[] = [
+  { id: 'pta', label: 'PTA' },
+  { id: 'non_pta', label: 'Non PTA' },
+  { id: 'jv', label: 'JV' },
+];
+const PTA_LABEL: Record<string, string> = { pta: 'PTA', non_pta: 'Non PTA', jv: 'JV' };
+function detailsSummary(d?: PhoneDetails): string {
+  if (!d) return '';
+  return [d.storage, d.color, d.pta_status ? PTA_LABEL[d.pta_status] : ''].filter(Boolean).join(' · ');
+}
+
+type PayMode = 'cash' | 'online' | 'split';
 type OnlineMethod = 'easypaisa' | 'jazzcash' | 'bank_transfer';
 type DiscountType = 'rs' | 'percent';
 
@@ -102,6 +128,10 @@ export function PosTerminal({
   shopName,
   shopPhone,
   shopLogoUrl,
+  shopCity,
+  headerNote,
+  footerNote,
+  shopPhones,
   shopAddress,
   defaultPaymentMethod = 'cash',
 }: PosTerminalProps) {
@@ -126,6 +156,8 @@ export function PosTerminal({
   const [payMode, setPayMode] = useState<PayMode>(initialMode);
   const [onlineMethod, setOnlineMethod] = useState<OnlineMethod>(initialOnline);
   const [receivedInput, setReceivedInput] = useState('');
+  const [splitOnlineInput, setSplitOnlineInput] = useState('');
+  const [detailsOpen, setDetailsOpen] = useState<string | null>(null);
   const [txKey, setTxKey] = useState(newTxKey);
 
   // Customers
@@ -181,8 +213,10 @@ export function PosTerminal({
   const total = Math.max(0, subtotal - discount);
   const itemCount = cart.reduce((s, i) => s + i.quantity, 0);
 
+  const splitOnline = Math.min(Math.max(0, Number(splitOnlineInput) || 0), total);
+  const splitCash = Math.max(0, total - splitOnline);
   const received =
-    payMode === 'online'
+    payMode === 'online' || payMode === 'split'
       ? total
       : receivedInput.trim() === ''
         ? payMode === 'cash'
@@ -192,7 +226,7 @@ export function PosTerminal({
   const paidTowardsBill = Math.min(received, total);
   const due = Math.max(0, total - paidTowardsBill);
   const change = payMode === 'cash' && received > total ? received - total : 0;
-  const paymentMethod: PaymentMethod = payMode === 'online' ? onlineMethod : 'cash';
+  const paymentMethod: PaymentMethod = payMode === 'cash' ? 'cash' : onlineMethod;
 
   // ---------------- helpers ----------------
   const focusSearch = useCallback(() => {
@@ -283,6 +317,10 @@ export function PosTerminal({
     setCart((prev) => prev.map((i) => (i.key === key ? { ...i, unit_price: price } : i)));
   }
 
+  function setDetails(key: string, patch: Partial<PhoneDetails>) {
+    setCart((prev) => prev.map((i) => (i.key === key ? { ...i, details: { ...EMPTY_DETAILS, ...i.details, ...patch } } : i)));
+  }
+
   function removeItem(key: string) {
     setCart((prev) => prev.filter((i) => i.key !== key));
   }
@@ -318,6 +356,8 @@ export function PosTerminal({
     setReceivedInput('');
     setCustomerId('');
     setPayMode(initialMode);
+    setSplitOnlineInput('');
+    setDetailsOpen(null);
     setOnlineMethod(initialOnline);
     setErrorMessage(null);
     setCompleted(null);
@@ -341,13 +381,18 @@ export function PosTerminal({
       setErrorMessage('Every item needs a price above zero.');
       return;
     }
+    if (payMode === 'split' && (splitOnline <= 0 || splitOnline >= total)) {
+      setMobileView('bill');
+      setErrorMessage('Enter the online amount — it must be less than the total. (آن لائن رقم لکھیں)');
+      return;
+    }
     if (due > 0) {
       setMobileView('bill');
       setErrorMessage(`Take the full amount — ${money(due)} short. (پوری رقم لیں)`);
       return;
     }
     setConfirmOpen(true);
-  }, [cart, due]);
+  }, [cart, due, payMode, splitOnline, total]);
 
   /** Step 2: save on the server. The receipt only appears after the server confirms. */
   function confirmSale() {
@@ -360,10 +405,15 @@ export function PosTerminal({
         imei_record_id: i.imei_record_id,
         quantity: i.quantity,
         unit_price: i.unit_price,
+        imei_text: i.details?.imei_text || '',
+        storage: i.details?.storage || '',
+        color: i.details?.color || '',
+        pta_status: i.details?.pta_status || '',
       })),
       discount,
       payment_method: paymentMethod,
       amount_paid: received,
+      ...(payMode === 'split' ? { cash_amount: splitCash, online_amount: splitOnline } : {}),
       idempotency_key: txKey,
     };
 
@@ -404,13 +454,19 @@ export function PosTerminal({
         )
       );
 
-      const methodLabel = PAYMENT_LABEL[paymentMethod];
+      const methodLabel = payMode === 'split' ? `Cash + ${PAYMENT_LABEL[paymentMethod]}` : PAYMENT_LABEL[paymentMethod];
+      const cashPart = payMode === 'cash' ? paidTowardsBill : payMode === 'split' ? splitCash : 0;
+      const onlinePart = payMode === 'online' ? total : payMode === 'split' ? splitOnline : 0;
 
       setReceipt({
         shopName: shopName || 'Mobile Shop',
         shopPhone: shopPhone || null,
         shopLogoUrl: shopLogoUrl || null,
         shopAddress: shopAddress || null,
+        shopCity: shopCity || null,
+        shopPhones: shopPhones || null,
+        headerNote: headerNote || null,
+        footerNote: footerNote || null,
         invoiceNumber: res.invoiceNumber,
         date: new Date().toLocaleString('en-PK', {
           day: '2-digit',
@@ -428,8 +484,11 @@ export function PosTerminal({
           quantity: i.quantity,
           unit_price: Math.round(i.unit_price * 100),
           total_price: Math.round(i.unit_price * i.quantity * 100),
-          imei: i.imei_number || null,
+          imei: i.imei_number || i.details?.imei_text || null,
+          details: detailsSummary(i.details) || null,
         })),
+        cashPaid: Math.round(cashPart * 100),
+        onlinePaid: Math.round(onlinePart * 100),
         subtotal: Math.round(subtotal * 100),
         discount: Math.round(discount * 100),
         totalAmount: Math.round(total * 100),
@@ -794,10 +853,13 @@ export function PosTerminal({
                     <div className="flex items-start gap-3">
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-foreground">{item.product.name}</p>
-                        {item.imei_number ? (
-                          <p className="font-mono text-xs text-muted-foreground">IMEI {item.imei_number}</p>
+                        {item.imei_number || item.details?.imei_text ? (
+                          <p className="font-mono text-xs text-muted-foreground">IMEI {item.imei_number || item.details?.imei_text}</p>
                         ) : (
                           item.product.model && <p className="truncate text-xs text-muted-foreground">{item.product.model}</p>
+                        )}
+                        {detailsSummary(item.details) && (
+                          <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">{detailsSummary(item.details)}</p>
                         )}
                       </div>
                       <span className="whitespace-nowrap font-mono text-sm font-bold tabular-nums text-foreground">
@@ -833,13 +895,33 @@ export function PosTerminal({
                       </label>
                       <button
                         type="button"
+                        onClick={() => setDetailsOpen(detailsOpen === item.key ? null : item.key)}
+                        className={`ml-auto inline-flex h-9 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition ${
+                          detailsOpen === item.key || detailsSummary(item.details)
+                            ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300'
+                            : 'border-border text-muted-foreground hover:bg-muted'
+                        }`}
+                        aria-expanded={detailsOpen === item.key}
+                        title="IMEI, GB, colour, PTA"
+                      >
+                        <Smartphone className="h-3.5 w-3.5" /> Details
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => removeItem(item.key)}
-                        className="icon-btn ml-auto h-9 w-9 hover:!bg-rose-50 hover:!text-rose-600 dark:hover:!bg-rose-950/40"
+                        className="icon-btn h-9 w-9 hover:!bg-rose-50 hover:!text-rose-600 dark:hover:!bg-rose-950/40"
                         aria-label={`Remove ${item.product.name}`}
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
+                    {detailsOpen === item.key && (
+                      <PhoneDetailsEditor
+                        details={item.details || EMPTY_DETAILS}
+                        hasTrackedImei={Boolean(item.imei_number)}
+                        onChange={(patch) => setDetails(item.key, patch)}
+                      />
+                    )}
                   </li>
                 ))}
               </ul>
@@ -914,12 +996,13 @@ export function PosTerminal({
             </dl>
 
             {/* payment method */}
-            <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="radiogroup" aria-label="Payment method">
+            <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1" role="radiogroup" aria-label="Payment method">
               <PayOption active={payMode === 'cash'} onClick={() => { setPayMode('cash'); setReceivedInput(''); }} icon={Banknote} en="Cash" ur={UR.cash} />
               <PayOption active={payMode === 'online'} onClick={() => { setPayMode('online'); setReceivedInput(''); }} icon={Smartphone} en="Online" ur={UR.onlinePay} />
+              <PayOption active={payMode === 'split'} onClick={() => { setPayMode('split'); setReceivedInput(''); }} icon={Wallet} en="Cash + Online" ur="دونوں" />
             </div>
 
-            {payMode === 'online' && (
+            {payMode !== 'cash' && (
               <div className="flex gap-1.5">
                 {ONLINE_METHODS.map((m) => (
                   <button
@@ -936,7 +1019,34 @@ export function PosTerminal({
               </div>
             )}
 
-            {payMode !== 'online' && cart.length > 0 && (
+            {payMode === 'split' && cart.length > 0 && (
+              <div className="space-y-2 rounded-xl border border-border p-3">
+                <label className="flex items-center justify-between gap-3">
+                  <span className="text-sm text-muted-foreground">
+                    Online amount <Ur className="text-xs">آن لائن</Ur>
+                  </span>
+                  <span className="relative">
+                    <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">Rs</span>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      placeholder="0"
+                      value={splitOnlineInput}
+                      onChange={(e) => setSplitOnlineInput(e.target.value)}
+                      aria-label="Online amount"
+                      className="h-10 w-36 rounded-lg border border-border bg-card pl-8 pr-2.5 text-right font-mono text-base font-semibold tabular-nums focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+                    />
+                  </span>
+                </label>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">Cash to take <Ur className="text-xs">کیش</Ur></span>
+                  <span className="font-mono text-base font-bold tabular-nums text-foreground">{money(splitCash)}</span>
+                </div>
+              </div>
+            )}
+
+            {payMode === 'cash' && cart.length > 0 && (
               <div className="space-y-2">
                 <label className="flex items-center justify-between gap-3">
                   <span className="text-sm text-muted-foreground">
@@ -1160,6 +1270,8 @@ export function PosTerminal({
             <SummaryRow label="Payment" value={methodLabel} />
             {discount > 0 && <SummaryRow label="Discount" value={`− ${money(discount)}`} />}
             {payMode === 'cash' && <SummaryRow label="Cash received" value={money(received)} />}
+            {payMode === 'split' && <SummaryRow label="Cash" value={money(splitCash)} />}
+            {payMode === 'split' && <SummaryRow label="Online" value={money(splitOnline)} />}
             {change > 0 && <SummaryRow label="Give back" value={money(change)} strong="text-emerald-600 dark:text-emerald-400" />}
           </dl>
           <div className="mt-5 flex gap-2">
@@ -1354,5 +1466,70 @@ function Field({ label, ur, children }: { label: string; ur: string; children: R
       </span>
       {children}
     </label>
+  );
+}
+
+function PhoneDetailsEditor({
+  details,
+  hasTrackedImei,
+  onChange,
+}: {
+  details: PhoneDetails;
+  hasTrackedImei: boolean;
+  onChange: (patch: Partial<PhoneDetails>) => void;
+}) {
+  const chip = (on: boolean) =>
+    `h-8 rounded-lg border px-2.5 text-xs font-semibold transition ${
+      on ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-muted'
+    }`;
+  return (
+    <div className="mt-2.5 space-y-2.5 rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 dark:border-indigo-900 dark:bg-indigo-950/20">
+      {!hasTrackedImei && (
+        <label className="block">
+          <span className="text-[11px] font-semibold text-muted-foreground">IMEI</span>
+          <input
+            value={details.imei_text}
+            onChange={(e) => onChange({ imei_text: e.target.value.slice(0, 100) })}
+            inputMode="numeric"
+            placeholder="15-digit IMEI (optional)"
+            className="mt-0.5 h-9 w-full rounded-lg border border-border bg-card px-2.5 font-mono text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+          />
+        </label>
+      )}
+      <div>
+        <span className="text-[11px] font-semibold text-muted-foreground">Storage</span>
+        <div className="mt-0.5 flex flex-wrap gap-1.5">
+          {STORAGE_CHOICES.map((g) => (
+            <button key={g} type="button" onClick={() => onChange({ storage: details.storage === g ? '' : g })} className={chip(details.storage === g)}>
+              {g}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="grid grid-cols-[1fr_auto] items-end gap-2">
+        <label className="block">
+          <span className="text-[11px] font-semibold text-muted-foreground">Phone colour</span>
+          <input
+            value={details.color}
+            onChange={(e) => onChange({ color: e.target.value.slice(0, 40) })}
+            placeholder="e.g. Black"
+            list="sf-colours"
+            className="mt-0.5 h-9 w-full rounded-lg border border-border bg-card px-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+          />
+          <datalist id="sf-colours">
+            {['Black', 'White', 'Blue', 'Gold', 'Silver', 'Green', 'Purple', 'Red', 'Natural Titanium', 'Desert Titanium'].map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
+        </label>
+        <div className="flex gap-1.5">
+          {PTA_CHOICES.map((p) => (
+            <button key={p.id} type="button" onClick={() => onChange({ pta_status: details.pta_status === p.id ? '' : p.id })} className={chip(details.pta_status === p.id)}>
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }

@@ -79,7 +79,59 @@ export async function createSale(payload: CreateSalePayload): Promise<SaleResult
     return { error: 'Please take the full amount — udhaar is not available. (پوری رقم لیں)' };
   }
 
-  // ---- Preferred path: one atomic database transaction (migration 017) ----
+  // ---- Best path: invoice details + cash/online split (migration 023) ----
+  const isSplit = data.cash_amount !== undefined && data.online_amount !== undefined;
+  const onlinePaisas = isSplit ? toPaisas(data.online_amount!) : data.payment_method === 'cash' ? 0 : amountPaidPaisas;
+  if (isSplit && onlinePaisas > billTotal) {
+    return { error: 'Online amount is more than the bill.' };
+  }
+  // Cash beyond the bill is change given back, not money kept.
+  const cashPaisas = isSplit
+    ? Math.min(toPaisas(data.cash_amount!), Math.max(billTotal - onlinePaisas, 0))
+    : data.payment_method === 'cash' ? amountPaidPaisas : 0;
+  if (cashPaisas + onlinePaisas < billTotal) {
+    return { error: 'Please take the full amount — udhaar is not available. (پوری رقم لیں)' };
+  }
+  if (onlinePaisas > 0 && data.payment_method === 'cash') {
+    return { error: 'Choose how the online part was paid (EasyPaisa, JazzCash or bank).' };
+  }
+  const itemDetails = data.items
+    .filter((i) => i.imei_text || i.storage || i.color || i.pta_status)
+    .map((i) => ({
+      product_id: i.product_id,
+      imei_record_id: i.imei_record_id || null,
+      imei_text: i.imei_text || '',
+      storage: i.storage || '',
+      color: i.color || '',
+      pta_status: i.pta_status || '',
+    }));
+  const v2 = await supabase.rpc('process_sale_v2', {
+    p_shop_id: shopId,
+    p_created_by: user.id,
+    p_customer_id: data.customer_id || null,
+    p_items: items,
+    p_discount: discountPaisas,
+    p_online_method: data.payment_method === 'cash' ? 'other' : data.payment_method,
+    p_cash_amount: cashPaisas,
+    p_online_amount: onlinePaisas,
+    p_notes: data.notes || null,
+    p_idempotency_key: data.idempotency_key || null,
+    p_item_details: itemDetails,
+  });
+  if (!v2.error && v2.data) {
+    const res = v2.data as { sale_id: string; invoice_number: string; is_duplicate?: boolean };
+    revalidateSalePaths();
+    return { success: true, saleId: res.sale_id, invoiceNumber: res.invoice_number, isDuplicate: res.is_duplicate };
+  }
+  if (v2.error && !isMissingFunction(v2.error)) {
+    console.error('process_sale_v2 error:', v2.error);
+    return { error: v2.error.message || 'Sale could not be saved. Please try again.' };
+  }
+  if (cashPaisas > 0 && onlinePaisas > 0) {
+    return { error: 'Cash + online on one bill needs the latest database update (SQL 023). Please take one payment type for now.' };
+  }
+
+  // ---- Older database: one atomic transaction (migration 017) ----
   const { data: rpcData, error: rpcError } = await supabase.rpc('process_sale', {
     p_shop_id: shopId,
     p_created_by: user.id,

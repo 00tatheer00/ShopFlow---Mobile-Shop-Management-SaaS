@@ -48,12 +48,12 @@ export default async function NewSalePage() {
       .order('name'),
     supabase
       .from('shops')
-      .select('name, phone, address, logo_url')
+      .select('name, phone, address, city, logo_url')
       .eq('id', user.shop_id!)
       .maybeSingle(),
     supabase
       .from('shop_settings')
-      .select('default_payment_method')
+      .select('*')
       .eq('shop_id', user.shop_id!)
       .maybeSingle(),
   ]);
@@ -72,6 +72,10 @@ export default async function NewSalePage() {
       shopName={shop?.name || 'Mobile Shop'}
       shopPhone={shop?.phone || null}
       shopLogoUrl={shop?.logo_url || null}
+      shopCity={shop?.city || null}
+      headerNote={settings?.receipt_header || null}
+      footerNote={settings?.receipt_footer || null}
+      shopPhones={(settings as { receipt_phones?: string | null } | null)?.receipt_phones || null}
       shopAddress={shop?.address || null}
       defaultPaymentMethod={(settings?.default_payment_method as PaymentMethod) || 'cash'}
     />

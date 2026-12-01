@@ -153,6 +153,11 @@ export const saleItemSchema = z.object({
   imei_record_id: z.string().uuid().optional().or(z.literal('')),
   quantity: z.number().int().min(1, 'Quantity must be at least 1'),
   unit_price: z.number().min(1, 'Price must be greater than zero'),
+  // Phone details printed on the bill (all optional)
+  imei_text: z.string().trim().max(100).optional().or(z.literal('')),
+  storage: z.string().trim().max(20).optional().or(z.literal('')),
+  color: z.string().trim().max(40).optional().or(z.literal('')),
+  pta_status: z.enum(['pta', 'non_pta', 'jv']).optional().or(z.literal('')),
 });
 
 export const createSaleSchema = z.object({
@@ -161,6 +166,9 @@ export const createSaleSchema = z.object({
   discount: z.number().min(0, 'Discount cannot be negative').optional().default(0),
   payment_method: z.enum(['cash', 'bank_transfer', 'easypaisa', 'jazzcash', 'other']),
   amount_paid: z.number().min(0, 'Payment amount must be 0 or more'),
+  // Split payment: part cash, part online (payment_method is the online method)
+  cash_amount: z.number().min(0).optional(),
+  online_amount: z.number().min(0).optional(),
   notes: z.string().max(500).optional().or(z.literal('')),
   idempotency_key: z.string().max(100).optional().or(z.literal('')),
 }).refine((data) => {
@@ -329,8 +337,9 @@ export const expenseCategorySchema = z.object({
 // ---- Settings ----
 
 export const shopSettingsSchema = z.object({
-  receipt_header: z.string().max(200).optional().or(z.literal('')),
-  receipt_footer: z.string().max(200).optional().or(z.literal('')),
+  receipt_header: z.string().max(200, 'Header line can be at most 200 letters').optional().or(z.literal('')),
+  receipt_footer: z.string().max(500, 'Footer note can be at most 500 letters').optional().or(z.literal('')),
+  receipt_phones: z.string().max(150, 'Phone numbers can be at most 150 letters').optional().or(z.literal('')),
   low_stock_threshold: z.number().int().min(0).optional().default(5),
   default_payment_method: z.enum(['cash', 'bank_transfer', 'easypaisa', 'jazzcash', 'other']).optional().default('cash'),
   invoice_prefix: z.string().max(10).optional().default('INV'),

@@ -81,11 +81,35 @@ export default async function SalesPage(props: {
   const from = (page - 1) * perPage;
   query = query.range(from, from + perPage - 1);
 
-  const [{ data: rawSales, count }, summary, { data: shop }] = await Promise.all([
+  const [{ data: rawSales, count }, summary, { data: shop }, { data: billSettings }] = await Promise.all([
     query,
     getSalesSummary(supabase, shopId, range.start, range.end),
-    supabase.from('shops').select('name, phone, address, logo_url').eq('id', shopId).maybeSingle(),
+    supabase.from('shops').select('name, phone, address, city, logo_url').eq('id', shopId).maybeSingle(),
+    supabase.from('shop_settings').select('*').eq('shop_id', shopId).maybeSingle(),
   ]);
+
+  // Bill extras (SQL 023) in separate queries, so an older database still shows the list.
+  const saleIds = (rawSales || []).map((s) => s.id);
+  const [{ data: itemExtras }, { data: salePayments }] = saleIds.length
+    ? await Promise.all([
+        supabase.from('sale_items').select('id, imei_text, storage, color, pta_status').in('sale_id', saleIds),
+        supabase.from('payments').select('sale_id, amount, payment_method').eq('payment_type', 'sale_payment').in('sale_id', saleIds),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const PTA: Record<string, string> = { pta: 'PTA', non_pta: 'Non PTA', jv: 'JV' };
+  const extraById = new Map(
+    ((itemExtras || []) as { id: string; imei_text: string | null; storage: string | null; color: string | null; pta_status: string | null }[]).map((x) => [x.id, x])
+  );
+  const paidBySale = new Map<string, { cash: number; online: number; method?: string }>();
+  for (const p of (salePayments || []) as { sale_id: string; amount: number; payment_method: string }[]) {
+    const t = paidBySale.get(p.sale_id) || { cash: 0, online: 0 };
+    if (p.payment_method === 'cash') t.cash += p.amount;
+    else {
+      t.online += p.amount;
+      t.method = p.payment_method;
+    }
+    paidBySale.set(p.sale_id, t);
+  }
 
   const sales = (rawSales || []).map((s) => ({
     id: s.id,
@@ -103,6 +127,9 @@ export default async function SalesPage(props: {
     created_by: s.created_by,
     created_at: s.created_at,
     customer: (s.customers as unknown as Customer) || undefined,
+    cash_paid: paidBySale.get(s.id)?.cash,
+    online_paid: paidBySale.get(s.id)?.online,
+    online_method: paidBySale.get(s.id)?.method,
     sale_items: ((s.sale_items || []) as unknown as {
       id: string;
       product_id: string;
@@ -118,7 +145,11 @@ export default async function SalesPage(props: {
       unit_price: item.unit_price,
       total_price: item.total_price,
       product: item.products || null,
-      imei: item.imei_records?.imei_number || null,
+      imei: item.imei_records?.imei_number || extraById.get(item.id)?.imei_text || null,
+      details:
+        [extraById.get(item.id)?.storage, extraById.get(item.id)?.color, PTA[extraById.get(item.id)?.pta_status || '']]
+          .filter(Boolean)
+          .join(' · ') || null,
     })),
   }));
 
@@ -141,6 +172,10 @@ export default async function SalesPage(props: {
       shopName={shop?.name || 'ShopFlow Mobile'}
       shopPhone={shop?.phone || null}
       shopLogoUrl={shop?.logo_url || null}
+      shopCity={shop?.city || null}
+      headerNote={billSettings?.receipt_header || null}
+      footerNote={billSettings?.receipt_footer || null}
+      shopPhones={(billSettings as { receipt_phones?: string | null } | null)?.receipt_phones || null}
       shopAddress={shop?.address || null}
     />
   );

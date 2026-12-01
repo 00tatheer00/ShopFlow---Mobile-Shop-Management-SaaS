@@ -80,8 +80,14 @@ interface SalesClientProps {
   shopName?: string;
   shopPhone?: string | null;
   shopLogoUrl?: string | null;
+  shopCity?: string | null;
+  headerNote?: string | null;
+  footerNote?: string | null;
+  shopPhones?: string | null;
   shopAddress?: string | null;
 }
+
+const PAY_LABEL: Record<string, string> = { cash: 'Cash', easypaisa: 'EasyPaisa', jazzcash: 'JazzCash', bank_transfer: 'Bank', other: 'Online' };
 
 export function SalesClient({
   sales,
@@ -99,6 +105,10 @@ export function SalesClient({
   shopName,
   shopPhone,
   shopLogoUrl,
+  shopCity,
+  headerNote,
+  footerNote,
+  shopPhones,
   shopAddress,
 }: SalesClientProps) {
   const router = useRouter();
@@ -186,6 +196,10 @@ export function SalesClient({
       shopPhone: shopPhone || null,
       shopLogoUrl: shopLogoUrl || null,
       shopAddress: shopAddress || null,
+      shopCity: shopCity || null,
+      shopPhones: shopPhones || null,
+      headerNote: headerNote || null,
+      footerNote: footerNote || null,
       invoiceNumber: sale.invoice_number,
       date: new Date(sale.created_at).toLocaleString('en-PK', {
         timeZone: 'Asia/Karachi',
@@ -204,13 +218,22 @@ export function SalesClient({
         unit_price: item.unit_price,
         total_price: item.total_price,
         imei: item.imei || null,
+        details: (item as { details?: string | null }).details || null,
       })),
+      cashPaid: (sale as { cash_paid?: number }).cash_paid,
+      onlinePaid: (sale as { online_paid?: number }).online_paid,
       subtotal: sale.subtotal,
       discount: sale.discount,
       totalAmount: sale.total_amount,
       amountPaid: sale.amount_paid,
       amountDue: 0,
-      paymentMethod: sale.payment_method.toUpperCase(),
+      paymentMethod: (() => {
+        const x = sale as { cash_paid?: number; online_paid?: number; online_method?: string };
+        const online = PAY_LABEL[x.online_method || ''] || 'Online';
+        if ((x.cash_paid || 0) > 0 && (x.online_paid || 0) > 0) return `Cash + ${online}`;
+        if ((x.online_paid || 0) > 0) return online;
+        return PAY_LABEL[sale.payment_method] || sale.payment_method;
+      })(),
     };
     setReceiptData(data);
   }
