@@ -86,9 +86,11 @@ export function ReceiptModal({ open, onClose, data }: ReceiptModalProps) {
   const onlinePaid = data.onlinePaid ?? (isOnline ? data.amountPaid : 0);
   const onlineLabel = data.paymentMethod.replace(/^Cash \+ /i, '');
   const wa = waNumber(data.shopPhone);
-  const small = format === '58mm';
-  const wide = format === 'a4';
   const billStyle = style ?? data.defaultStyle ?? 'shop';
+  // Shop bill = A4 page only; Tax / POS slip = thermal 80mm or 58mm only.
+  const paper: '80mm' | '58mm' | 'a4' = billStyle === 'shop' ? 'a4' : format === 'a4' ? '80mm' : format;
+  const small = paper === '58mm';
+  const wide = paper === 'a4';
 
   return (
     <div
@@ -128,37 +130,42 @@ export function ReceiptModal({ open, onClose, data }: ReceiptModalProps) {
                 </button>
               ))}
             </div>
+            {billStyle === 'shop' ? (
+              <span className="rounded-lg border border-border bg-background px-2 py-1 text-[11px] font-semibold text-muted-foreground">A4 page</span>
+            ) : (
             <div className="flex rounded-lg border border-border bg-background p-0.5 text-[11px] font-semibold" role="radiogroup" aria-label="Paper size">
               {(
                 [
                   ['80mm', '80mm'],
                   ['58mm', '58mm'],
-                  ['a4', 'A4 page'],
                 ] as const
               ).map(([id, label]) => (
                 <button
                   key={id}
                   type="button"
                   role="radio"
-                  aria-checked={format === id}
+                  aria-checked={paper === id}
                   onClick={() => setFormat(id)}
-                  className={`rounded px-2 py-0.5 transition-colors ${format === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                  className={`rounded px-2 py-0.5 transition-colors ${paper === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
                 >
                   {label}
                 </button>
               ))}
             </div>
+            )}
             <button onClick={onClose} className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground" aria-label="Close">
               <X className="h-4 w-4" />
             </button>
           </div>
         </div>
 
+        {/* Printer page size follows the bill */}
+        <style>{`@media print { @page { size: ${paper === 'a4' ? 'A4' : paper + ' auto'}; margin: ${paper === 'a4' ? '10mm' : '0'}; } }`}</style>
         {/* ================= Printable bill ================= */}
         {billStyle === 'tax' ? (
-          <TaxBill data={data} format={format} cashPaid={cashPaid} onlinePaid={onlinePaid} onlineLabel={onlineLabel} />
+          <TaxBill data={data} format={paper} cashPaid={cashPaid} onlinePaid={onlinePaid} onlineLabel={onlineLabel} />
         ) : (
-        <div id="fbr-invoice" className={`format-${format} overflow-y-auto bg-white p-4 font-sans text-black ${small ? 'text-[10px]' : 'text-xs'}`}>
+        <div id="fbr-invoice" className={`format-${paper} overflow-y-auto bg-white p-4 font-sans text-black ${small ? 'text-[10px]' : 'text-xs'}`}>
           {/* Header */}
           <div className={`flex items-center gap-3 border-b-2 border-black pb-2.5 ${wide ? '' : 'flex-col text-center'}`}>
             {data.shopLogoUrl && (
@@ -263,6 +270,7 @@ export function ReceiptModal({ open, onClose, data }: ReceiptModalProps) {
           {/* Footer */}
           <div className="mt-3 border-t-2 border-black pt-2 text-center">
             <p className={`font-extrabold ${small ? 'text-xs' : 'text-base'}`}>Thank You! <span className="font-semibold">For your trust</span></p>
+            <p className="mt-1.5 text-[8px] text-gray-400">Software by Tech For Edge · 0327-5792600</p>
             {data.footerNote && (
               <p className="mt-1 whitespace-pre-line font-urdu leading-relaxed" dir="auto">
                 {data.footerNote}
@@ -398,6 +406,7 @@ function TaxBill({
 
       <div className="space-y-1 text-center font-sans">
         <p className="text-[11px] font-bold">Thank you for shopping with us!</p>
+        <p className="text-[8px] text-gray-400">Software by Tech For Edge · 0327-5792600</p>
         {data.footerNote && (
           <p className="whitespace-pre-line font-urdu text-[10px] leading-relaxed" dir="auto">
             {data.footerNote}

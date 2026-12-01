@@ -167,11 +167,11 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
           {!isHome && (
             <Link
               href="/dashboard"
-              className="ml-1 inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-[15px] font-medium text-primary transition hover:bg-muted active:scale-95 sm:ml-3"
+              className="ml-1 inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-3.5 text-[15px] font-semibold text-white shadow-sm transition hover:bg-primary/90 active:scale-95 sm:ml-3 sm:px-4"
             >
               <Home className="h-[18px] w-[18px]" />
               <span className="hidden sm:inline">Home</span>
-              <Ur className="hidden text-sm font-normal text-muted-foreground md:inline">{UR.home}</Ur>
+              <Ur className="hidden text-sm font-normal text-white/85 md:inline">{UR.home}</Ur>
             </Link>
           )}
 
@@ -259,6 +259,7 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
               .filter((m) => m.shortcut)
               .map((m) => `${m.shortcut} ${m.label}`)
               .join(' · ')}
+            <span className="block text-[10px] font-normal opacity-60">Software by Tech For Edge · 0327-5792600</span>
           </footer>
         )}
       </main>
@@ -341,7 +342,7 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
                 </button>
               </form>
             </div>
-            <p className="pb-3 text-center text-xs text-muted-foreground">ShopFlow v{CURRENT_APP_VERSION.version}</p>
+            <p className="pb-3 text-center text-xs text-muted-foreground">ShopFlow v{CURRENT_APP_VERSION.version}<span className="block text-[10px] opacity-60">Software by Tech For Edge · 0327-5792600</span></p>
           </div>
         </div>
       )}

@@ -14,8 +14,6 @@ import {
   Ban,
   ChevronLeft,
   ChevronRight,
-  TrendingUp,
-  DollarSign,
   Download,
   CalendarDays,
 } from 'lucide-react';
@@ -25,7 +23,6 @@ import { cancelSale } from './actions';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { ReceiptModal, type ReceiptData } from '@/components/ui/receipt-modal';
 import { exportToCSV } from '@/lib/export-csv';
-import { StatCard } from '@/components/ui/stat-card';
 import { Ur } from '@/components/ui/urdu';
 import { addDaysStr, type SalesPeriod } from '@/lib/time';
 import type { SalesSummary } from './page';
@@ -302,100 +299,66 @@ export function SalesClient({
             className="btn btn-primary"
           >
             <Plus className="h-4 w-4" />
-            <span>New Sale (POS)</span>
+            <span>New Sale</span>
           </Link>
         </>
       }
       />
 
-      {/* ===== Which days ===== */}
-      <section className="panel space-y-3 p-3 sm:p-4" aria-label="Choose dates">
-        <div className="flex flex-wrap gap-2">
-          {PERIODS.map((p) => (
-            <button
-              key={p.value}
-              type="button"
-              onClick={() => choosePeriod(p.value)}
-              aria-pressed={period === p.value}
-              className={`flex min-h-12 flex-col items-center justify-center rounded-xl border px-3.5 py-1 leading-tight transition ${
-                period === p.value
-                  ? 'border-primary bg-primary text-primary-foreground shadow-sm'
-                  : 'border-border bg-card text-foreground hover:border-primary/40 hover:bg-primary/[0.05]'
-              }`}
-            >
-              <Ur className="text-base font-bold">{p.ur}</Ur>
-              <span className={`text-[11px] font-semibold ${period === p.value ? 'text-primary-foreground/85' : 'text-muted-foreground'}`}>{p.label}</span>
+      {/* ===== Toolbar: which days ===== */}
+      <section className="panel p-3" aria-label="Choose dates">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex rounded-lg bg-muted p-1" role="group" aria-label="Period">
+            {PERIODS.map((p) => (
+              <button
+                key={p.value}
+                type="button"
+                onClick={() => choosePeriod(p.value)}
+                aria-pressed={period === p.value}
+                title={p.ur}
+                className={`h-9 rounded-md px-3.5 text-sm font-semibold transition ${
+                  period === p.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={showCustom} className="flex flex-wrap items-center gap-2">
+            <input type="date" value={customFrom} max={todayDate} onChange={(e) => setCustomFrom(e.target.value)} aria-label="From date" className="field h-10 w-[150px] py-0" required />
+            <span className="text-sm text-muted-foreground">to</span>
+            <input type="date" value={customTo} min={customFrom} max={todayDate} onChange={(e) => setCustomTo(e.target.value)} aria-label="To date" className="field h-10 w-[150px] py-0" />
+            <button type="submit" className="btn btn-outline h-10 min-h-10">
+              <CalendarDays className="h-4 w-4" /> Show
             </button>
-          ))}
-        </div>
+          </form>
 
-        <form onSubmit={showCustom} className="flex flex-wrap items-end gap-2">
-          <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
-            <span>
-              From · <Ur>سے</Ur>
-            </span>
-            <input type="date" value={customFrom} max={todayDate} onChange={(e) => setCustomFrom(e.target.value)} className="field h-11 w-[160px]" required />
-          </label>
-          <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
-            <span>
-              To · <Ur>تک</Ur>
-            </span>
-            <input type="date" value={customTo} min={customFrom} max={todayDate} onChange={(e) => setCustomTo(e.target.value)} className="field h-11 w-[160px]" />
-          </label>
-          <button type="submit" className="btn btn-primary h-11">
-            <CalendarDays className="h-4 w-4" /> Show dates <Ur className="text-sm font-normal">دیکھیں</Ur>
-          </button>
-        </form>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/60 px-3 py-2">
-          <p className="flex items-center gap-2 text-sm font-bold text-foreground">
-            <CalendarDays className="h-4 w-4 text-primary" /> Showing: {rangeLabel}
-          </p>
-          {singleDay && (
-            <div className="flex gap-1.5">
-              <button type="button" onClick={() => shiftDay(-1)} className="btn btn-outline btn-sm">
-                <ChevronLeft className="h-4 w-4" /> Previous day <Ur className="text-xs font-normal">پچھلا دن</Ur>
+          <div className="ml-auto flex items-center gap-1.5">
+            {singleDay && (
+              <button type="button" onClick={() => shiftDay(-1)} className="icon-btn border border-border" aria-label="Previous day">
+                <ChevronLeft className="h-4 w-4" />
               </button>
-              <button type="button" onClick={() => shiftDay(1)} disabled={fromDate! >= todayDate} className="btn btn-outline btn-sm disabled:opacity-40">
-                <Ur className="text-xs font-normal">اگلا دن</Ur> Next day <ChevronRight className="h-4 w-4" />
+            )}
+            <span className="px-1 text-sm font-semibold text-foreground">{rangeLabel}</span>
+            {singleDay && (
+              <button type="button" onClick={() => shiftDay(1)} disabled={fromDate! >= todayDate} className="icon-btn border border-border disabled:opacity-40" aria-label="Next day">
+                <ChevronRight className="h-4 w-4" />
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </section>
 
       {/* ===== Totals for these days (all bills, not just this page) ===== */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
-        <StatCard
-          title="Total Sale"
-          ur="کل سیل"
-          value={formatPKR(summary.total_sales)}
-          subtitle={`${summary.bills} bill${summary.bills !== 1 ? 's' : ''}${summary.discount > 0 ? ` · discount ${formatPKR(summary.discount)}` : ''}`}
-          icon={DollarSign}
-          color="blue"
-          urduDetail="چنی گئی تاریخوں میں مکمل ہونے والے تمام بلوں کی کل رقم (منسوخ بل شامل نہیں)۔"
-        />
-        <StatCard
-          title="Received"
-          ur="وصول ہوا"
-          value={formatPKR(summary.amount_paid)}
-          subtitle={`Cash ${formatPKR(summary.cash_received)} · Online ${formatPKR(summary.online_received)}`}
-          icon={TrendingUp}
-          color="emerald"
-          urduDetail="ان بلوں پر نقد اور آن لائن (ایزی پیسہ، جاز کیش، بینک) کتنی رقم وصول ہوئی۔"
-        />
-        <StatCard
-          title="Cancelled"
-          ur="منسوخ بل"
-          value={summary.cancelled}
-          subtitle="Not counted in totals"
-          icon={Ban}
-          color="rose"
-          urduDetail="ان تاریخوں میں کتنے بل منسوخ ہوئے۔ ان کی رقم کل سیل میں شامل نہیں۔"
-        />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi label="Total sale" ur="کل سیل" value={formatPKR(summary.total_sales)} note={summary.discount > 0 ? `Discount ${formatPKR(summary.discount)}` : 'Completed bills'} accent="text-foreground" />
+        <Kpi label="Cash" ur="نقد" value={formatPKR(summary.cash_received)} note="Received in cash" accent="text-emerald-600 dark:text-emerald-400" />
+        <Kpi label="Online" ur="آن لائن" value={formatPKR(summary.online_received)} note="EasyPaisa · JazzCash · Bank" accent="text-primary" />
+        <Kpi label="Bills" ur="بل" value={String(summary.bills)} note={summary.cancelled ? `${summary.cancelled} cancelled (not counted)` : 'No cancelled bills'} accent="text-foreground" />
       </div>
 
-      {/* Filters */}
+      {/* Search + status */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <form onSubmit={handleSearch} className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -404,10 +367,9 @@ export function SalesClient({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search invoice no., customer name or phone…"
-            className="field pr-4 pl-10"
+            className="field h-10 min-h-10 pl-10 pr-4"
           />
         </form>
-
         <Segmented
           value={currentStatus}
           onChange={handleFilterStatus}
@@ -608,6 +570,18 @@ export function SalesClient({
         variant="danger"
         loading={isPending}
       />
+    </div>
+  );
+}
+
+function Kpi({ label, ur, value, note, accent }: { label: string; ur: string; value: string; note: string; accent: string }) {
+  return (
+    <div className="panel px-4 py-3">
+      <p className="flex items-baseline gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        {label} <Ur className="text-xs normal-case tracking-normal">{ur}</Ur>
+      </p>
+      <p className={`mt-1 font-mono text-2xl font-bold tabular-nums tracking-tight ${accent}`}>{value}</p>
+      <p className="truncate text-xs text-muted-foreground">{note}</p>
     </div>
   );
 }

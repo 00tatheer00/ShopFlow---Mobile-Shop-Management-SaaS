@@ -4,13 +4,11 @@ import { useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
-  Banknote,
   BarChart3,
   Check,
   CheckCircle2,
   ChevronRight,
   Copy,
-  FileText,
   Lock,
   PackagePlus,
   Plus,
@@ -106,7 +104,11 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
         <SectionHeader id="today-h" en="Today" ur="آج کا حساب" />
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatTile icon={ShoppingBag} tone="emerald" en="Today's sale" ur="آج کی سیل" value={formatPKR(metrics.today_sales)} note={`${metrics.today_sales_count ?? 0} bills`} href={go.sale} />
-          <StatTile icon={Banknote} tone="teal" en="Cash in galla" ur="گلے میں نقد" value={formatPKR(metrics.today_cash)} note="After cash expenses" href={go.cash} />
+          {canManage ? (
+            <StatTile icon={Wallet} tone="rose" en="Expenses today" ur="آج کا خرچہ" value={formatPKR(metrics.today_expenses ?? 0)} note="Rent, bills, staff, other" href="/expenses" />
+          ) : (
+            <StatTile icon={ReceiptText} tone="slate" en="Bills today" ur="آج کے بل" value={String(metrics.today_sales_count ?? 0)} note="Completed sales" href={go.sale} />
+          )}
           <StatTile icon={Smartphone} tone="sky" en="Online" ur="آن لائن رقم" value={formatPKR(metrics.today_online_received ?? 0)} note="EasyPaisa · JazzCash · Bank" href={go.online} />
           {canManage ? (
             <StatTile
@@ -119,7 +121,7 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
               href={go.profit}
             />
           ) : (
-            <StatTile icon={ReceiptText} tone="slate" en="Bills today" ur="آج کے بل" value={String(metrics.today_sales_count ?? 0)} note="Completed sales" href={go.sale} />
+            <StatTile icon={Smartphone} tone="indigo" en="Items in stock" ur="اسٹاک میں" value={String(metrics.total_products ?? 0)} note={`${metrics.low_stock_count ?? 0} running low`} href="/products" />
           )}
         </div>
       </section>
@@ -127,7 +129,7 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
       {/* ================= Quick access ================= */}
       <section aria-labelledby="menu-h" className="space-y-2.5">
         <SectionHeader id="menu-h" en="Quick access" ur="جلدی کام" />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-9">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {tiles.map((t) => (
             <ActionTile key={t.href} tile={t} />
           ))}
@@ -191,7 +193,6 @@ const HOME_TILES: HomeTile[] = [
   { icon: Smartphone, en: 'Stock', ur: 'مال / اسٹاک', href: '/products', tone: 'sky', shortcut: 'F3', permission: 'products:view' },
   { icon: PackagePlus, en: 'Stock In', ur: 'نیا مال آیا', href: '/purchases/new', tone: 'cyan', shortcut: 'F7', manageOnly: true, permission: 'purchases:create' },
   { icon: Users, en: 'Customers', ur: 'گاہک', href: '/customers', tone: 'pink', shortcut: 'F6', permission: 'customers:view' },
-  { icon: FileText, en: 'Invoice Form', ur: 'بل فارم', href: '/sales/invoice', tone: 'amber', permission: 'sales:create' },
   { icon: Lock, en: 'Day Closing', ur: 'دن بند کریں', href: '/day-end', tone: 'emerald' },
   { icon: Wallet, en: 'Add Expense', ur: 'خرچہ لکھیں', href: '/expenses?action=add', tone: 'rose', shortcut: 'F9', manageOnly: true, permission: 'expenses:create' },
   { icon: Truck, en: 'Suppliers', ur: 'سپلائر', href: '/suppliers', tone: 'teal', shortcut: 'F8', manageOnly: true, permission: 'suppliers:view' },
@@ -205,14 +206,14 @@ function ActionTile({ tile: t }: { tile: HomeTile }) {
     <Link
       href={t.href}
       title={t.shortcut ? `${t.en} (${t.shortcut})` : t.en}
-      className={`group relative flex items-center gap-3 rounded-2xl border border-black/[0.05] bg-card p-3 shadow-[0_1px_3px_rgb(0_0_0/0.05)] transition dark:border-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${TONE[t.tone].hover}`}
+      className={`group relative flex min-h-[88px] items-center gap-4 rounded-xl border border-black/[0.06] bg-card px-4 py-3 shadow-[0_1px_3px_rgb(0_0_0/0.05)] transition hover:shadow-md dark:border-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${TONE[t.tone].hover}`}
     >
-      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] ${TONE[t.tone].icon}`}>
-        <Icon className="h-5 w-5" />
+      <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] ${TONE[t.tone].icon}`}>
+        <Icon className="h-6 w-6" />
       </span>
       <span className="min-w-0 flex-1 leading-tight">
-        <span className="block text-sm font-semibold text-foreground">{t.en}</span>
-        <Ur className="block truncate text-xs text-muted-foreground">{t.ur}</Ur>
+        <span className="block text-base font-semibold text-foreground">{t.en}</span>
+        <Ur className="block truncate text-sm text-muted-foreground">{t.ur}</Ur>
       </span>
     </Link>
   );
