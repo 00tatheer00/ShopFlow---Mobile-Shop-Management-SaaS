@@ -172,129 +172,102 @@ export function AppUpdateNotifier() {
 
   return (
     <>
-      {/* Header Persistent Badge if Update is Available but popup was dismissed */}
+      {/* Small pill when the popup was closed */}
       {availableUpdate && !showPopup && (
-        <div className="fixed top-3 right-16 z-40 hidden sm:block animate-in fade-in duration-300">
+        <div className="fixed bottom-24 right-4 z-40 animate-in fade-in duration-300 lg:bottom-6">
           <button
             onClick={() => setShowPopup(true)}
-            className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition shadow-sm hover:scale-105 active:scale-95 cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-lg ring-1 ring-white/10 transition hover:bg-slate-800 active:scale-95"
           >
             <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
             </span>
-            <Sparkles className="h-3.5 w-3.5 text-emerald-500" />
-            <span>Update v{availableUpdate.version} Available</span>
+            Update v{availableUpdate.version} ready
           </button>
         </div>
       )}
 
-      {/* Main Top-Right Floating Pop-Up Card */}
+      {/* Update card */}
       {showPopup && availableUpdate && (
         <div
-          role="alert"
+          role="dialog"
           aria-live="polite"
-          className="fixed top-4 right-4 z-50 w-[calc(100vw-2rem)] sm:w-96 rounded-2xl border border-emerald-500/30 bg-card/95 backdrop-blur-md shadow-2xl p-5 text-foreground animate-in slide-in-from-top-4 fade-in duration-300 ring-1 ring-emerald-500/20"
+          aria-labelledby="sf-update-title"
+          className="fixed right-4 top-4 z-50 w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-2xl animate-in fade-in slide-in-from-top-4 duration-300 sm:w-[380px]"
         >
-          {/* Top Gradient Bar */}
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-emerald-600 rounded-t-2xl" />
-
-          {/* Header Row */}
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 shrink-0">
-                <Sparkles className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded-md border border-emerald-500/20">
-                    New Update
-                  </span>
-                  <span className="text-xs font-bold font-mono text-muted-foreground">
-                    v{availableUpdate.version}
-                  </span>
-                </div>
-                <h3 className="text-sm font-bold text-foreground mt-0.5 leading-snug">
-                  {availableUpdate.title || 'Nayi Update Dastiyab Hai'}
-                </h3>
-              </div>
-            </div>
-
+          {/* Header */}
+          <div className="relative bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 px-5 pb-4 pt-4 text-white">
             <button
               onClick={handleDismiss}
-              className="text-muted-foreground hover:text-foreground rounded-lg p-1 hover:bg-muted/80 transition"
-              title="Baad mein yaad dilaayein"
               disabled={isUpdating}
+              className="absolute right-3 top-3 rounded-lg p-1.5 text-white/60 transition hover:bg-white/10 hover:text-white"
+              aria-label="Close"
+              title="Baad mein yaad dilaayein"
             >
               <X className="h-4 w-4" />
             </button>
-          </div>
-
-          {/* Release Highlights Section */}
-          <div className="mt-3.5 space-y-2 text-xs">
-            {availableUpdate.highlights && availableUpdate.highlights.length > 0 && (
-              <div>
-                <button
-                  type="button"
-                  onClick={() => setShowDetails(!showDetails)}
-                  className="flex items-center justify-between w-full text-muted-foreground hover:text-foreground font-semibold text-[11px] py-1 border-b border-border/50 transition cursor-pointer"
-                >
-                  <span>What&apos;s New (Naye Features)</span>
-                  {showDetails ? (
-                    <ChevronUp className="h-3.5 w-3.5" />
-                  ) : (
-                    <ChevronDown className="h-3.5 w-3.5" />
-                  )}
-                </button>
-
-                {showDetails && (
-                  <ul className="mt-2 space-y-1.5 pl-1 text-[11px] text-muted-foreground bg-muted/40 p-2.5 rounded-xl border border-border/60">
-                    {availableUpdate.highlights.map((item, idx) => (
-                      <li key={idx} className="flex items-start gap-1.5">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0 mt-0.5" />
-                        <span className="leading-tight">{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
-
-            {/* Zero Data Loss Guarantee Notice */}
-            <div className="flex items-center gap-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 p-2 text-[11px] text-emerald-800 dark:text-emerald-300 font-medium">
-              <ShieldCheck className="h-4 w-4 text-emerald-500 shrink-0" />
-              <span>
-                <strong>Zero Data Loss:</strong> Aapka koi record ya login session zaya nahi hoga.
+            <div className="flex items-center gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 shadow-lg shadow-emerald-900/40">
+                <Sparkles className="h-5 w-5 text-white" />
               </span>
+              <div className="min-w-0 pr-6">
+                <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+                  Update available
+                  <span className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[10px] normal-case tracking-normal text-white/90">
+                    v{availableUpdate.version}
+                  </span>
+                </p>
+                <h3 id="sf-update-title" className="mt-0.5 text-base font-bold leading-snug">
+                  {availableUpdate.title || 'Nayi update dastiyab hai'}
+                </h3>
+              </div>
             </div>
           </div>
 
-          {/* Action Buttons */}
-          <div className="mt-4 flex items-center justify-between gap-2.5 pt-2 border-t border-border/60">
-            <button
-              type="button"
-              onClick={handleDismiss}
-              disabled={isUpdating}
-              className="text-xs font-semibold text-muted-foreground hover:text-foreground px-2 py-1.5 rounded-lg hover:bg-muted transition"
-            >
-              Baad Mein
-            </button>
+          {/* What's new */}
+          {availableUpdate.highlights && availableUpdate.highlights.length > 0 && (
+            <div className="px-5 pt-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">What&apos;s new · نیا کیا ہے</p>
+              <ul className="mt-2 space-y-2">
+                {(showDetails ? availableUpdate.highlights : availableUpdate.highlights.slice(0, 3)).map((item, idx) => (
+                  <li key={idx} className="flex items-start gap-2 text-[13px] leading-snug text-foreground">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+              {availableUpdate.highlights.length > 3 && (
+                <button
+                  type="button"
+                  onClick={() => setShowDetails(!showDetails)}
+                  className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+                >
+                  {showDetails ? 'Show less' : `+${availableUpdate.highlights.length - 3} more`}
+                  {showDetails ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                </button>
+              )}
+            </div>
+          )}
 
-            <button
-              type="button"
-              onClick={handleApplyUpdate}
-              disabled={isUpdating}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:from-emerald-500 hover:to-teal-500 text-white px-4 py-2 text-xs font-bold shadow-sm hover:shadow-emerald-500/30 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 cursor-pointer"
-            >
+          <p className="mx-5 mt-4 flex items-center gap-2 text-xs text-muted-foreground">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+            Aap ka data aur login mehfooz rahega. Sirf page reload hoga.
+          </p>
+
+          {/* Actions */}
+          <div className="mt-4 flex gap-2 border-t border-border bg-muted/40 px-5 py-3.5">
+            <button type="button" onClick={handleDismiss} disabled={isUpdating} className="btn btn-outline h-10 flex-1 justify-center">
+              Baad mein
+            </button>
+            <button type="button" onClick={handleApplyUpdate} disabled={isUpdating} className="btn btn-primary h-10 flex-[1.4] justify-center">
               {isUpdating ? (
                 <>
-                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                  <span>Updating...</span>
+                  <RefreshCw className="h-4 w-4 animate-spin" /> Updating…
                 </>
               ) : (
                 <>
-                  <span>Abhi Update Karein</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  Abhi update karein <ArrowRight className="h-4 w-4" />
                 </>
               )}
             </button>
