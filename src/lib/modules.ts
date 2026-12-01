@@ -16,6 +16,7 @@ import {
   Printer,
   Store,
   UserPlus,
+  Lock,
   type LucideIcon,
 } from 'lucide-react';
 import { hasPermission } from '@/lib/permissions';
@@ -65,10 +66,11 @@ export const APP_MODULES: AppModule[] = [
     gradient: 'from-emerald-500 via-emerald-600 to-teal-700',
     shortcut: 'F2',
     permission: 'sales:create',
-    match: ['/sales'],
+    match: ['/sales', '/day-end'],
     actions: [
       { label: 'New Sale', ur: UR.newSale, href: '/sales/new', icon: PlusCircle, permission: 'sales:create' },
       { label: 'Sales Record', ur: UR.sales, href: '/sales', icon: History, exact: true },
+      { label: 'Day Closing', ur: 'دن بند', href: '/day-end', icon: Lock },
     ],
   },
   {

@@ -9,11 +9,12 @@ export interface AppVersionInfo {
 
 // Current Production Release Version of ShopFlow
 export const CURRENT_APP_VERSION: AppVersionInfo = {
-  version: '1.5.2',
-  buildId: '20261201-admin-6500-v1',
+  version: '1.6.0',
+  buildId: '20261201-day-closing-v1',
   releaseDate: '2026-11-30',
-  title: 'Super Admin fixes, Rs. 6,500 fee',
+  title: 'Day Closing',
   highlights: [
+    'Day Closing: count the cash at night and see if anything is short',
     'Monthly fee is now Rs. 6,500 for every shop',
     'Add your shop logo from Settings (shows in the top bar and on bills)',
     'Udhaar (credit) removed: every bill is paid in full',

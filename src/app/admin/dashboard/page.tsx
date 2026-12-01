@@ -48,9 +48,10 @@ export default async function AdminDashboardPage() {
   const mrrPaisas = activeCount * SUBSCRIPTION_PRICE_PAISAS;
 
   // System check: is production set up correctly? (shown so problems are visible, not silent)
-  const [{ data: planRows }, { error: summaryFnError }] = await Promise.all([
+  const [{ data: planRows }, { error: summaryFnError }, { error: closingsError }] = await Promise.all([
     db.from('plans').select('price'),
     supabase.rpc('sales_period_summary', { p_start: null, p_end: null }),
+    db.from('day_closings').select('id', { head: true, count: 'exact' }).limit(1),
   ]);
   const planOk = (planRows ?? []).length > 0 && (planRows ?? []).every((r) => r.price === SUBSCRIPTION_PRICE_PAISAS);
   const checks = [
@@ -58,6 +59,7 @@ export default async function AdminDashboardPage() {
     { ok: isEmailConfigured(), label: 'Email sending', fix: 'Add SMTP_HOST, SMTP_USER and SMTP_PASS (or RESEND_API_KEY) in Vercel. Without it, use the WhatsApp buttons.' },
     { ok: planOk, label: 'Monthly fee Rs. 6,500 in database', fix: 'Run supabase/migrations/021_subscription_fee_6500.sql in the Supabase SQL Editor.' },
     { ok: !summaryFnError || !/function|schema cache/i.test(summaryFnError.message), label: 'Sales Record totals (SQL 020)', fix: 'Run supabase/migrations/020_sales_period_summary.sql in the Supabase SQL Editor.' },
+    { ok: !closingsError, label: 'Day Closing (SQL 022)', fix: 'Run supabase/migrations/022_day_closings.sql in the Supabase SQL Editor.' },
   ];
 
   // 2. Fetch recent shops (limit 5, non-trashed)
