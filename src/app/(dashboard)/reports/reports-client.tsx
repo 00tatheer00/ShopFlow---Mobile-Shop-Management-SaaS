@@ -285,7 +285,7 @@ export function ReportsClient({
               <p className="text-xs text-gray-700 font-medium">Period: {dateRange.toUpperCase()} | Module: {currentTab.toUpperCase()}</p>
             </div>
             <div className="text-right text-xs text-gray-800 space-y-0.5">
-              <p>Generated: {new Date().toLocaleString('en-PK')}</p>
+              <p suppressHydrationWarning>Generated: {new Date().toLocaleString('en-PK', { timeZone: 'Asia/Karachi' })}</p>
               <p className="font-bold text-black">Official Business Intelligence</p>
             </div>
           </div>

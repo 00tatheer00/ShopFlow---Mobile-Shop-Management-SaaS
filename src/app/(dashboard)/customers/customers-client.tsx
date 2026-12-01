@@ -413,7 +413,7 @@ export function CustomersClient({
             </div>
 
             {formError && (
-              <div className="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-400">
+              <div role="alert" className="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-400">
                 {formError}
               </div>
             )}
@@ -517,7 +517,7 @@ export function CustomersClient({
             </div>
 
             {formError && (
-              <div className="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-400">
+              <div role="alert" className="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-400">
                 {formError}
               </div>
             )}
