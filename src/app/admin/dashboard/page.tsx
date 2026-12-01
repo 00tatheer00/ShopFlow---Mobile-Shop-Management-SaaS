@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireSuperAdmin } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
-import { attachNestedProfiles } from '@/lib/supabase/queries';
+import { withShopRelations } from '@/lib/admin-shops';
 import { getAdminClient } from '@/lib/supabase/admin';
 import {
   Store,
@@ -63,19 +63,12 @@ export default async function AdminDashboardPage() {
   // 2. Fetch recent shops (limit 5, non-trashed)
   const { data: rawRecentShops } = await db
     .from('shops')
-    .select(`
-      id, name, slug, display_shop_id, city, status, created_at,
-      plans(name),
-      shop_users(
-        role,
-        user_id
-      )
-    `)
+    .select('*')
     .is('deleted_at', null)
     .order('created_at', { ascending: false })
     .limit(5);
   // shop_users -> profiles has no FK: attach owner profiles with a second query
-  const recentShopsWithOwners = await attachNestedProfiles(db, (rawRecentShops || []) as Record<string, unknown>[], 'shop_users');
+  const recentShopsWithOwners = await withShopRelations(db, (rawRecentShops || []) as { id: string; plan_id: string | null }[]);
 
   // 3. Fetch recent platform audit logs
   const { data: recentLogs } = await db

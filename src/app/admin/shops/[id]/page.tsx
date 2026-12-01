@@ -23,11 +23,7 @@ export default async function AdminShopDetailPage(props: {
   // 1. Fetch Shop details
   const { data: shop } = await db
     .from('shops')
-    .select(`
-      id, name, slug, display_shop_id, city, address, phone, email, logo_url,
-      status, plan_id, subscription_status, subscription_started_at,
-      subscription_expires_at, deleted_at, deleted_by, created_at, updated_at
-    `)
+    .select('*')
     .eq('id', id)
     .single();
 

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { requireSuperAdmin } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
 import { sanitizeSearch } from '@/lib/supabase/queries';
-import { attachNestedProfiles } from '@/lib/supabase/queries';
+import { withShopRelations } from '@/lib/admin-shops';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { ShopsClient, type ShopListItem } from './shops-client';
 import { lazyPurgeExpiredShopsAction } from '@/app/admin/actions';
@@ -47,24 +47,7 @@ export default async function AdminShopsPage(props: {
 
   let query = db
     .from('shops')
-    .select(
-      `
-      id, name, slug, display_shop_id, city, address, phone, email, logo_url,
-      status, plan_id, subscription_status, subscription_started_at,
-      subscription_expires_at, deleted_at, deleted_by, created_at, updated_at,
-      plans(name),
-      shop_users(
-        role,
-        user_id
-      ),
-      shop_subscriptions(
-        due_date,
-        status,
-        billing_month
-      )
-    `,
-      { count: 'exact' }
-    )
+    .select('*', { count: 'exact' })
     .order('created_at', { ascending: false });
 
   // Filter based on tab: Trashed shops appear exclusively in the trash tab
@@ -88,7 +71,7 @@ export default async function AdminShopsPage(props: {
 
   const { data: rawShopsBase, count, error: queryError } = await query;
   // shop_users -> profiles has no FK: attach owner profiles with a second query
-  const rawShops = await attachNestedProfiles(db, (rawShopsBase || []) as Record<string, unknown>[], 'shop_users');
+  const rawShops = await withShopRelations(db, (rawShopsBase || []) as { id: string; plan_id: string | null }[]);
   if (queryError) {
     console.error('Admin shops query error:', queryError);
   }
