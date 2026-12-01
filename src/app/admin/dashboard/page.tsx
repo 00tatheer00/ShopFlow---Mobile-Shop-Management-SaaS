@@ -18,6 +18,7 @@ import {
 import type { Shop } from '@/lib/types';
 import { formatPKR } from '@/lib/types';
 import { SUBSCRIPTION_PRICE_PAISAS } from '@/lib/constants';
+import { isEmailConfigured } from '@/lib/email';
 
 export const metadata: Metadata = {
   title: 'Platform Overview',
@@ -45,6 +46,19 @@ export default async function AdminDashboardPage() {
   // Monthly Recurring Revenue calculated from SUBSCRIPTION_PRICE_PAISAS and only active shops
   const activeCount = activeShops || 0;
   const mrrPaisas = activeCount * SUBSCRIPTION_PRICE_PAISAS;
+
+  // System check: is production set up correctly? (shown so problems are visible, not silent)
+  const [{ data: planRows }, { error: summaryFnError }] = await Promise.all([
+    db.from('plans').select('price'),
+    supabase.rpc('sales_period_summary', { p_start: null, p_end: null }),
+  ]);
+  const planOk = (planRows ?? []).length > 0 && (planRows ?? []).every((r) => r.price === SUBSCRIPTION_PRICE_PAISAS);
+  const checks = [
+    { ok: Boolean(adminClient), label: 'Service role key', fix: 'Add SUPABASE_SERVICE_ROLE_KEY in Vercel → Settings → Environment Variables, then redeploy. Needed to create shops and reset passwords.' },
+    { ok: isEmailConfigured(), label: 'Email sending', fix: 'Add SMTP_HOST, SMTP_USER and SMTP_PASS (or RESEND_API_KEY) in Vercel. Without it, use the WhatsApp buttons.' },
+    { ok: planOk, label: 'Monthly fee Rs. 6,500 in database', fix: 'Run supabase/migrations/021_subscription_fee_6500.sql in the Supabase SQL Editor.' },
+    { ok: !summaryFnError || !/function|schema cache/i.test(summaryFnError.message), label: 'Sales Record totals (SQL 020)', fix: 'Run supabase/migrations/020_sales_period_summary.sql in the Supabase SQL Editor.' },
+  ];
 
   // 2. Fetch recent shops (limit 5, non-trashed)
   const { data: rawRecentShops } = await db
@@ -213,6 +227,28 @@ export default async function AdminDashboardPage() {
           </div>
           <p className="mt-1 text-xs text-muted-foreground">Archived accounts (data preserved)</p>
         </div>
+      </div>
+
+      {/* System check */}
+      <div className="panel p-5 shadow-xs">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="h-5 w-5 text-indigo-500" />
+          <h2 className="text-base font-bold text-foreground">System Check</h2>
+          <span className={`ml-auto rounded-full px-2.5 py-0.5 text-xs font-semibold ${checks.every((c) => c.ok) ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'}`}>
+            {checks.every((c) => c.ok) ? 'All good' : `${checks.filter((c) => !c.ok).length} to fix`}
+          </span>
+        </div>
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {checks.map((c) => (
+            <li key={c.label} className={`rounded-xl border p-3 text-sm ${c.ok ? 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/30' : 'border-amber-300 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30'}`}>
+              <div className="flex items-center gap-2 font-semibold text-foreground">
+                {c.ok ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <AlertTriangle className="h-4 w-4 text-amber-600" />}
+                {c.label}
+              </div>
+              {!c.ok && <p className="mt-1 text-xs text-muted-foreground">{c.fix}</p>}
+            </li>
+          ))}
+        </ul>
       </div>
 
       {/* Monthly Subscription & Billing Status Card */}

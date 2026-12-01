@@ -21,6 +21,23 @@ import type { ShopSubscription, Shop, EmailLog } from '@/lib/types';
 import { toRupees, formatPKR } from '@/lib/types';
 import { exportToCSV } from '@/lib/export-csv';
 import { SUBSCRIPTION_PRICE_PAISAS, SUBSCRIPTION_PRICE_RUPEES } from '@/lib/constants';
+import { SHOPFLOW_PAYMENT_CHANNELS as PAY } from '@/lib/payment-channels';
+import { MessageCircle } from 'lucide-react';
+
+/** wa.me link with a ready Roman-Urdu fee reminder, or null when the shop has no phone. */
+function waLink(sub: { amount: number; month_name: string; due_date: string; shop?: { name?: string | null; phone?: string | null } | null }): string | null {
+  const digits = (sub.shop?.phone || '').replace(/\D/g, '');
+  const intl = digits.startsWith('92') ? digits : digits.startsWith('0') ? '92' + digits.slice(1) : digits.length === 10 ? '92' + digits : '';
+  if (intl.length !== 12) return null;
+  const text = [
+    `Assalam o Alaikum ${sub.shop?.name || ''},`,
+    `ShopFlow ki ${sub.month_name} ki fees ${formatPKR(sub.amount)} baqi hai (aakhri tareekh ${sub.due_date}).`,
+    `EasyPaisa/JazzCash: ${PAY.walletNumber}`,
+    `Bank: ${PAY.bankName}, ${PAY.accountTitle}, IBAN ${PAY.iban}`,
+    `Payment ke baad screenshot isi number par bhej dein. Shukriya!`,
+  ].join('\n');
+  return `https://wa.me/${intl}?text=${encodeURIComponent(text)}`;
+}
 import {
   approveSubscriptionPayment,
   revokeSubscriptionPayment,
@@ -547,6 +564,19 @@ export function SubscriptionsClient({
                                 <Send className="h-3.5 w-3.5 text-amber-400" />
                                 <span>Reminder</span>
                               </button>
+
+                              {waLink(sub) && (
+                                <a
+                                  href={waLink(sub)!}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title="Send reminder on WhatsApp"
+                                  className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                >
+                                  <MessageCircle className="h-3.5 w-3.5" />
+                                  <span>WhatsApp</span>
+                                </a>
+                              )}
                             </>
                           ) : (
                             <button
@@ -757,7 +787,7 @@ export function SubscriptionsClient({
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-foreground">Generate Monthly Invoices</h3>
-                  <p className="text-xs text-muted-foreground">Creates Rs. 8,000 bills for all active shops</p>
+                  <p className="text-xs text-muted-foreground">Creates Rs. 6,500 bills for all active shops</p>
                 </div>
               </div>
               <button

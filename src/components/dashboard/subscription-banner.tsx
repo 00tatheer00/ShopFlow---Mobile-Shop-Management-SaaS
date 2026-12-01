@@ -42,10 +42,7 @@ export function SubscriptionBanner({
     year: 'numeric',
   });
 
-  const effectiveAmount =
-    subscription.amount === 650000 || subscription.amount < 800000
-      ? 800000
-      : subscription.amount;
+  const effectiveAmount = subscription.amount;
 
   let containerStyles = 'border-amber-300 bg-amber-50/80 text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100';
   let badgeStyles = 'bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200';

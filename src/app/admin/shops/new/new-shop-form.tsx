@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { createShopAction, checkShopEmailAvailabilityAction } from '@/app/admin/actions';
 import type { Plan } from '@/lib/types';
+import { formatPKR } from '@/lib/types';
+import { SUBSCRIPTION_PRICE_PAISAS } from '@/lib/constants';
 import { toast } from 'sonner';
 import { ShopCreatedPanel, type CreatedShopInfo } from './shop-created-panel';
 
@@ -29,6 +31,7 @@ export function NewShopForm({ plans, suggestedDisplayId }: NewShopFormProps) {
   const [created, setCreated] = useState<CreatedShopInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [ownerPassword, setOwnerPassword] = useState('');
 
   // Email conflict states
   const [ownerEmail, setOwnerEmail] = useState('');
@@ -146,6 +149,7 @@ export function NewShopForm({ plans, suggestedDisplayId }: NewShopFormProps) {
         info={created}
         onCreateAnother={() => {
           setCreated(null);
+          setOwnerPassword('');
           router.refresh();
         }}
       />
@@ -193,7 +197,7 @@ export function NewShopForm({ plans, suggestedDisplayId }: NewShopFormProps) {
               type="text"
               name="name"
               required
-              placeholder="e.g. New York Mobile Center"
+              placeholder="e.g. Khan Mobile Zone"
               className="field"
             />
           </div>
@@ -222,7 +226,7 @@ export function NewShopForm({ plans, suggestedDisplayId }: NewShopFormProps) {
               type="text"
               name="city"
               required
-              placeholder="e.g. Lahore, Karachi, Rawalpindi"
+              placeholder="e.g. Peshawar, Mardan"
               className="field"
             />
           </div>
@@ -242,7 +246,7 @@ export function NewShopForm({ plans, suggestedDisplayId }: NewShopFormProps) {
             <input
               type="text"
               name="address"
-              placeholder="e.g. Shop #12, Hafeez Center, Main Boulevard, Gulberg III"
+              placeholder="e.g. Shop 14, Hashtnagri Mobile Market"
               className="field"
             />
           </div>
@@ -258,7 +262,7 @@ export function NewShopForm({ plans, suggestedDisplayId }: NewShopFormProps) {
                 validateShopEmail(e.target.value);
               }}
               onBlur={() => validateShopEmail(shopEmail)}
-              placeholder="e.g. contact@newyorkmobiles.com"
+              placeholder="e.g. khanmobile@gmail.com"
               className={`w-full rounded-xl border bg-background px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 ${
                 shopEmailConflict
                   ? 'border-destructive focus:ring-destructive/20 text-destructive'
@@ -361,8 +365,23 @@ export function NewShopForm({ plans, suggestedDisplayId }: NewShopFormProps) {
                 required
                 minLength={8}
                 placeholder="At least 8 characters"
-                className="field pr-10"
+                className="field pr-28"
+                value={ownerPassword}
+                onChange={(e) => setOwnerPassword(e.target.value)}
               />
+              <button
+                type="button"
+                onClick={() => {
+                  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+                  const buf = new Uint32Array(10);
+                  crypto.getRandomValues(buf);
+                  setOwnerPassword(Array.from(buf, (n) => abc[n % abc.length]).join(''));
+                  setShowPassword(true);
+                }}
+                className="absolute right-10 top-1/2 -translate-y-1/2 rounded-lg bg-indigo-50 px-2 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300"
+              >
+                Generate
+              </button>
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
@@ -402,17 +421,12 @@ export function NewShopForm({ plans, suggestedDisplayId }: NewShopFormProps) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-foreground">Subscription Plan</label>
-            <select
-              name="plan_id"
-              className="field"
-            >
-              {plans.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.max_users} users, {p.max_products} products)
-                </option>
-              ))}
-            </select>
+            <label className="text-xs font-semibold text-foreground">Monthly Fee</label>
+            {plans[0] && <input type="hidden" name="plan_id" value={plans[0].id} />}
+            <div className="flex h-11 items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 dark:border-emerald-900 dark:bg-emerald-950/40">
+              <span className="text-sm font-bold text-emerald-700 dark:text-emerald-300">{formatPKR(SUBSCRIPTION_PRICE_PAISAS)} / month</span>
+              <span className="text-[11px] text-emerald-700/80 dark:text-emerald-300/80">Same for every shop</span>
+            </div>
           </div>
 
           <div className="space-y-1.5">

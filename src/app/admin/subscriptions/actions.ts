@@ -14,7 +14,7 @@ import { SUBSCRIPTION_PRICE_PAISAS } from '@/lib/constants';
 
 export interface ApprovePaymentPayload {
   subscriptionId: string;
-  amountRupees?: number; // Defaults to 8000
+  amountRupees?: number; // Defaults to 6500
   paymentMethod: string; // 'bank_transfer', 'easypaisa', 'jazzcash', 'cash'
   referenceId?: string;  // e.g. TR-8921829
   notes?: string;
@@ -295,19 +295,48 @@ export async function sendSubscriptionReminder(subscriptionId: string, customNot
  */
 export async function generateMonthlyBillsAction(month: string, monthName: string, dueDate: string) {
   await requireSuperAdmin();
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
+    return { error: 'Please choose a valid month and due date.' };
+  }
   const supabase = await createClient();
+  const admin = getAdminClient();
 
-  const { data, error } = await supabase.rpc('generate_monthly_shop_subscriptions', {
-    p_month: month,
-    p_month_name: monthName,
-    p_due_date: dueDate,
-  });
-
-  if (error) {
-    console.error('Error generating bills:', error);
-    return { error: 'Failed to generate monthly bills.' };
+  let count: number;
+  if (admin) {
+    // Bill every active shop at the fixed platform fee; existing bills are left as they are.
+    const { data: shops, error: shopsError } = await admin
+      .from('shops')
+      .select('id')
+      .eq('status', 'active')
+      .is('deleted_at', null);
+    if (shopsError) return { error: 'Could not load shops: ' + shopsError.message };
+    const rows = (shops ?? []).map((s) => ({
+      shop_id: s.id,
+      billing_month: month,
+      month_name: monthName,
+      amount: SUBSCRIPTION_PRICE_PAISAS,
+      due_date: dueDate,
+      status: 'unpaid',
+    }));
+    const { data, error } = rows.length
+      ? await admin
+          .from('shop_subscriptions')
+          .upsert(rows, { onConflict: 'shop_id,billing_month', ignoreDuplicates: true })
+          .select('id')
+      : { data: [], error: null };
+    if (error) return { error: 'Failed to generate monthly bills: ' + error.message };
+    count = data?.length ?? 0;
+  } else {
+    const { data, error } = await supabase.rpc('generate_monthly_shop_subscriptions', {
+      p_month: month,
+      p_month_name: monthName,
+      p_due_date: dueDate,
+    });
+    if (error) return { error: 'Failed to generate monthly bills: ' + error.message };
+    count = data ?? 0;
   }
 
   revalidatePath('/admin/subscriptions');
-  return { success: true, count: data };
+  revalidatePath('/admin/dashboard');
+  return { success: true, count };
 }

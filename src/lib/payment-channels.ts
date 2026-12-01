@@ -9,5 +9,5 @@ export const SHOPFLOW_PAYMENT_CHANNELS = {
   easyPaisa: '03143176526 (Syed Muhammad SAqlain)',
   jazzCash: '03143176526 (Syed Muhammad SAqlain)',
   whatsapp: '03143176526',
-  monthlyFee: 'Rs. 8,000 / month',
+  monthlyFee: 'Rs. 6,500 / month',
 } as const;

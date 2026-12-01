@@ -31,6 +31,8 @@ import {
   setShopOwnerPasswordAction,
 } from '@/app/admin/actions';
 import type { Shop, Plan } from '@/lib/types';
+import { formatPKR } from '@/lib/types';
+import { SUBSCRIPTION_PRICE_PAISAS } from '@/lib/constants';
 import { toast } from 'sonner';
 
 interface OwnerInfo {
@@ -509,12 +511,9 @@ export function ShopDetailsClient({
             <Shield className="h-4 w-4 text-purple-500" />
             <h2 className="text-sm font-bold text-foreground">Subscription & Tier</h2>
           </div>
-          <button
-            onClick={() => setPlanModalOpen(true)}
-            className="rounded-lg border border-border px-3 py-1 text-xs font-semibold text-foreground hover:bg-muted transition-colors"
-          >
-            Change Plan
-          </button>
+          <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+            {formatPKR(SUBSCRIPTION_PRICE_PAISAS)} / month
+          </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">

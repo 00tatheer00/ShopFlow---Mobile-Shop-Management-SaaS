@@ -199,7 +199,7 @@ export function generatePaymentReminderEmail({
       </div>
 
       <p style="color: #94a3b8; font-size: 13px; line-height: 1.5;">
-        After sending <strong>Rs. 8,000</strong>, please share your receipt screenshot or Transaction ID on WhatsApp (<strong>03143176526</strong>) or reply to this email for instant approval.
+        After sending <strong>Rs. 6,500</strong>, please share your receipt screenshot or Transaction ID on WhatsApp (<strong>03143176526</strong>) or reply to this email for instant approval.
       </p>
     </div>
     <div class="footer">
