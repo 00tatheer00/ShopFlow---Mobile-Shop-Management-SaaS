@@ -44,6 +44,11 @@ export interface ReceiptData {
   onlinePaid?: number;
   cashTendered?: number; // in paisas
   cashChange?: number; // in paisas
+  /** Which bill opens first (Settings → Bill & Printing). */
+  defaultStyle?: 'shop' | 'tax';
+  /** The shop's real tax numbers; printed on the tax-style bill only when set. */
+  taxNtn?: string | null;
+  taxStrn?: string | null;
 }
 
 interface ReceiptModalProps {
@@ -63,6 +68,7 @@ function waNumber(phone?: string | null): string | null {
 
 export function ReceiptModal({ open, onClose, data }: ReceiptModalProps) {
   const [format, setFormat] = useState<'80mm' | '58mm' | 'a4'>('80mm');
+  const [style, setStyle] = useState<'shop' | 'tax' | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -82,6 +88,7 @@ export function ReceiptModal({ open, onClose, data }: ReceiptModalProps) {
   const wa = waNumber(data.shopPhone);
   const small = format === '58mm';
   const wide = format === 'a4';
+  const billStyle = style ?? data.defaultStyle ?? 'shop';
 
   return (
     <div
@@ -101,7 +108,26 @@ export function ReceiptModal({ open, onClose, data }: ReceiptModalProps) {
             <ReceiptText className="h-4 w-4 text-emerald-600" />
             <span>Bill / Invoice</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex rounded-lg border border-border bg-background p-0.5 text-[11px] font-semibold" role="radiogroup" aria-label="Bill style">
+              {(
+                [
+                  ['shop', 'Shop bill'],
+                  ['tax', 'Tax / POS'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={billStyle === id}
+                  onClick={() => setStyle(id)}
+                  className={`rounded px-2 py-0.5 transition-colors ${billStyle === id ? 'bg-emerald-600 text-white' : 'text-muted-foreground hover:text-foreground'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <div className="flex rounded-lg border border-border bg-background p-0.5 text-[11px] font-semibold" role="radiogroup" aria-label="Paper size">
               {(
                 [
@@ -129,6 +155,9 @@ export function ReceiptModal({ open, onClose, data }: ReceiptModalProps) {
         </div>
 
         {/* ================= Printable bill ================= */}
+        {billStyle === 'tax' ? (
+          <TaxBill data={data} format={format} cashPaid={cashPaid} onlinePaid={onlinePaid} onlineLabel={onlineLabel} />
+        ) : (
         <div id="fbr-invoice" className={`format-${format} overflow-y-auto bg-white p-4 font-sans text-black ${small ? 'text-[10px]' : 'text-xs'}`}>
           {/* Header */}
           <div className={`flex items-center gap-3 border-b-2 border-black pb-2.5 ${wide ? '' : 'flex-col text-center'}`}>
@@ -241,6 +270,7 @@ export function ReceiptModal({ open, onClose, data }: ReceiptModalProps) {
             )}
           </div>
         </div>
+        )}
 
         {/* Actions (not printed) */}
         <div className="flex gap-2 border-t border-border bg-muted/30 p-3 print:hidden">
@@ -262,5 +292,127 @@ function TotalRow({ label, value, strong = false }: { label: string; value: stri
       <th className={`w-1/2 border border-black bg-gray-100 px-1.5 py-1 text-left ${strong ? 'font-extrabold' : 'font-bold'}`}>{label}</th>
       <td className={`border border-black px-1.5 py-1 text-right ${strong ? 'text-sm font-extrabold' : 'font-semibold'}`}>{value}</td>
     </tr>
+  );
+}
+
+/** Classic POS / tax-invoice slip. Tax lines appear only with the shop's own NTN/STRN. */
+function TaxBill({
+  data,
+  format,
+  cashPaid,
+  onlinePaid,
+  onlineLabel,
+}: {
+  data: ReceiptData;
+  format: '80mm' | '58mm' | 'a4';
+  cashPaid: number;
+  onlinePaid: number;
+  onlineLabel: string;
+}) {
+  const small = format === '58mm';
+  const n = (paisas: number) => Math.round(paisas / 100).toLocaleString('en-PK');
+  const registered = Boolean(data.taxStrn);
+  const total = Math.round(data.totalAmount / 100);
+  const tax = registered ? Math.round((total * 18) / 118) : 0;
+  const qr = [`INV:${data.invoiceNumber}`, `DATE:${data.date}`, `TOTAL:${total}`, data.taxNtn ? `NTN:${data.taxNtn}` : '']
+    .filter(Boolean)
+    .join('|');
+  return (
+    <div id="fbr-invoice" className={`format-${format} space-y-3 overflow-y-auto bg-white p-5 font-mono text-xs text-black`}>
+      <div className="space-y-1 border-b-2 border-black pb-2.5 text-center">
+        <div className="mb-1 inline-flex items-center justify-center rounded border border-black px-2 py-0.5 font-sans text-[10px] font-bold uppercase tracking-wider">
+          ★ {registered ? 'Sales Tax Invoice' : 'Sales Invoice'} ★
+        </div>
+        {data.shopLogoUrl && (
+          // eslint-disable-next-line @next/next/no-img-element -- shop logo from Supabase Storage
+          <img src={data.shopLogoUrl} alt="" className="mx-auto h-14 w-auto max-w-[60%] object-contain grayscale" />
+        )}
+        <h1 className={`font-sans font-bold uppercase leading-tight tracking-wider ${small ? 'text-sm' : 'text-lg'}`}>{data.shopName}</h1>
+        {data.headerNote && <p className="font-sans text-[10px] font-semibold">{data.headerNote}</p>}
+        {data.shopAddress && <p className="font-sans text-[10px] text-gray-700">{data.shopAddress}</p>}
+        {(data.shopPhone || data.shopPhones) && (
+          <p className="font-sans text-[10px] text-gray-700">{[data.shopPhone, data.shopPhones].filter(Boolean).join(' • ')}</p>
+        )}
+        {(data.taxNtn || data.taxStrn) && (
+          <div className="flex justify-between px-1 pt-1 text-[9.5px] text-gray-800">
+            {data.taxNtn && <span>NTN: <strong>{data.taxNtn}</strong></span>}
+            {data.taxStrn && <span>STRN: <strong>{data.taxStrn}</strong></span>}
+          </div>
+        )}
+      </div>
+
+      <div className="space-y-1 border-b border-dashed border-gray-400 pb-2 text-[10.5px]">
+        <Line label="Invoice #:" value={<span className="font-bold">{data.invoiceNumber}</span>} />
+        <Line label="Date & Time:" value={data.date} />
+        <Line label="Customer:" value={<span className="font-semibold">{data.customerName || 'Walk-in Customer'}</span>} />
+        {data.customerPhone && <Line label="Contact #:" value={data.customerPhone} />}
+      </div>
+
+      <div className="space-y-1.5 border-b border-black pb-2.5">
+        <div className="flex justify-between border-b border-black pb-1 text-[10.5px] font-bold">
+          <span className="flex-1">Description</span>
+          <span className="w-10 text-center">Qty</span>
+          {!small && <span className="w-16 text-right">Rate</span>}
+          <span className="w-20 text-right">Total (Rs)</span>
+        </div>
+        {data.items.map((item) => (
+          <div key={item.id} className="border-b border-dotted border-gray-300 py-1 text-[10.5px]">
+            <div className="flex items-start justify-between">
+              <div className="flex-1 pr-2">
+                <span className="block font-bold">{item.name}</span>
+                {item.details && <span className="block text-[9.5px] font-semibold">{item.details}</span>}
+                {item.imei && <span className="block text-[9.5px] font-semibold text-gray-700">IMEI: <span className="underline">{item.imei}</span></span>}
+              </div>
+              <span className="w-10 text-center">{item.quantity}</span>
+              {!small && <span className="w-16 text-right">{n(item.unit_price)}</span>}
+              <span className="w-20 text-right font-bold">{n(item.total_price)}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="space-y-1 border-b-2 border-black pb-2.5 text-[11px]">
+        {registered && (
+          <>
+            <Line label="Value excl. sales tax:" value={`Rs. ${(total - tax).toLocaleString('en-PK')}`} muted />
+            <Line label="Sales tax (18%):" value={`Rs. ${tax.toLocaleString('en-PK')}`} muted />
+          </>
+        )}
+        {data.discount > 0 && <Line label="Discount:" value={`- Rs. ${n(data.discount)}`} />}
+        <div className="flex justify-between border-t border-black pt-1 text-sm font-bold">
+          <span>NET PAYABLE:</span>
+          <span>Rs. {total.toLocaleString('en-PK')}</span>
+        </div>
+        {cashPaid > 0 && <Line label="Paid (Cash):" value={<span className="font-bold">Rs. {n(cashPaid)}</span>} />}
+        {onlinePaid > 0 && <Line label={`Paid (${onlineLabel}):`} value={<span className="font-bold">Rs. {n(onlinePaid)}</span>} />}
+        {data.cashChange ? <Line label="Change returned:" value={<span className="font-bold">Rs. {n(data.cashChange)}</span>} /> : null}
+        <Line label="Balance:" value={<span className="font-bold">Rs. {n(data.amountDue)}</span>} />
+      </div>
+
+      <div className="flex flex-col items-center space-y-1 border-b border-dashed border-gray-400 pb-2.5 pt-1 text-center">
+        <div className="inline-block rounded border border-black bg-white p-1">
+          <QRCodeSVG value={qr} size={small ? 72 : 90} level="M" includeMargin={false} />
+        </div>
+        <p className="text-[9px] text-gray-600">Invoice {data.invoiceNumber}</p>
+      </div>
+
+      <div className="space-y-1 text-center font-sans">
+        <p className="text-[11px] font-bold">Thank you for shopping with us!</p>
+        {data.footerNote && (
+          <p className="whitespace-pre-line font-urdu text-[10px] leading-relaxed" dir="auto">
+            {data.footerNote}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Line({ label, value, muted = false }: { label: string; value: React.ReactNode; muted?: boolean }) {
+  return (
+    <div className={`flex justify-between gap-2 ${muted ? 'text-gray-700' : ''}`}>
+      <span className="text-gray-600">{label}</span>
+      <span className="text-right">{value}</span>
+    </div>
   );
 }

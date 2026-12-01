@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { requireShopAccess, hasPermission } from '@/lib/auth';
 import { getCustomerBalance } from '@/lib/supabase/queries';
-import { createSaleSchema } from '@/lib/validations';
+import { createSaleSchema, normalizePhone } from '@/lib/validations';
 import { toPaisas, PaymentMethod } from '@/lib/types';
 import { pktDateStamp } from '@/lib/time';
 import { revalidatePath } from 'next/cache';
@@ -16,10 +16,16 @@ interface CreateSalePayload {
     imei_record_id?: string;
     quantity: number;
     unit_price: number; // in rupees
+    imei_text?: string;
+    storage?: string;
+    color?: string;
+    pta_status?: '' | 'pta' | 'non_pta' | 'jv';
   }[];
   discount?: number; // in rupees
   payment_method: PaymentMethod;
   amount_paid: number; // in rupees
+  cash_amount?: number; // in rupees, split payment
+  online_amount?: number; // in rupees, split payment
   notes?: string;
   idempotency_key?: string;
 }
@@ -506,4 +512,91 @@ export async function cancelSale(saleId: string) {
 
   revalidateSalePaths();
   return { success: true };
+}
+
+export interface InvoiceFormPayload {
+  customer_name?: string;
+  customer_phone?: string;
+  items: {
+    product_id: string;
+    imei_record_id?: string;
+    quantity: number;
+    unit_price: number; // rupees
+    imei_text?: string;
+    storage?: string;
+    color?: string;
+    pta_status?: '' | 'pta' | 'non_pta' | 'jv';
+  }[];
+  cash_amount: number; // rupees
+  online_amount: number; // rupees
+  online_method: 'easypaisa' | 'jazzcash' | 'bank_transfer' | 'other';
+  idempotency_key: string;
+}
+
+/**
+ * The Invoice Form (paper-bill layout). Finds or adds the customer by mobile
+ * number, then saves through the same checked path as the POS.
+ */
+export async function createInvoiceSale(payload: InvoiceFormPayload): Promise<SaleResult & { customerId?: string }> {
+  const user = await requireShopAccess();
+  if (!hasPermission(user.role, 'sales:create')) {
+    return { error: 'You do not have permission to create sales.' };
+  }
+  const name = (payload.customer_name || '').trim().slice(0, 100);
+  const rawPhone = (payload.customer_phone || '').trim();
+  const phone = rawPhone ? normalizePhone(rawPhone) : '';
+  if (rawPhone && !/^\d{10,12}$/.test(phone)) {
+    return { error: 'Customer mobile number is not valid (e.g. 03001234567).' };
+  }
+
+  const supabase = await createClient();
+  const shopId = user.shop_id!;
+  let customerId: string | undefined;
+  if (phone) {
+    const { data: found } = await supabase
+      .from('customers')
+      .select('id, is_active')
+      .eq('shop_id', shopId)
+      .eq('phone', phone)
+      .limit(1)
+      .maybeSingle();
+    if (found) {
+      customerId = found.id;
+      if (!found.is_active && hasPermission(user.role, 'customers:edit')) {
+        await supabase.from('customers').update({ is_active: true }).eq('id', found.id).eq('shop_id', shopId);
+      }
+    } else if (hasPermission(user.role, 'customers:create')) {
+      const { data: added } = await supabase
+        .from('customers')
+        .insert({ shop_id: shopId, name: name || 'Customer', phone })
+        .select('id')
+        .single();
+      customerId = added?.id;
+    }
+  }
+
+  const online = Math.max(0, Number(payload.online_amount) || 0);
+  const cash = Math.max(0, Number(payload.cash_amount) || 0);
+  const res = await createSale({
+    customer_id: customerId,
+    items: payload.items.map((i) => ({
+      product_id: i.product_id,
+      imei_record_id: i.imei_record_id || undefined,
+      quantity: i.quantity,
+      unit_price: i.unit_price,
+      imei_text: i.imei_text || '',
+      storage: i.storage || '',
+      color: i.color || '',
+      pta_status: i.pta_status || '',
+    })),
+    discount: 0,
+    payment_method: online > 0 ? payload.online_method : 'cash',
+    amount_paid: cash + online,
+    cash_amount: cash,
+    online_amount: online,
+    // Without a saved customer the name still reaches the bill and Sales Record.
+    notes: !customerId && (name || phone) ? `Customer: ${[name, phone].filter(Boolean).join(' ')}` : '',
+    idempotency_key: payload.idempotency_key,
+  });
+  return res.success ? { ...res, customerId } : res;
 }

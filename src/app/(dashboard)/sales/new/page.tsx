@@ -76,6 +76,9 @@ export default async function NewSalePage() {
       headerNote={settings?.receipt_header || null}
       footerNote={settings?.receipt_footer || null}
       shopPhones={(settings as { receipt_phones?: string | null } | null)?.receipt_phones || null}
+      billStyle={((settings as { receipt_style?: string } | null)?.receipt_style === 'tax' ? 'tax' : 'shop')}
+      taxNtn={(settings as { tax_ntn?: string | null } | null)?.tax_ntn || null}
+      taxStrn={(settings as { tax_strn?: string | null } | null)?.tax_strn || null}
       shopAddress={shop?.address || null}
       defaultPaymentMethod={(settings?.default_payment_method as PaymentMethod) || 'cash'}
     />

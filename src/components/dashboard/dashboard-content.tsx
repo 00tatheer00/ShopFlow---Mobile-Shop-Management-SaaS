@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Copy,
+  FileText,
   Lock,
   PackagePlus,
   Plus,
@@ -126,7 +127,7 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
       {/* ================= Quick access ================= */}
       <section aria-labelledby="menu-h" className="space-y-2.5">
         <SectionHeader id="menu-h" en="Quick access" ur="جلدی کام" />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-9">
           {tiles.map((t) => (
             <ActionTile key={t.href} tile={t} />
           ))}
@@ -190,6 +191,7 @@ const HOME_TILES: HomeTile[] = [
   { icon: Smartphone, en: 'Stock', ur: 'مال / اسٹاک', href: '/products', tone: 'sky', shortcut: 'F3', permission: 'products:view' },
   { icon: PackagePlus, en: 'Stock In', ur: 'نیا مال آیا', href: '/purchases/new', tone: 'cyan', shortcut: 'F7', manageOnly: true, permission: 'purchases:create' },
   { icon: Users, en: 'Customers', ur: 'گاہک', href: '/customers', tone: 'pink', shortcut: 'F6', permission: 'customers:view' },
+  { icon: FileText, en: 'Invoice Form', ur: 'بل فارم', href: '/sales/invoice', tone: 'amber', permission: 'sales:create' },
   { icon: Lock, en: 'Day Closing', ur: 'دن بند کریں', href: '/day-end', tone: 'emerald' },
   { icon: Wallet, en: 'Add Expense', ur: 'خرچہ لکھیں', href: '/expenses?action=add', tone: 'rose', shortcut: 'F9', manageOnly: true, permission: 'expenses:create' },
   { icon: Truck, en: 'Suppliers', ur: 'سپلائر', href: '/suppliers', tone: 'teal', shortcut: 'F8', manageOnly: true, permission: 'suppliers:view' },

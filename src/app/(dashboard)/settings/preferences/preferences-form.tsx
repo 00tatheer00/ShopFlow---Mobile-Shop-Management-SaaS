@@ -117,6 +117,43 @@ export function PreferencesForm({ settings }: PreferencesFormProps) {
           </p>
         </div>
 
+        <fieldset>
+          <legend className="block text-xs font-semibold text-foreground mb-1.5">Bill style (default)</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {[
+              { v: 'shop', t: 'Shop bill', d: 'Like your paper invoice: Total, Cash, Online, Balance' },
+              { v: 'tax', t: 'Tax / POS invoice', d: 'Classic POS slip; prints NTN / STRN if you add them' },
+            ].map((o) => (
+              <label key={o.v} className="flex cursor-pointer gap-2.5 rounded-xl border border-border p-3 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+                <input
+                  type="radio"
+                  name="receipt_style"
+                  value={o.v}
+                  defaultChecked={((settings as { receipt_style?: string } | null)?.receipt_style || 'shop') === o.v}
+                  className="mt-0.5 accent-[var(--color-primary)]"
+                />
+                <span>
+                  <span className="block text-sm font-semibold text-foreground">{o.t}</span>
+                  <span className="block text-[11px] text-muted-foreground">{o.d}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <p className="text-[11px] text-muted-foreground mt-1">The cashier can switch between both styles when printing.</p>
+        </fieldset>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs font-semibold text-foreground mb-1">NTN (optional)</label>
+            <input type="text" name="tax_ntn" maxLength={20} defaultValue={(settings as { tax_ntn?: string | null } | null)?.tax_ntn || ''} placeholder="Your real NTN" className="field" />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-foreground mb-1">STRN (optional)</label>
+            <input type="text" name="tax_strn" maxLength={20} defaultValue={(settings as { tax_strn?: string | null } | null)?.tax_strn || ''} placeholder="Only if sales-tax registered" className="field" />
+          </div>
+          <p className="text-[11px] text-muted-foreground sm:col-span-2 -mt-1">Printed on the Tax / POS bill only when filled. Leave empty if the shop is not registered.</p>
+        </div>
+
         <div>
           <label className="block text-xs font-semibold text-foreground mb-1">
             Bill header line <span className="font-normal text-muted-foreground">(printed under the shop name)</span>

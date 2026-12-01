@@ -176,6 +176,9 @@ export default async function SalesPage(props: {
       headerNote={billSettings?.receipt_header || null}
       footerNote={billSettings?.receipt_footer || null}
       shopPhones={(billSettings as { receipt_phones?: string | null } | null)?.receipt_phones || null}
+      billStyle={((billSettings as { receipt_style?: string } | null)?.receipt_style === 'tax' ? 'tax' : 'shop')}
+      taxNtn={(billSettings as { tax_ntn?: string | null } | null)?.tax_ntn || null}
+      taxStrn={(billSettings as { tax_strn?: string | null } | null)?.tax_strn || null}
       shopAddress={shop?.address || null}
     />
   );

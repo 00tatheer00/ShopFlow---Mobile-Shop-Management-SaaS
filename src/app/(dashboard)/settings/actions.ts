@@ -85,10 +85,20 @@ export async function updateShopPreferences(formData: FormData) {
     default_payment_method: result.data.default_payment_method,
     invoice_prefix: result.data.invoice_prefix,
   };
-  let { error } = await client
-    .from('shop_settings')
-    .upsert({ ...row, receipt_phones: result.data.receipt_phones || null }, { onConflict: 'shop_id' });
-  // Older database without the receipt_phones column (SQL 023): save the rest.
+  const taxId = (k: string) => String(formData.get(k) || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20) || null;
+  const extras = {
+    receipt_phones: result.data.receipt_phones || null,
+    receipt_style: formData.get('receipt_style') === 'tax' ? 'tax' : 'shop',
+    tax_ntn: taxId('tax_ntn'),
+    tax_strn: taxId('tax_strn'),
+  };
+  let { error } = await client.from('shop_settings').upsert({ ...row, ...extras }, { onConflict: 'shop_id' });
+  // Older database without the newer columns (SQL 023/024): save what it has.
+  if (error && /receipt_style|tax_ntn|tax_strn/.test(error.message)) {
+    ({ error } = await client
+      .from('shop_settings')
+      .upsert({ ...row, receipt_phones: extras.receipt_phones }, { onConflict: 'shop_id' }));
+  }
   if (error && /receipt_phones/.test(error.message)) {
     ({ error } = await client.from('shop_settings').upsert(row, { onConflict: 'shop_id' }));
   }

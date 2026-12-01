@@ -16,6 +16,7 @@ import {
   Printer,
   Store,
   UserPlus,
+  FileText,
   Lock,
   type LucideIcon,
 } from 'lucide-react';
@@ -69,6 +70,7 @@ export const APP_MODULES: AppModule[] = [
     match: ['/sales', '/day-end'],
     actions: [
       { label: 'New Sale', ur: UR.newSale, href: '/sales/new', icon: PlusCircle, permission: 'sales:create' },
+      { label: 'Invoice Form', ur: 'بل فارم', href: '/sales/invoice', icon: FileText, permission: 'sales:create' },
       { label: 'Sales Record', ur: UR.sales, href: '/sales', icon: History, exact: true },
       { label: 'Day Closing', ur: 'دن بند', href: '/day-end', icon: Lock },
     ],

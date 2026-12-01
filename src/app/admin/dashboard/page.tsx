@@ -54,6 +54,7 @@ export default async function AdminDashboardPage() {
     db.from('day_closings').select('id', { head: true, count: 'exact' }).limit(1),
   ]);
   const { error: invoiceError } = await db.from('sale_items').select('pta_status').limit(1);
+  const { error: billStyleError } = await db.from('shop_settings').select('receipt_style').limit(1);
   const planOk = (planRows ?? []).length > 0 && (planRows ?? []).every((r) => r.price === SUBSCRIPTION_PRICE_PAISAS);
   const checks = [
     { ok: Boolean(adminClient), label: 'Service role key', fix: 'Add SUPABASE_SERVICE_ROLE_KEY in Vercel → Settings → Environment Variables, then redeploy. Needed to create shops and reset passwords.' },
@@ -62,6 +63,7 @@ export default async function AdminDashboardPage() {
     { ok: !summaryFnError || !/function|schema cache/i.test(summaryFnError.message), label: 'Sales Record totals (SQL 020)', fix: 'Run supabase/migrations/020_sales_period_summary.sql in the Supabase SQL Editor.' },
     { ok: !closingsError, label: 'Day Closing (SQL 022)', fix: 'Run supabase/migrations/022_day_closings.sql in the Supabase SQL Editor.' },
     { ok: !invoiceError, label: 'Bill phone details & cash+online (SQL 023)', fix: 'Run supabase/migrations/023_invoice_phone_details.sql in the Supabase SQL Editor.' },
+    { ok: !billStyleError, label: 'Bill styles & NTN/STRN (SQL 024)', fix: 'Run supabase/migrations/024_bill_styles.sql in the Supabase SQL Editor.' },
   ];
 
   // 2. Fetch recent shops (limit 5, non-trashed)

@@ -84,6 +84,9 @@ interface SalesClientProps {
   headerNote?: string | null;
   footerNote?: string | null;
   shopPhones?: string | null;
+  billStyle?: 'shop' | 'tax';
+  taxNtn?: string | null;
+  taxStrn?: string | null;
   shopAddress?: string | null;
 }
 
@@ -109,6 +112,9 @@ export function SalesClient({
   headerNote,
   footerNote,
   shopPhones,
+  billStyle,
+  taxNtn,
+  taxStrn,
   shopAddress,
 }: SalesClientProps) {
   const router = useRouter();
@@ -198,6 +204,9 @@ export function SalesClient({
       shopAddress: shopAddress || null,
       shopCity: shopCity || null,
       shopPhones: shopPhones || null,
+      defaultStyle: billStyle,
+      taxNtn: taxNtn || null,
+      taxStrn: taxStrn || null,
       headerNote: headerNote || null,
       footerNote: footerNote || null,
       invoiceNumber: sale.invoice_number,

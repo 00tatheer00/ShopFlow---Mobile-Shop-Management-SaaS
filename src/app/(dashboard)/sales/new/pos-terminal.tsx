@@ -50,6 +50,9 @@ interface PosTerminalProps {
   headerNote?: string | null;
   footerNote?: string | null;
   shopPhones?: string | null;
+  billStyle?: 'shop' | 'tax';
+  taxNtn?: string | null;
+  taxStrn?: string | null;
   shopAddress?: string | null;
   defaultPaymentMethod?: PaymentMethod;
 }
@@ -132,6 +135,9 @@ export function PosTerminal({
   headerNote,
   footerNote,
   shopPhones,
+  billStyle,
+  taxNtn,
+  taxStrn,
   shopAddress,
   defaultPaymentMethod = 'cash',
 }: PosTerminalProps) {
@@ -408,7 +414,7 @@ export function PosTerminal({
         imei_text: i.details?.imei_text || '',
         storage: i.details?.storage || '',
         color: i.details?.color || '',
-        pta_status: i.details?.pta_status || '',
+        pta_status: (i.details?.pta_status || '') as PhoneDetails['pta_status'],
       })),
       discount,
       payment_method: paymentMethod,
@@ -465,6 +471,9 @@ export function PosTerminal({
         shopAddress: shopAddress || null,
         shopCity: shopCity || null,
         shopPhones: shopPhones || null,
+        defaultStyle: billStyle,
+        taxNtn: taxNtn || null,
+        taxStrn: taxStrn || null,
         headerNote: headerNote || null,
         footerNote: footerNote || null,
         invoiceNumber: res.invoiceNumber,

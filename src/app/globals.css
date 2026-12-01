@@ -668,3 +668,20 @@ nav a {
   font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Segoe UI Symbol", sans-serif;
   line-height: 1;
 }
+
+/* Invoice Form: a write-on line like the paper pad */
+@utility paper-input {
+  height: 2.5rem;
+  width: 100%;
+  border: 0;
+  border-bottom: 2px solid rgb(148 163 184);
+  background: transparent;
+  padding: 0 0.25rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  outline: none;
+  transition: border-color 0.15s;
+  &:focus {
+    border-bottom-color: rgb(245 158 11);
+  }
+}
