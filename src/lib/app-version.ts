@@ -9,15 +9,14 @@ export interface AppVersionInfo {
 
 // Current Production Release Version of ShopFlow
 export const CURRENT_APP_VERSION: AppVersionInfo = {
-  version: '2.0.0',
+  version: '2.0.1',
   buildId: '20261201-invoice-form-v1',
   releaseDate: '2026-11-30',
-  title: 'New Sale is now the Invoice Form',
+  title: 'Bills print at the exact paper size',
   highlights: [
-    'New Sale opens the Invoice Form, on one screen',
-    'Cleaner Sales Record with Cash, Online and Bills',
-    'Bigger Home cards; Expenses today instead of Cash in galla',
-    'Shop bill prints on A4; Tax / POS slip on 80mm or 58mm',
+    'A4 invoice prints on a proper A4 page',
+    '80mm and 58mm slips print at the exact roll width, nothing cut',
+    'Only the bill prints, in the style you chose',
   ],
   urgent: false,
 };

@@ -159,8 +159,6 @@ export function ReceiptModal({ open, onClose, data }: ReceiptModalProps) {
           </div>
         </div>
 
-        {/* Printer page size follows the bill */}
-        <style>{`@media print { @page { size: ${paper === 'a4' ? 'A4' : paper + ' auto'}; margin: ${paper === 'a4' ? '10mm' : '0'}; } }`}</style>
         {/* ================= Printable bill ================= */}
         {billStyle === 'tax' ? (
           <TaxBill data={data} format={paper} cashPaid={cashPaid} onlinePaid={onlinePaid} onlineLabel={onlineLabel} />
@@ -282,7 +280,7 @@ export function ReceiptModal({ open, onClose, data }: ReceiptModalProps) {
 
         {/* Actions (not printed) */}
         <div className="flex gap-2 border-t border-border bg-muted/30 p-3 print:hidden">
-          <button type="button" onClick={() => window.print()} className="btn btn-primary h-11 flex-1 justify-center">
+          <button type="button" onClick={() => printBill(paper)} className="btn btn-primary h-11 flex-1 justify-center">
             <Printer className="h-4 w-4" /> Print bill
           </button>
           <button type="button" onClick={onClose} className="btn btn-outline h-11">
@@ -292,6 +290,87 @@ export function ReceiptModal({ open, onClose, data }: ReceiptModalProps) {
       </div>
     </div>
   );
+}
+
+/**
+ * Print only the bill, on exactly the chosen paper. The bill is copied into a
+ * hidden iframe with its own @page size, so the app's layout (fixed popups,
+ * scroll areas, full-screen frame) can never cut or shrink it.
+ *  A4   → A4 page, 10 mm margins, 190 mm wide
+ *  80mm → 80 mm roll, 72 mm printable width (standard thermal head)
+ *  58mm → 58 mm roll, 48 mm printable width
+ */
+function printBill(paper: '80mm' | '58mm' | 'a4') {
+  const bill = document.getElementById('fbr-invoice');
+  if (!bill) return;
+  const width = paper === 'a4' ? '190mm' : paper === '80mm' ? '72mm' : '48mm';
+  // Thermal rolls: the page height is measured from the bill after it renders
+  // (CSS has no valid "80mm auto"; browsers silently fall back to Letter).
+  const page = paper === 'a4' ? 'size: A4 portrait; margin: 10mm;' : `size: ${paper} 200mm; margin: 0;`;
+  // Inline every CSS rule the app has loaded, so the print frame needs no network
+  // and can never print an unstyled bill.
+  const css = Array.from(document.styleSheets)
+    .map((sheet) => {
+      try {
+        return Array.from(sheet.cssRules)
+          .map((rule) => rule.cssText)
+          .join('\n');
+      } catch {
+        return '';
+      }
+    })
+    .join('\n')
+    .replace(/<\/style/gi, '<\\/style');
+  const styles = `<style>${css}</style>`;
+  const htmlClass = document.documentElement.className.replace(/\bdark\b/g, '');
+  const html = `<!doctype html><html class="${htmlClass}"><head><meta charset="utf-8"><title>Bill</title>${styles}
+<style>
+@page { ${page} }
+html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; height: auto !important; overflow: visible !important; }
+body { -webkit-print-color-adjust: exact; print-color-adjust: exact; color: #000; }
+html body #fbr-invoice[class] {
+  display: block !important; visibility: visible !important; position: static !important;
+  width: ${width} !important; max-width: ${width} !important; min-width: 0 !important;
+  margin: ${paper === 'a4' ? '0 auto' : '0 auto'} !important; padding: ${paper === 'a4' ? '0' : '2mm 0'} !important;
+  max-height: none !important; overflow: visible !important; box-shadow: none !important; border: 0 !important;
+  font-size: ${paper === 'a4' ? '12px' : paper === '80mm' ? '11px' : '9.5px'} !important;
+}
+html body #fbr-invoice[class] * { visibility: visible !important; }
+#fbr-invoice table { page-break-inside: auto; }
+#fbr-invoice tr { page-break-inside: avoid; }
+#fbr-invoice img { max-width: 100%; }
+</style></head><body>${bill.outerHTML}</body></html>`;
+
+  const frame = document.createElement('iframe');
+  frame.setAttribute('aria-hidden', 'true');
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+  document.body.appendChild(frame);
+  let printed = false;
+  frame.onload = () => {
+    if (printed) return;
+    printed = true;
+    const w = frame.contentWindow;
+    if (!w) return;
+    // Wait for fonts and the logo so nothing prints half-loaded
+    const imgs = Array.from(w.document.images).map((img) =>
+      img.complete ? Promise.resolve() : new Promise((r) => { img.onload = img.onerror = () => r(null); })
+    );
+    Promise.all([...imgs, w.document.fonts?.ready ?? Promise.resolve()]).then(() => {
+      if (paper !== 'a4') {
+        const el = w.document.getElementById('fbr-invoice');
+        const mm = Math.ceil(((el?.getBoundingClientRect().height || 700) * 25.4) / 96) + 6;
+        const st = w.document.createElement('style');
+        st.textContent = `@page { size: ${paper} ${mm}mm; margin: 0; }`;
+        w.document.head.appendChild(st);
+      }
+      const done = () => frame.remove();
+      w.addEventListener('afterprint', () => setTimeout(done, 300), { once: true });
+      setTimeout(done, 60_000);
+      w.focus();
+      w.print();
+    });
+  };
+  frame.srcdoc = html;
 }
 
 function TotalRow({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
