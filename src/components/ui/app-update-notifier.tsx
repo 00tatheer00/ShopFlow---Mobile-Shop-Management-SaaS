@@ -1,16 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import {
-  Sparkles,
-  RefreshCw,
-  X,
-  CheckCircle2,
-  ShieldCheck,
-  ChevronDown,
-  ChevronUp,
-  ArrowRight,
-} from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import type { AppVersionInfo } from '@/lib/app-version';
 import { CURRENT_APP_VERSION } from '@/lib/app-version';
@@ -172,103 +163,90 @@ export function AppUpdateNotifier() {
 
   return (
     <>
-      {/* Small pill when the popup was closed */}
+      {/* Quiet reminder after "Later" */}
       {availableUpdate && !showPopup && (
         <div className="fixed bottom-24 right-4 z-40 animate-in fade-in duration-300 lg:bottom-6">
           <button
             onClick={() => setShowPopup(true)}
-            className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-lg ring-1 ring-white/10 transition hover:bg-slate-800 active:scale-95"
+            className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/90 px-3.5 py-2 text-xs font-medium text-neutral-800 shadow-lg backdrop-blur-xl transition hover:bg-white dark:border-white/10 dark:bg-neutral-800/90 dark:text-neutral-100"
           >
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-            </span>
-            Update v{availableUpdate.version} ready
+            <span className="h-2 w-2 rounded-full bg-[#007aff]" />
+            Software Update
           </button>
         </div>
       )}
 
-      {/* Update card */}
+      {/* iOS-style update card */}
       {showPopup && availableUpdate && (
         <div
           role="dialog"
           aria-live="polite"
           aria-labelledby="sf-update-title"
-          className="fixed right-4 top-4 z-50 w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-2xl animate-in fade-in slide-in-from-top-4 duration-300 sm:w-[380px]"
+          className="fixed right-4 top-4 z-50 w-[calc(100vw-2rem)] overflow-hidden rounded-[22px] border border-black/5 bg-white/95 text-neutral-900 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.35)] backdrop-blur-2xl animate-in fade-in slide-in-from-top-2 duration-300 dark:border-white/10 dark:bg-neutral-900/95 dark:text-neutral-100 sm:w-[340px]"
         >
-          {/* Header */}
-          <div className="relative bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 px-5 pb-4 pt-4 text-white">
-            <button
-              onClick={handleDismiss}
-              disabled={isUpdating}
-              className="absolute right-3 top-3 rounded-lg p-1.5 text-white/60 transition hover:bg-white/10 hover:text-white"
-              aria-label="Close"
-              title="Baad mein yaad dilaayein"
-            >
-              <X className="h-4 w-4" />
-            </button>
+          <div className="px-5 pb-4 pt-5">
             <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 shadow-lg shadow-emerald-900/40">
-                <Sparkles className="h-5 w-5 text-white" />
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[13px] bg-neutral-900 text-white shadow-sm dark:bg-white dark:text-neutral-900">
+                <RefreshCw className="h-6 w-6" strokeWidth={2.25} />
               </span>
-              <div className="min-w-0 pr-6">
-                <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
-                  Update available
-                  <span className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[10px] normal-case tracking-normal text-white/90">
-                    v{availableUpdate.version}
-                  </span>
-                </p>
-                <h3 id="sf-update-title" className="mt-0.5 text-base font-bold leading-snug">
-                  {availableUpdate.title || 'Nayi update dastiyab hai'}
+              <div className="min-w-0">
+                <h3 id="sf-update-title" className="text-[15px] font-semibold leading-tight">
+                  Software Update
                 </h3>
+                <p className="mt-0.5 text-[13px] text-neutral-500 dark:text-neutral-400">ShopFlow {availableUpdate.version}</p>
               </div>
             </div>
+
+            <p className="mt-3.5 text-[13px] font-medium leading-snug">{availableUpdate.title || 'A new version is available.'}</p>
+
+            {availableUpdate.highlights && availableUpdate.highlights.length > 0 && (
+              <>
+                <ul className="mt-2 space-y-1 text-[13px] leading-snug text-neutral-600 dark:text-neutral-300">
+                  {(showDetails ? availableUpdate.highlights : availableUpdate.highlights.slice(0, 2)).map((item, idx) => (
+                    <li key={idx} className="flex gap-2">
+                      <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-neutral-400" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+                {availableUpdate.highlights.length > 2 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowDetails(!showDetails)}
+                    className="mt-1.5 text-[13px] text-[#007aff] hover:underline"
+                  >
+                    {showDetails ? 'Less' : 'More…'}
+                  </button>
+                )}
+              </>
+            )}
+
+            <p className="mt-3 text-[12px] leading-snug text-neutral-500 dark:text-neutral-400">
+              Your data and login stay safe. The page will reload.
+            </p>
           </div>
 
-          {/* What's new */}
-          {availableUpdate.highlights && availableUpdate.highlights.length > 0 && (
-            <div className="px-5 pt-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">What&apos;s new · نیا کیا ہے</p>
-              <ul className="mt-2 space-y-2">
-                {(showDetails ? availableUpdate.highlights : availableUpdate.highlights.slice(0, 3)).map((item, idx) => (
-                  <li key={idx} className="flex items-start gap-2 text-[13px] leading-snug text-foreground">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-              {availableUpdate.highlights.length > 3 && (
-                <button
-                  type="button"
-                  onClick={() => setShowDetails(!showDetails)}
-                  className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
-                >
-                  {showDetails ? 'Show less' : `+${availableUpdate.highlights.length - 3} more`}
-                  {showDetails ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                </button>
-              )}
-            </div>
-          )}
-
-          <p className="mx-5 mt-4 flex items-center gap-2 text-xs text-muted-foreground">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
-            Aap ka data aur login mehfooz rahega. Sirf page reload hoga.
-          </p>
-
-          {/* Actions */}
-          <div className="mt-4 flex gap-2 border-t border-border bg-muted/40 px-5 py-3.5">
-            <button type="button" onClick={handleDismiss} disabled={isUpdating} className="btn btn-outline h-10 flex-1 justify-center">
-              Baad mein
+          <div className="grid grid-cols-2 border-t border-black/10 dark:border-white/10">
+            <button
+              type="button"
+              onClick={handleDismiss}
+              disabled={isUpdating}
+              className="h-11 text-[15px] text-[#007aff] transition hover:bg-black/[0.03] active:bg-black/[0.06] disabled:opacity-40 dark:hover:bg-white/5"
+            >
+              Later
             </button>
-            <button type="button" onClick={handleApplyUpdate} disabled={isUpdating} className="btn btn-primary h-10 flex-[1.4] justify-center">
+            <button
+              type="button"
+              onClick={handleApplyUpdate}
+              disabled={isUpdating}
+              className="inline-flex h-11 items-center justify-center gap-2 border-l border-black/10 text-[15px] font-semibold text-[#007aff] transition hover:bg-black/[0.03] active:bg-black/[0.06] disabled:opacity-60 dark:border-white/10 dark:hover:bg-white/5"
+            >
               {isUpdating ? (
                 <>
                   <RefreshCw className="h-4 w-4 animate-spin" /> Updating…
                 </>
               ) : (
-                <>
-                  Abhi update karein <ArrowRight className="h-4 w-4" />
-                </>
+                'Update Now'
               )}
             </button>
           </div>
