@@ -9,15 +9,14 @@ export interface AppVersionInfo {
 
 // Current Production Release Version of ShopFlow
 export const CURRENT_APP_VERSION: AppVersionInfo = {
-  version: '1.8.1',
+  version: '1.9.0',
   buildId: '20261201-invoice-form-v1',
   releaseDate: '2026-11-30',
-  title: 'Invoice Form like your paper pad',
+  title: 'New clean iPhone-style look',
   highlights: [
-    'Invoice Form: fill a bill exactly like your paper invoice pad',
-    'Choose the bill style when printing: Shop bill or Tax / POS',
-    'Bill shows IMEI, GB, colour and PTA / Non PTA / JV for each phone',
-    'Cleaner update message',
+    'Clean iPhone-style design across the app',
+    'Clear system font, soft colours and simple icons',
+    'Same big buttons, easier to read on phones',
   ],
   urgent: false,
 };

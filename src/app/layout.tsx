@@ -5,7 +5,7 @@ import { PwaManager } from "@/components/pwa/pwa-manager";
 import "./globals.css";
 
 const inter = Inter({
-  variable: "--font-sans",
+  variable: "--font-inter",
   subsets: ["latin"],
   display: "swap",
 });

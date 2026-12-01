@@ -142,36 +142,36 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
       <AppUpdateNotifier />
 
       {/* ================= Title bar ================= */}
-      <header className="pt-safe relative z-20 shrink-0 bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-950 text-white shadow-md print:hidden">
+      <header className="pt-safe relative z-20 shrink-0 border-b border-black/10 bg-white/85 text-foreground backdrop-blur-xl backdrop-saturate-150 print:hidden dark:border-white/10 dark:bg-neutral-900/85">
         <div className={`mx-auto flex max-w-[1920px] items-center gap-2 px-2 sm:px-4 ${isPos ? 'h-12' : 'h-14 lg:h-16'}`}>
           <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5" aria-label="Home">
             {user.shop?.logo_url ? (
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white ring-1 ring-white/20">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[11px] bg-white ring-1 ring-black/10">
                 {/* eslint-disable-next-line @next/next/no-img-element -- shop logo from Supabase Storage */}
                 <img src={user.shop.logo_url} alt="" className="h-full w-full object-contain" />
               </span>
             ) : (
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-400 to-indigo-700 ring-1 ring-white/20">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] bg-primary text-white">
                 <Store className="h-5 w-5" />
               </span>
             )}
             <span className="min-w-0 leading-tight">
-              <span className="block max-w-[42vw] truncate text-[15px] font-extrabold sm:max-w-[280px]">{user.shop?.name || 'ShopFlow'}</span>
-              <span className="block text-[11px] font-semibold text-indigo-200 md:hidden">
+              <span className="block max-w-[42vw] truncate text-[17px] font-semibold tracking-tight sm:max-w-[280px]">{user.shop?.name || 'ShopFlow'}</span>
+              <span className="block text-[12px] font-medium text-muted-foreground md:hidden">
                 <LiveClock compact />
               </span>
-              <span className="hidden text-[11px] font-semibold text-indigo-200 md:block">ShopFlow POS</span>
+              <span className="hidden text-[12px] font-medium text-muted-foreground md:block">ShopFlow POS</span>
             </span>
           </Link>
 
           {!isHome && (
             <Link
               href="/dashboard"
-              className="ml-1 inline-flex h-10 items-center gap-1.5 rounded-xl bg-white/10 px-3 text-sm font-bold ring-1 ring-white/20 transition hover:bg-white/20 active:scale-95 sm:ml-3"
+              className="ml-1 inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-[15px] font-medium text-primary transition hover:bg-muted active:scale-95 sm:ml-3"
             >
               <Home className="h-[18px] w-[18px]" />
               <span className="hidden sm:inline">Home</span>
-              <Ur className="hidden text-sm font-normal text-white/80 md:inline">{UR.home}</Ur>
+              <Ur className="hidden text-sm font-normal text-muted-foreground md:inline">{UR.home}</Ur>
             </Link>
           )}
 
@@ -179,11 +179,11 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
             <LiveClock />
             <PwaInstallButton className="hidden xl:inline-flex" />
             {!isPos && (
-              <Link href="/sales/new" className="hidden h-10 items-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold shadow transition hover:bg-emerald-400 active:scale-95 lg:inline-flex">
+              <Link href="/sales/new" className="hidden h-10 items-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 active:scale-95 lg:inline-flex">
                 <ShoppingCart className="h-4 w-4" /> New Sale <kbd className="rounded bg-black/20 px-1.5 font-mono text-[11px]">F2</kbd>
               </Link>
             )}
-            <span className="rounded-xl bg-white text-slate-700">
+            <span className="rounded-xl bg-muted text-foreground">
               <NotificationBell />
             </span>
 
@@ -191,17 +191,17 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
             <div className="relative" ref={menuRef}>
               <button
                 onClick={() => setMenuOpen((v) => !v)}
-                className="flex h-11 items-center gap-2 rounded-xl pl-1 pr-1 transition hover:bg-white/10 lg:pr-2"
+                className="flex h-11 items-center gap-2 rounded-xl pl-1 pr-1 transition hover:bg-muted lg:pr-2"
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
                 aria-label="Account"
               >
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-500 text-sm font-bold">{initials}</span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-white">{initials}</span>
                 <span className="hidden text-left leading-tight lg:block">
-                  <span className="block max-w-[140px] truncate text-sm font-bold">{user.full_name}</span>
-                  <span className="block text-xs text-indigo-200">{role.en}</span>
+                  <span className="block max-w-[140px] truncate text-sm font-semibold">{user.full_name}</span>
+                  <span className="block text-xs text-muted-foreground">{role.en}</span>
                 </span>
-                <ChevronDown className="hidden h-4 w-4 text-indigo-200 lg:block" />
+                <ChevronDown className="hidden h-4 w-4 text-muted-foreground lg:block" />
               </button>
 
               {menuOpen && (
@@ -266,17 +266,17 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
       {/* ================= Phone tab bar ================= */}
       {!isPos && (
         <nav
-          className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card shadow-[0_-6px_20px_rgb(0_0_0/0.06)] lg:hidden"
+          className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-black/10 bg-white/85 backdrop-blur-xl backdrop-saturate-150 lg:hidden dark:border-white/10 dark:bg-neutral-900/85"
           aria-label="Main tabs"
         >
           <div className="mx-auto grid h-[66px] max-w-lg grid-cols-5 items-stretch px-1">
             <TabLink href="/dashboard" ur={UR.home} label="Home" icon={LayoutDashboard} active={isActive('/dashboard')} />
             <TabLink href="/customers" ur="گاہک" label="Customers" icon={Users} active={isActive('/customers')} />
             <Link href="/sales/new" aria-label="New Sale" className="flex flex-col items-center justify-end pb-1.5">
-              <span className="-mt-7 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-lg ring-4 ring-card transition active:scale-95">
+              <span className="-mt-6 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-[0_6px_16px_rgb(5_150_105/0.35)] ring-4 ring-white transition active:scale-95 dark:ring-neutral-900">
                 <ShoppingCart className="h-6 w-6" />
               </span>
-              <Ur className="mt-0.5 text-[13px] font-bold leading-[1.5] text-emerald-700 dark:text-emerald-400">نئی سیل</Ur>
+              <Ur className="mt-0.5 text-[12px] font-semibold leading-[1.5] text-emerald-700 dark:text-emerald-400">نئی سیل</Ur>
             </Link>
             <TabLink href="/products" ur="مال" label="Stock" icon={Smartphone} active={isActive('/products')} />
             <button
@@ -287,10 +287,10 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
               aria-expanded={moreOpen}
               aria-label="More"
             >
-              <span className={`flex h-8 w-12 items-center justify-center rounded-full transition ${moreOpen ? 'bg-primary/10 text-primary' : 'text-slate-500 dark:text-slate-400'}`}>
+              <span className={`flex h-8 w-12 items-center justify-center rounded-full transition ${moreOpen ? 'text-primary' : 'text-neutral-400 dark:text-neutral-500'}`}>
                 <LayoutGrid className="h-[22px] w-[22px]" strokeWidth={moreOpen ? 2.4 : 2} />
               </span>
-              <Ur className={`text-[13px] leading-[1.5] ${moreOpen ? 'font-bold text-primary' : 'font-semibold text-slate-500 dark:text-slate-400'}`}>{UR.more}</Ur>
+              <Ur className={`text-[13px] leading-[1.5] ${moreOpen ? 'font-semibold text-primary' : 'font-medium text-neutral-500 dark:text-neutral-400'}`}>{UR.more}</Ur>
             </button>
           </div>
         </nav>
@@ -299,8 +299,8 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
       {/* ================= "More" sheet (phone) ================= */}
       {moreOpen && (
         <div className="sheet-backdrop lg:hidden" role="dialog" aria-modal="true" aria-label="All sections" onClick={(e) => e.target === e.currentTarget && setMoreOpen(false)}>
-          <div className="sheet px-4 pt-2">
-            <div className="mb-4 flex items-center gap-3 rounded-2xl bg-muted/60 p-3">
+          <div className="sheet !bg-background px-4 pt-2">
+            <div className="mb-4 flex items-center gap-3 rounded-2xl bg-card p-3 shadow-[0_1px_3px_rgb(0_0_0/0.06)]">
               <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-base font-bold text-primary-foreground">{initials}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold text-foreground">{user.full_name}</p>
@@ -321,11 +321,13 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
                     key={m.key}
                     href={m.href}
                     onClick={() => setMoreOpen(false)}
-                    className={`flex min-h-[100px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-br ${m.gradient} p-2 text-center text-white shadow-md transition active:scale-95`}
+                    className="flex min-h-[100px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-card p-2 text-center shadow-[0_1px_3px_rgb(0_0_0/0.06)] transition active:scale-95 active:bg-muted"
                   >
-                    <Icon className="h-7 w-7" />
-                    <span className="text-[13px] font-bold leading-tight">{m.label}</span>
-                    <Ur className="text-xs leading-none text-white/85">{m.ur}</Ur>
+                    <span className={`flex h-11 w-11 items-center justify-center rounded-[12px] bg-gradient-to-br ${m.gradient} text-white`}>
+                      <Icon className="h-6 w-6" />
+                    </span>
+                    <span className="text-[13px] font-semibold leading-tight text-foreground">{m.label}</span>
+                    <Ur className="text-xs leading-none text-muted-foreground">{m.ur}</Ur>
                   </Link>
                 );
               })}
@@ -351,13 +353,15 @@ function ModuleBar({ module, pathname }: { module: AppModule; pathname: string }
   const Icon = module.icon;
   const currentAction = useSearchParams()?.get('action') ?? '';
   return (
-    <nav className="relative z-10 shrink-0 border-b-2 border-border bg-card shadow-sm print:hidden" aria-label={`${module.label} menu`}>
+    <nav className="relative z-10 shrink-0 border-b border-black/10 bg-white/80 backdrop-blur-xl print:hidden dark:border-white/10 dark:bg-neutral-900/80" aria-label={`${module.label} menu`}>
       <div className="no-scrollbar mx-auto flex max-w-[1600px] items-stretch gap-1.5 overflow-x-auto px-3 py-1.5 lg:px-6">
-        <div className={`flex shrink-0 items-center gap-2 rounded-xl bg-gradient-to-br ${module.gradient} px-3 py-1 text-white shadow-sm`}>
-          <Icon className="h-5 w-5" />
+        <div className="flex shrink-0 items-center gap-2 px-1 py-1 text-foreground">
+          <span className={`flex h-8 w-8 items-center justify-center rounded-[9px] bg-gradient-to-br ${module.gradient} text-white`}>
+            <Icon className="h-[18px] w-[18px]" />
+          </span>
           <div className="leading-tight">
-            <div className="text-sm font-extrabold">{module.label}</div>
-            <Ur className="block text-xs text-white/90">{module.ur}</Ur>
+            <div className="text-sm font-semibold">{module.label}</div>
+            <Ur className="block text-xs text-muted-foreground">{module.ur}</Ur>
           </div>
         </div>
 
@@ -374,13 +378,13 @@ function ModuleBar({ module, pathname }: { module: AppModule; pathname: string }
                 aria-current={active ? 'page' : undefined}
                 className={`flex shrink-0 items-center gap-2 rounded-xl border px-3 py-1 transition active:scale-95 ${
                   active
-                    ? `border-transparent bg-gradient-to-br ${module.gradient} text-white shadow-sm`
-                    : 'border-border bg-background text-foreground hover:border-primary/50 hover:bg-muted'
+                    ? 'border-transparent bg-primary text-white shadow-sm'
+                    : 'border-transparent bg-transparent text-foreground hover:bg-muted'
                 }`}
               >
                 <ActionIcon className={`h-4 w-4 shrink-0 ${active ? '' : 'text-primary'}`} />
                 <span className="leading-tight">
-                  <span className="block text-sm font-bold">{action.label}</span>
+                  <span className="block text-sm font-semibold">{action.label}</span>
                   <Ur className={`block text-xs ${active ? 'text-white/90' : 'text-muted-foreground'}`}>{action.ur}</Ur>
                 </span>
               </Link>
@@ -418,15 +422,15 @@ function LiveClock({ compact = false }: { compact?: boolean }) {
   }
   return (
     <span
-      className="hidden items-center gap-2 rounded-xl bg-white/10 px-3 py-1.5 ring-1 ring-white/15 md:inline-flex"
+      className="hidden items-center gap-2 rounded-xl bg-muted px-3 py-1.5 md:inline-flex"
       aria-label={`Pakistan time ${time}, ${date}`}
       suppressHydrationWarning
     >
-      <CalendarDays className="h-4 w-4 text-indigo-200" />
-      <span className="text-xs font-semibold text-indigo-100">{date}</span>
-      <span className="h-4 w-px bg-white/20" />
-      <Clock className="h-4 w-4 text-emerald-300" />
-      <span className="min-w-[88px] font-mono text-sm font-bold tabular-nums text-white">{time}</span>
+      <CalendarDays className="h-4 w-4 text-muted-foreground" />
+      <span className="text-xs font-medium text-muted-foreground">{date}</span>
+      <span className="h-4 w-px bg-border" />
+      <Clock className="h-4 w-4 text-primary" />
+      <span className="min-w-[88px] font-mono text-sm font-semibold tabular-nums text-foreground">{time}</span>
     </span>
   );
 }
@@ -446,10 +450,10 @@ function TabLink({
 }) {
   return (
     <Link href={href} aria-current={active ? 'page' : undefined} aria-label={label} className="flex flex-col items-center justify-center gap-0.5">
-      <span className={`flex h-8 w-12 items-center justify-center rounded-full transition ${active ? 'bg-primary/10 text-primary' : 'text-slate-500 dark:text-slate-400'}`}>
+      <span className={`flex h-8 w-12 items-center justify-center rounded-full transition ${active ? 'text-primary' : 'text-neutral-400 dark:text-neutral-500'}`}>
         <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.4 : 2} />
       </span>
-      <Ur className={`text-[13px] leading-[1.5] ${active ? 'font-bold text-primary' : 'font-semibold text-slate-500 dark:text-slate-400'}`}>{ur}</Ur>
+      <Ur className={`text-[13px] leading-[1.5] ${active ? 'font-semibold text-primary' : 'font-medium text-neutral-500 dark:text-neutral-400'}`}>{ur}</Ur>
     </Link>
   );
 }

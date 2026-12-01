@@ -164,16 +164,16 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
 type Tone = 'emerald' | 'teal' | 'sky' | 'violet' | 'rose' | 'slate' | 'cyan' | 'pink' | 'amber' | 'indigo';
 
 const TONE: Record<Tone, { icon: string; value: string; hover: string }> = {
-  emerald: { icon: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400', value: 'text-emerald-700 dark:text-emerald-400', hover: 'hover:border-emerald-300 dark:hover:border-emerald-800' },
-  teal: { icon: 'bg-teal-50 text-teal-600 dark:bg-teal-950 dark:text-teal-400', value: 'text-teal-700 dark:text-teal-400', hover: 'hover:border-teal-300 dark:hover:border-teal-800' },
-  sky: { icon: 'bg-sky-50 text-sky-600 dark:bg-sky-950 dark:text-sky-400', value: 'text-sky-700 dark:text-sky-400', hover: 'hover:border-sky-300 dark:hover:border-sky-800' },
-  violet: { icon: 'bg-violet-50 text-violet-600 dark:bg-violet-950 dark:text-violet-400', value: 'text-violet-700 dark:text-violet-400', hover: 'hover:border-violet-300 dark:hover:border-violet-800' },
-  rose: { icon: 'bg-rose-50 text-rose-600 dark:bg-rose-950 dark:text-rose-400', value: 'text-rose-700 dark:text-rose-400', hover: 'hover:border-rose-300 dark:hover:border-rose-800' },
-  slate: { icon: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300', value: 'text-foreground', hover: 'hover:border-slate-300 dark:hover:border-slate-600' },
-  cyan: { icon: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-950 dark:text-cyan-400', value: 'text-cyan-700', hover: 'hover:border-cyan-300 dark:hover:border-cyan-800' },
-  pink: { icon: 'bg-pink-50 text-pink-600 dark:bg-pink-950 dark:text-pink-400', value: 'text-pink-700', hover: 'hover:border-pink-300 dark:hover:border-pink-800' },
-  amber: { icon: 'bg-amber-50 text-amber-600 dark:bg-amber-950 dark:text-amber-400', value: 'text-amber-700', hover: 'hover:border-amber-300 dark:hover:border-amber-800' },
-  indigo: { icon: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400', value: 'text-indigo-700', hover: 'hover:border-indigo-300 dark:hover:border-indigo-800' },
+  emerald: { icon: 'bg-[#34c759] text-white shadow-sm', value: 'text-emerald-700 dark:text-emerald-400', hover: 'hover:bg-muted/60' },
+  teal: { icon: 'bg-[#30b0c7] text-white shadow-sm', value: 'text-teal-700 dark:text-teal-400', hover: 'hover:bg-muted/60' },
+  sky: { icon: 'bg-[#007aff] text-white shadow-sm', value: 'text-sky-700 dark:text-sky-400', hover: 'hover:bg-muted/60' },
+  violet: { icon: 'bg-[#af52de] text-white shadow-sm', value: 'text-violet-700 dark:text-violet-400', hover: 'hover:bg-muted/60' },
+  rose: { icon: 'bg-[#ff3b30] text-white shadow-sm', value: 'text-rose-700 dark:text-rose-400', hover: 'hover:bg-muted/60' },
+  slate: { icon: 'bg-[#8e8e93] text-white shadow-sm', value: 'text-foreground', hover: 'hover:bg-muted/60' },
+  cyan: { icon: 'bg-[#32ade6] text-white shadow-sm', value: 'text-cyan-700', hover: 'hover:bg-muted/60' },
+  pink: { icon: 'bg-[#ff2d55] text-white shadow-sm', value: 'text-pink-700', hover: 'hover:bg-muted/60' },
+  amber: { icon: 'bg-[#ff9500] text-white shadow-sm', value: 'text-amber-700', hover: 'hover:bg-muted/60' },
+  indigo: { icon: 'bg-[#5856d6] text-white shadow-sm', value: 'text-indigo-700', hover: 'hover:bg-muted/60' },
 };
 
 interface HomeTile {
@@ -205,9 +205,9 @@ function ActionTile({ tile: t }: { tile: HomeTile }) {
     <Link
       href={t.href}
       title={t.shortcut ? `${t.en} (${t.shortcut})` : t.en}
-      className={`group relative flex items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-sm transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${TONE[t.tone].hover}`}
+      className={`group relative flex items-center gap-3 rounded-2xl border border-black/[0.05] bg-card p-3 shadow-[0_1px_3px_rgb(0_0_0/0.05)] transition dark:border-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${TONE[t.tone].hover}`}
     >
-      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${TONE[t.tone].icon}`}>
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] ${TONE[t.tone].icon}`}>
         <Icon className="h-5 w-5" />
       </span>
       <span className="min-w-0 flex-1 leading-tight">
