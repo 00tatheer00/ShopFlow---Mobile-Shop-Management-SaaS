@@ -143,7 +143,7 @@ export function AdminShell({ user, children }: AdminShellProps) {
               </button>
             </form>
           </div>
-          <p className="px-2 pt-1 text-xs text-muted-foreground">ShopFlow v{CURRENT_APP_VERSION.version}<span className="block text-[10px] opacity-60">Software by Tech For Edge · 0327-5792600</span></p>
+          <p className="px-2 pt-1 text-xs text-muted-foreground">ShopFlow v{CURRENT_APP_VERSION.version}<span className="block text-[10px] opacity-60">Software by Tech4Edges · 03275792600</span></p>
         </div>
       </aside>
 

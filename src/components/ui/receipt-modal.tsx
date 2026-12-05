@@ -255,7 +255,7 @@ export function ReceiptModal({ open, onClose, data }: ReceiptModalProps) {
           {/* Footer */}
           <div className="mt-3 border-t-2 border-black pt-2 text-center">
             <p className={`font-extrabold ${small ? 'text-xs' : 'text-base'}`}>Thank You! <span className="font-semibold">For your trust</span></p>
-            <p className="mt-1.5 text-[8px] text-gray-400">Software by Tech For Edge · 0327-5792600</p>
+            <p className="mt-1.5 text-[8px] text-gray-400">Software by Tech4Edges · 03275792600</p>
             {data.footerNote && (
               <p className="mt-1 whitespace-pre-line font-urdu leading-relaxed" dir="auto">
                 {data.footerNote}
@@ -488,7 +488,7 @@ function TaxBill({
 
             <div className="space-y-1 text-center font-sans">
         <p className="text-[11px] font-bold">Thank you for shopping with us!</p>
-        <p className="text-[8px] text-gray-400">Software by Tech For Edge · 0327-5792600</p>
+        <p className="text-[8px] text-gray-400">Software by Tech4Edges · 03275792600</p>
         {data.footerNote && (
           <p className="whitespace-pre-line font-urdu text-[10px] leading-relaxed" dir="auto">
             {data.footerNote}

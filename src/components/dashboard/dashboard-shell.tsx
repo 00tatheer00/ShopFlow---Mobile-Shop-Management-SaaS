@@ -285,7 +285,7 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
               .filter((m) => m.shortcut)
               .map((m) => `${m.shortcut} ${m.label}`)
               .join(' · ')}
-            <span className="block text-[10px] font-normal opacity-60">Software by Tech For Edge · 0327-5792600</span>
+            <span className="block text-[10px] font-normal opacity-60">Software by Tech4Edges · 03275792600</span>
           </footer>
         )}
       </main>
@@ -368,7 +368,7 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
                 </button>
               </form>
             </div>
-            <p className="pb-3 text-center text-xs text-muted-foreground">ShopFlow v{CURRENT_APP_VERSION.version}<span className="block text-[10px] opacity-60">Software by Tech For Edge · 0327-5792600</span></p>
+            <p className="pb-3 text-center text-xs text-muted-foreground">ShopFlow v{CURRENT_APP_VERSION.version}<span className="block text-[10px] opacity-60">Software by Tech4Edges · 03275792600</span></p>
           </div>
         </div>
       )}
