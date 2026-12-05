@@ -909,3 +909,43 @@ export async function setShopOwnerPasswordAction(shopId: string, newPassword: st
 
   return { success: true };
 }
+
+/**
+ * Branches: give an existing shop owner access to this shop too.
+ * They then switch between their shops from the profile menu.
+ */
+export async function linkOwnerToShopAction(shopId: string, email: string) {
+  await requireSuperAdmin();
+  const admin = getAdminClient();
+  if (!admin) return { error: 'Service role key is not configured (SUPABASE_SERVICE_ROLE_KEY).' };
+  const clean = email.trim().toLowerCase();
+  if (!/^\S+@\S+\.\S+$/.test(clean)) return { error: 'Please enter a valid email.' };
+
+  const { data: shop } = await admin.from('shops').select('id, name, deleted_at').eq('id', shopId).maybeSingle();
+  if (!shop || shop.deleted_at) return { error: 'Shop not found.' };
+  const { data: profile } = await admin.from('profiles').select('id, full_name').ilike('email', clean).maybeSingle();
+  if (!profile) return { error: 'No account with this email. The owner must already have a ShopFlow login.' };
+  const { data: roles } = await admin.from('shop_users').select('role').eq('user_id', profile.id);
+  if ((roles || []).some((r) => r.role === 'super_admin')) return { error: 'A super admin cannot be a shop owner.' };
+
+  const { error } = await admin
+    .from('shop_users')
+    .upsert({ shop_id: shopId, user_id: profile.id, role: 'shop_owner', is_active: true }, { onConflict: 'shop_id,user_id' });
+  if (error) return { error: 'Could not link the owner: ' + error.message };
+
+  revalidatePath(`/admin/shops/${shopId}`);
+  return { success: true, name: profile.full_name || clean };
+}
+
+/** Fee lock: let a locked shop sell again for a few days (shops.unlock_until). */
+export async function unlockShopAction(shopId: string, days: number) {
+  await requireSuperAdmin();
+  const admin = getAdminClient();
+  if (!admin) return { error: 'Service role key is not configured (SUPABASE_SERVICE_ROLE_KEY).' };
+  const d = Math.min(Math.max(Math.floor(days), 0), 60);
+  const until = new Date(Date.now() + 5 * 3600e3 + d * 86400e3).toISOString().slice(0, 10);
+  const { error } = await admin.from('shops').update({ unlock_until: d === 0 ? null : until }).eq('id', shopId);
+  if (error) return { error: /unlock_until/.test(error.message) ? 'Run SQL 026 first.' : 'Could not update the shop.' };
+  revalidatePath(`/admin/shops/${shopId}`);
+  return { success: true, until: d === 0 ? null : until };
+}

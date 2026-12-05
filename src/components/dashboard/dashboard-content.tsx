@@ -29,6 +29,8 @@ import { formatPKR } from '@/lib/types';
 import { SHOPFLOW_PAYMENT_CHANNELS } from '@/lib/payment-channels';
 import { Ur } from '@/components/ui/urdu';
 import { SubscriptionBanner } from './subscription-banner';
+import { LockedNotice } from './locked-notice';
+import { SetupGuide } from './setup-guide';
 import { toast } from 'sonner';
 import { hasPermission } from '@/lib/permissions';
 
@@ -39,9 +41,12 @@ interface DashboardContentProps {
   subscription?: ShopSubscription | null;
   /** Current hour in Pakistan, computed on the server (no hydration mismatch) */
   pktHour: number;
+  locked?: boolean;
+  showSetup?: boolean;
+  shopName?: string;
 }
 
-export function DashboardContent({ metrics, userName, role, subscription, pktHour }: DashboardContentProps) {
+export function DashboardContent({ metrics, userName, role, subscription, pktHour, locked = false, showSetup = false, shopName = '' }: DashboardContentProps) {
   const [showPay, setShowPay] = useState(false);
   const firstName = userName.split(' ')[0] || userName;
   const canManage = role === 'shop_owner' || role === 'manager';
@@ -98,6 +103,8 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
       </header>
 
       {isOwner && <SubscriptionBanner subscription={subscription} onPayNow={() => setShowPay(true)} />}
+      {locked && <LockedNotice compact />}
+      {showSetup && <SetupGuide shopName={shopName} />}
 
       {/* ================= Today ================= */}
       <section aria-labelledby="today-h" className="space-y-2.5">

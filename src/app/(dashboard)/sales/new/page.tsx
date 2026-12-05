@@ -4,6 +4,8 @@ import { hasPermission } from '@/lib/permissions';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { InvoiceForm, type FormProduct } from '../invoice/invoice-form';
+import { isShopLocked } from '@/lib/shop-lock';
+import { LockedNotice } from '@/components/dashboard/locked-notice';
 
 export const metadata: Metadata = { title: 'New Sale' };
 
@@ -12,6 +14,7 @@ export default async function NewSalePage() {
   if (!hasPermission(user.role, 'sales:create')) redirect('/dashboard');
   const supabase = await createClient();
   const shopId = user.shop_id!;
+  if (await isShopLocked(supabase, shopId)) return <LockedNotice />;
 
   const [{ data: products }, { data: shop }, { data: settings }] = await Promise.all([
     supabase

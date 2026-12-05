@@ -8,7 +8,7 @@ const AUTH_ROUTES = ['/login', '/forgot-password'];
 // - /reset-password: the email link must work even if a session cookie exists
 // - /offline: precached by the service worker for every visitor
 // - /shop-suspended, /unauthorized: shown to users who cannot use the app
-const OPEN_ROUTES = ['/reset-password', '/privacy', '/terms', '/offline', '/shop-suspended', '/unauthorized'];
+const OPEN_ROUTES = ['/api/cron', '/reset-password', '/privacy', '/terms', '/offline', '/shop-suspended', '/unauthorized'];
 
 // Files that must never be redirected to /login (PWA would break for logged-out visitors)
 const OPEN_FILES = ['/manifest.json', '/sw.js', '/robots.txt', '/sitemap.xml', '/favicon.ico', '/api/version'];

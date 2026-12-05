@@ -9,15 +9,17 @@ export interface AppVersionInfo {
 
 // Current Production Release Version of ShopFlow
 export const CURRENT_APP_VERSION: AppVersionInfo = {
-  version: '2.2.0',
+  version: '2.3.0',
   buildId: '20261201-invoice-form-v1',
   releaseDate: '2026-11-30',
-  title: 'New Add Product with photos',
+  title: 'Returns, discount, Excel import and more',
   highlights: [
-    'Add a photo to every phone',
-    'New Add Product: storage, RAM, colour, PTA, condition, warranty',
-    'Add IMEIs while adding a phone',
-    'New Sale fills phone details from the product',
+    'Return or exchange items from Sales Record',
+    'Discount on New Sale (owner sets the cashier limit)',
+    'Import stock and customers from Excel; download your data',
+    'IMEI Check: when sold, to whom, warranty left',
+    'Bill on WhatsApp; day summary to the owner',
+    'Unsaved bill is kept if the internet goes',
   ],
   urgent: false,
 };

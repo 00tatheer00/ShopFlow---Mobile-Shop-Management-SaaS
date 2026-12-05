@@ -24,6 +24,7 @@ import { PageHeader } from '@/components/ui/kit';
 import { formatPKR } from '@/lib/types';
 import type { DaySummary } from '@/lib/day-summary';
 import { closeDay } from './actions';
+import { waLink } from '@/lib/whatsapp';
 
 export interface ClosingRow {
   id: string;
@@ -53,6 +54,7 @@ interface Props {
   lastCounted: number | null;
   shopName: string;
   setupMissing: boolean;
+  ownerWhatsapp?: string | null;
 }
 
 const prettyDate = (d: string) =>
@@ -76,7 +78,7 @@ function DiffBadge({ diff, big = false }: { diff: number; big?: boolean }) {
   return <span className={`inline-flex items-center gap-1 rounded-full bg-amber-100 font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300 ${cls}`}>Extra {formatPKR(diff)}</span>;
 }
 
-export function DayEndClient({ date, today, canManage, summary, closing, history, lastCounted, shopName, setupMissing }: Props) {
+export function DayEndClient({ date, today, canManage, summary, closing, history, lastCounted, shopName, setupMissing, ownerWhatsapp }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [editing, setEditing] = useState(!closing);
@@ -278,8 +280,8 @@ export function DayEndClient({ date, today, canManage, summary, closing, history
               </p>
             )}
             <div className="mt-4 flex flex-wrap gap-2 print:hidden">
-              <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" className="btn btn-success">
-                <MessageCircle className="h-4 w-4" /> Send on WhatsApp
+              <a href={waLink(shareText, ownerWhatsapp)} target="_blank" rel="noopener noreferrer" className="btn btn-success">
+                <MessageCircle className="h-4 w-4" /> {ownerWhatsapp ? 'Send to owner' : 'Send on WhatsApp'}
               </a>
               <button type="button" onClick={() => window.print()} className="btn btn-outline"><Printer className="h-4 w-4" /> Print</button>
               {canManage && (

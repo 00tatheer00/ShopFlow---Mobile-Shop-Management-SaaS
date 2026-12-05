@@ -29,6 +29,8 @@ import {
   softDeleteShopAction,
   restoreShopAction,
   setShopOwnerPasswordAction,
+  linkOwnerToShopAction,
+  unlockShopAction,
 } from '@/app/admin/actions';
 import type { Shop, Plan } from '@/lib/types';
 import { formatPKR } from '@/lib/types';
@@ -504,6 +506,11 @@ export function ShopDetailsClient({
         </div>
       </div>
 
+      <div className="grid gap-4 md:grid-cols-2">
+        <BranchOwnerCard shopId={shop.id} />
+        <FeeLockCard shopId={shop.id} unlockUntil={(shop as { unlock_until?: string | null }).unlock_until ?? null} />
+      </div>
+
       {/* Subscription & Plan Card */}
       <div className="rounded-2xl border border-border bg-card p-6 shadow-xs space-y-4">
         <div className="flex items-center justify-between border-b border-border pb-3">
@@ -775,6 +782,64 @@ export function ShopDetailsClient({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function BranchOwnerCard({ shopId }: { shopId: string }) {
+  const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  return (
+    <div className="rounded-xl border border-border bg-card p-5 shadow-xs">
+      <h2 className="text-sm font-bold text-foreground">Branch: add an existing owner</h2>
+      <p className="mt-0.5 text-xs text-muted-foreground">
+        If one owner has several shops, enter their login email. They will switch between shops from their profile menu.
+      </p>
+      <form
+        className="mt-3 flex flex-wrap gap-2"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          setMsg(null);
+          const res = await linkOwnerToShopAction(shopId, email);
+          setBusy(false);
+          setMsg(res.error ? { ok: false, text: res.error } : { ok: true, text: `${res.name} can now open this shop.` });
+          if (!res.error) setEmail('');
+        }}
+      >
+        <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="owner@email.com" className="field h-10 min-h-10 max-w-sm flex-1" />
+        <button type="submit" disabled={busy} className="btn btn-primary h-10 min-h-10">
+          {busy ? 'Adding…' : 'Add owner'}
+        </button>
+      </form>
+      {msg && <p className={`mt-2 text-xs font-semibold ${msg.ok ? 'text-emerald-600' : 'text-rose-600'}`}>{msg.text}</p>}
+    </div>
+  );
+}
+
+function FeeLockCard({ shopId, unlockUntil }: { shopId: string; unlockUntil: string | null }) {
+  const [until, setUntil] = useState(unlockUntil);
+  const [busy, setBusy] = useState(false);
+  async function give(days: number) {
+    setBusy(true);
+    const res = await unlockShopAction(shopId, days);
+    setBusy(false);
+    if (res.error) alert(res.error);
+    else setUntil(res.until ?? null);
+  }
+  return (
+    <div className="rounded-xl border border-border bg-card p-5 shadow-xs">
+      <h2 className="text-sm font-bold text-foreground">Fee lock</h2>
+      <p className="mt-0.5 text-xs text-muted-foreground">
+        A shop becomes read-only when a monthly bill is unpaid 7 days after its due date. Give extra days if they promised to pay.
+      </p>
+      <p className="mt-2 text-sm font-semibold text-foreground">{until ? `Extra days until ${until}` : 'No extra days given'}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" disabled={busy} onClick={() => give(3)} className="btn btn-outline h-9 min-h-9">+3 days</button>
+        <button type="button" disabled={busy} onClick={() => give(7)} className="btn btn-outline h-9 min-h-9">+7 days</button>
+        {until && <button type="button" disabled={busy} onClick={() => give(0)} className="btn btn-outline h-9 min-h-9 text-destructive">Remove</button>}
+      </div>
     </div>
   );
 }

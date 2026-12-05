@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Printer, X, ReceiptText } from 'lucide-react';
+import { Printer, X, ReceiptText, MessageCircle } from 'lucide-react';
+import { waLink } from '@/lib/whatsapp';
 
 export interface ReceiptItem {
   id: string;
@@ -269,6 +270,9 @@ export function ReceiptModal({ open, onClose, data }: ReceiptModalProps) {
           <button type="button" onClick={() => printBill(paper)} className="btn btn-primary h-11 flex-1 justify-center">
             <Printer className="h-4 w-4" /> Print bill
           </button>
+          <a href={waLink(billText(data, cashPaid, onlinePaid, onlineLabel), data.customerPhone)} target="_blank" rel="noopener noreferrer" className="btn btn-success h-11">
+            <MessageCircle className="h-4 w-4" /> WhatsApp
+          </a>
           <button type="button" onClick={onClose} className="btn btn-outline h-11">
             Close
           </button>
@@ -358,6 +362,28 @@ html body #fbr-invoice[class] * { visibility: visible !important; }
     });
   };
   frame.srcdoc = html;
+}
+
+/** Plain-text bill for WhatsApp. */
+function billText(d: ReceiptData, cash: number, online: number, onlineLabel: string): string {
+  const r = (p: number) => `Rs ${Math.round(p / 100).toLocaleString('en-PK')}`;
+  return [
+    `*${d.shopName}*`,
+    d.shopPhone ? `📞 ${d.shopPhone}` : '',
+    `Invoice ${d.invoiceNumber} · ${d.date}`,
+    d.customerName ? `Customer: ${d.customerName}` : '',
+    '',
+    ...d.items.map((i) => `• ${i.name}${i.details ? ` (${i.details})` : ''}${i.imei ? `\n  IMEI ${i.imei}` : ''}\n  ${i.quantity} × ${r(i.unit_price)} = ${r(i.total_price)}`),
+    '',
+    d.discount > 0 ? `Discount: ${r(d.discount)}` : '',
+    `*Total: ${r(d.totalAmount)}*`,
+    cash > 0 ? `Cash: ${r(cash)}` : '',
+    online > 0 ? `${onlineLabel}: ${r(online)}` : '',
+    d.footerNote ? `\n${d.footerNote}` : '',
+    '\nShukriya! Thank you for your trust.',
+  ]
+    .filter((l) => l !== '')
+    .join('\n');
 }
 
 function TotalRow({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {

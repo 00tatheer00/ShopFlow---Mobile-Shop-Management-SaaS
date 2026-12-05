@@ -80,7 +80,17 @@ export async function createSale(payload: CreateSalePayload): Promise<SaleResult
   const amountPaidPaisas = toPaisas(data.amount_paid);
 
   // Udhaar (credit) is switched off: every bill must be paid in full.
-  const billTotal = items.reduce((sum, i) => sum + i.quantity * i.unit_price, 0) - discountPaisas;
+  const billSubtotal = items.reduce((sum, i) => sum + i.quantity * i.unit_price, 0);
+  const billTotal = billSubtotal - discountPaisas;
+  if (discountPaisas > billSubtotal) return { error: 'Discount cannot be more than the bill.' };
+  if (discountPaisas > 0 && user.role === 'cashier') {
+    // Owner decides how much discount a cashier may give (Bill & Printing settings)
+    const { data: st } = await supabase.from('shop_settings').select('*').eq('shop_id', shopId).maybeSingle();
+    const maxPct = Number((st as { max_discount_percent?: number } | null)?.max_discount_percent ?? 10);
+    if (discountPaisas > Math.floor((billSubtotal * maxPct) / 100)) {
+      return { error: `Cashier can give at most ${maxPct}% discount. Ask the owner for more.` };
+    }
+  }
   if (amountPaidPaisas < billTotal) {
     return { error: 'Please take the full amount — udhaar is not available. (پوری رقم لیں)' };
   }
@@ -530,6 +540,7 @@ export interface InvoiceFormPayload {
   cash_amount: number; // rupees
   online_amount: number; // rupees
   online_method: 'easypaisa' | 'jazzcash' | 'bank_transfer' | 'other';
+  discount?: number; // rupees
   idempotency_key: string;
 }
 
@@ -589,7 +600,7 @@ export async function createInvoiceSale(payload: InvoiceFormPayload): Promise<Sa
       color: i.color || '',
       pta_status: i.pta_status || '',
     })),
-    discount: 0,
+    discount: Math.max(0, Number(payload.discount) || 0),
     payment_method: online > 0 ? payload.online_method : 'cash',
     amount_paid: cash + online,
     cash_amount: cash,
@@ -599,4 +610,47 @@ export async function createInvoiceSale(payload: InvoiceFormPayload): Promise<Sa
     idempotency_key: payload.idempotency_key,
   });
   return res.success ? { ...res, customerId } : res;
+}
+
+/**
+ * Return some or all items of a bill (exchange = return + new sale).
+ * Runs in one database transaction (process_return, SQL 026): stock and IMEIs
+ * go back, and the refund is written to the payments ledger.
+ */
+export async function returnSale(payload: {
+  saleId: string;
+  items: { sale_item_id: string; quantity: number }[];
+  refundMethod: 'cash' | 'easypaisa' | 'jazzcash' | 'bank_transfer' | 'other';
+  refundAmount?: number | null; // rupees; empty = full value of the returned items
+  reason?: string;
+}) {
+  const user = await requireShopAccess();
+  if (user.role !== 'shop_owner' && user.role !== 'manager') {
+    return { error: 'Only the owner or manager can take a return.' };
+  }
+  const items = (payload.items || [])
+    .map((i) => ({ sale_item_id: i.sale_item_id, quantity: Math.floor(Number(i.quantity) || 0) }))
+    .filter((i) => i.quantity > 0 && /^[0-9a-f-]{36}$/i.test(i.sale_item_id));
+  if (!items.length) return { error: 'Choose at least one item to return.' };
+  if (!['cash', 'easypaisa', 'jazzcash', 'bank_transfer', 'other'].includes(payload.refundMethod)) {
+    return { error: 'Choose how the money is given back.' };
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('process_return', {
+    p_sale_id: payload.saleId,
+    p_items: items,
+    p_refund_method: payload.refundMethod,
+    p_refund_amount:
+      payload.refundAmount === null || payload.refundAmount === undefined || Number.isNaN(Number(payload.refundAmount))
+        ? null
+        : toPaisas(Math.max(0, Number(payload.refundAmount))),
+    p_reason: (payload.reason || '').slice(0, 300) || null,
+  });
+  if (error) {
+    if (isMissingFunction(error)) return { error: 'Returns need the latest database update (SQL 026).' };
+    return { error: error.message || 'Could not save the return.' };
+  }
+  revalidateSalePaths();
+  const res = data as { refund: number; worth: number };
+  return { success: true, refund: res.refund, worth: res.worth };
 }

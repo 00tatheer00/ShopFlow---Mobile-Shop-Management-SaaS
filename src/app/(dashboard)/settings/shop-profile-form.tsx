@@ -73,6 +73,19 @@ export function ShopProfileForm({ shop }: ShopProfileFormProps) {
 
       <ShopLogoCard shopName={shop.name} logoUrl={shop.logo_url} />
 
+      <section className="rounded-xl border border-border bg-card p-6" aria-labelledby="data-h">
+        <h2 id="data-h" className="text-base font-semibold text-foreground">
+          Your data <span className="font-urdu text-sm font-normal text-muted-foreground">آپ کا ڈیٹا</span>
+        </h2>
+        <p className="mt-0.5 text-sm text-muted-foreground">Download everything as Excel (CSV) files. Your data always belongs to you.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {[['sales', 'All sales'], ['products', 'Stock'], ['imeis', 'IMEIs'], ['customers', 'Customers']].map(([k, t]) => (
+            <a key={k} href={`/api/export/${k}`} className="btn btn-outline">{t}</a>
+          ))}
+          <a href="/products/import" className="btn btn-outline">Import from Excel</a>
+        </div>
+      </section>
+
       <form onSubmit={handleSubmit} className="rounded-xl border border-border bg-card p-6 space-y-4">
         <div>
           <label className="block text-xs font-semibold text-foreground mb-1">

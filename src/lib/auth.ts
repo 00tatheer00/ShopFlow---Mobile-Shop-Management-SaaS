@@ -29,22 +29,33 @@ export const getAuthUser = cache(async (): Promise<AuthUser> => {
   // RLS edge cases (super admins have no shop) and joins the shop in one query.
   const db = getAdminClient() ?? supabase;
 
-  const [{ data: membership }, { data: profile }] = await Promise.all([
+  // All memberships + the chosen branch in one round trip. The active shop
+  // follows profiles.active_shop_id, exactly like get_user_shop_id() in SQL.
+  const [{ data: memberships }, { data: profile }] = await Promise.all([
     db
       .from('shop_users')
-      .select('role, shop_id, shops:shop_id (id, name, slug, city, status, logo_url, deleted_at)')
+      .select('role, shop_id, created_at, shops:shop_id (id, name, slug, city, status, logo_url, deleted_at)')
       .eq('user_id', userId)
       .eq('is_active', true)
       .order('created_at', { ascending: true })
-      .limit(1)
-      .maybeSingle(),
-    db.from('profiles').select('full_name, email').eq('id', userId).maybeSingle(),
+      .limit(50),
+    db.from('profiles').select('*').eq('id', userId).maybeSingle(),
   ]);
+  type Row = { role: string; shop_id: string | null; shops: unknown };
+  const shopOf = (m: Row) =>
+    (Array.isArray(m.shops) ? m.shops[0] : m.shops) as
+      | { id: string; name: string; slug: string; city: string; status: string; logo_url?: string | null; deleted_at?: string | null }
+      | null
+      | undefined;
+  const usable = ((memberships || []) as Row[]).filter((m) => !m.shop_id || !shopOf(m)?.deleted_at);
+  const activeId = (profile as { active_shop_id?: string | null } | null)?.active_shop_id || null;
+  const membership = usable.find((m) => m.shop_id && m.shop_id === activeId) || usable[0] || null;
+  const branchList = usable
+    .map((m) => shopOf(m))
+    .filter((x): x is NonNullable<typeof x> => Boolean(x))
+    .map((x) => ({ id: x.id, name: x.name, city: x.city }));
 
-  const rawShop = (Array.isArray(membership?.shops) ? membership?.shops[0] : membership?.shops) as
-    | { id: string; name: string; slug: string; city: string; status: string; logo_url?: string | null; deleted_at?: string | null }
-    | null
-    | undefined;
+  const rawShop = membership ? shopOf(membership) : undefined;
 
   let shop: AuthUser['shop'] = undefined;
   if (rawShop) {
@@ -60,6 +71,7 @@ export const getAuthUser = cache(async (): Promise<AuthUser> => {
     role: ((membership?.role as UserRole) || 'cashier'),
     shop_id: membership?.shop_id || null,
     shop,
+    shops: branchList.length > 1 ? branchList : undefined,
   };
 });
 

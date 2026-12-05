@@ -56,6 +56,7 @@ export default async function AdminDashboardPage() {
   const { error: invoiceError } = await db.from('sale_items').select('pta_status').limit(1);
   const { error: billStyleError } = await db.from('shop_settings').select('receipt_style').limit(1);
   const { error: productDetailsError } = await db.from('products').select('image_url').limit(1);
+  const { error: returnsError } = await db.from('sale_returns').select('id', { head: true, count: 'exact' }).limit(1);
   const planOk = (planRows ?? []).length > 0 && (planRows ?? []).every((r) => r.price === SUBSCRIPTION_PRICE_PAISAS);
   const checks = [
     { ok: Boolean(adminClient), label: 'Service role key', fix: 'Add SUPABASE_SERVICE_ROLE_KEY in Vercel → Settings → Environment Variables, then redeploy. Needed to create shops and reset passwords.' },
@@ -66,6 +67,8 @@ export default async function AdminDashboardPage() {
     { ok: !invoiceError, label: 'Bill phone details & cash+online (SQL 023)', fix: 'Run supabase/migrations/023_invoice_phone_details.sql in the Supabase SQL Editor.' },
     { ok: !billStyleError, label: 'Bill styles & NTN/STRN (SQL 024)', fix: 'Run supabase/migrations/024_bill_styles.sql in the Supabase SQL Editor.' },
     { ok: !productDetailsError, label: 'Product photo & details (SQL 025)', fix: 'Run supabase/migrations/025_product_details_and_photo.sql in the Supabase SQL Editor.' },
+    { ok: !returnsError, label: 'Returns, fee lock & branches (SQL 026)', fix: 'Run supabase/migrations/026_returns_lock_branches.sql in the Supabase SQL Editor.' },
+    { ok: Boolean(process.env.CRON_SECRET), label: 'Automatic monthly bills (CRON_SECRET)', fix: 'Add CRON_SECRET (any long random text) in Vercel → Settings → Environment Variables, then redeploy.' },
   ];
 
   // 2. Fetch recent shops (limit 5, non-trashed)

@@ -92,7 +92,17 @@ export async function updateShopPreferences(formData: FormData) {
     tax_ntn: taxId('tax_ntn'),
     tax_strn: taxId('tax_strn'),
   };
-  let { error } = await client.from('shop_settings').upsert({ ...row, ...extras }, { onConflict: 'shop_id' });
+  const maxPct = Number(formData.get('max_discount_percent'));
+  const wa = String(formData.get('owner_whatsapp') || '').replace(/[^\d+]/g, '').slice(0, 20);
+  const extras026 = {
+    max_discount_percent: Number.isFinite(maxPct) ? Math.min(100, Math.max(0, Math.round(maxPct))) : 10,
+    owner_whatsapp: wa || null,
+  };
+  let { error } = await client.from('shop_settings').upsert({ ...row, ...extras, ...extras026 }, { onConflict: 'shop_id' });
+  // Older database without SQL 026: save without the new fields
+  if (error && /max_discount_percent|owner_whatsapp/.test(error.message)) {
+    ({ error } = await client.from('shop_settings').upsert({ ...row, ...extras }, { onConflict: 'shop_id' }));
+  }
   // Older database without the newer columns (SQL 023/024): save what it has.
   if (error && /receipt_style|tax_ntn|tax_strn/.test(error.message)) {
     ({ error } = await client
@@ -389,5 +399,27 @@ export async function removeShopLogo() {
   await removeOldLogos(admin, shopId);
   revalidatePath('/settings');
   revalidatePath('/', 'layout');
+  return { success: true };
+}
+
+/** First-login setup guide: save bill basics and mark the guide as done. */
+export async function completeOnboarding(formData: FormData) {
+  const user = await requireRole(['shop_owner', 'manager']);
+  const client = getAdminClient() ?? (await createClient());
+  const v = (k: string, max: number) => String(formData.get(k) || '').trim().slice(0, max) || null;
+  const row: Record<string, unknown> = { shop_id: user.shop_id!, onboarding_done: true };
+  if (formData.get('skip') !== '1') {
+    Object.assign(row, {
+      receipt_header: v('receipt_header', 200),
+      receipt_phones: v('receipt_phones', 150),
+      receipt_footer: v('receipt_footer', 500),
+      receipt_style: formData.get('receipt_style') === 'tax' ? 'tax' : 'shop',
+      owner_whatsapp: String(formData.get('owner_whatsapp') || '').replace(/[^\d+]/g, '').slice(0, 20) || null,
+    });
+  }
+  const { error } = await client.from('shop_settings').upsert(row, { onConflict: 'shop_id' });
+  if (error) return { error: /onboarding_done|owner_whatsapp|receipt_/.test(error.message) ? 'Run the latest database update (SQL 026).' : 'Could not save. Please try again.' };
+  revalidatePath('/dashboard');
+  revalidatePath('/settings/preferences');
   return { success: true };
 }

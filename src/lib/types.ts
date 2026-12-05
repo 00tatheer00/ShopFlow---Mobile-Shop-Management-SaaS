@@ -412,6 +412,8 @@ export interface AuthUser {
   role: UserRole;
   shop_id: string | null;
   shop?: Shop;
+  /** Every shop this user can open (branches); only filled when more than one. */
+  shops?: { id: string; name: string; city: string }[];
 }
 
 // ---- Currency Helper ----

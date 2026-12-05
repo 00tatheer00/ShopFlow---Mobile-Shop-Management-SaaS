@@ -17,7 +17,7 @@ export default async function DayEndPage(props: { searchParams: Promise<{ date?:
   const { date: asked } = await props.searchParams;
   const date = canManage && isValidDateStr(asked) && asked <= today ? asked : today;
 
-  const [summary, closingRes, historyRes] = await Promise.all([
+  const [summary, closingRes, historyRes, { data: dayEndSettings }] = await Promise.all([
     computeDaySummary(supabase, shopId, date),
     supabase.from('day_closings').select('*').eq('shop_id', shopId).eq('business_date', date).maybeSingle(),
     supabase
@@ -26,6 +26,7 @@ export default async function DayEndPage(props: { searchParams: Promise<{ date?:
       .eq('shop_id', shopId)
       .order('business_date', { ascending: false })
       .limit(canManage ? 31 : 2),
+    supabase.from('shop_settings').select('*').eq('shop_id', shopId).maybeSingle(),
   ]);
   const setupMissing = Boolean(closingRes.error && /day_closings|schema cache|does not exist/i.test(closingRes.error.message));
 
@@ -52,6 +53,7 @@ export default async function DayEndPage(props: { searchParams: Promise<{ date?:
       history={canManage ? history : []}
       lastCounted={lastBefore?.counted_cash ?? null}
       shopName={user.shop?.name || 'Shop'}
+      ownerWhatsapp={(dayEndSettings as { owner_whatsapp?: string | null } | null)?.owner_whatsapp || null}
       setupMissing={setupMissing}
     />
   );

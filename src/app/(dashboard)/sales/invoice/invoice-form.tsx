@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { toast } from 'sonner';
 import { MapPin, Phone, Plus, Trash2, Loader2, Printer, RotateCcw, Store, Search } from 'lucide-react';
 import { ReceiptModal, type ReceiptData } from '@/components/ui/receipt-modal';
@@ -72,6 +72,8 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
   const [otherColour, setOtherColour] = useState('');
   const [pta, setPta] = useState<Pta>('');
   const [cashInput, setCashInput] = useState('');
+  const [discountInput, setDiscountInput] = useState('');
+  const [discountMode, setDiscountMode] = useState<'rs' | 'percent'>('rs');
   const [onlineInput, setOnlineInput] = useState('');
   const [method, setMethod] = useState<OnlineMethod>('easypaisa');
   const [error, setError] = useState<string | null>(null);
@@ -79,6 +81,70 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
   const [pending, startTransition] = useTransition();
   const nameRef = useRef<HTMLInputElement>(null);
+
+  // ---- Draft autosave: a bad connection or a refresh never loses the bill ----
+  const DRAFT_KEY = `sf_invoice_draft_${shop.name}`;
+  const draft = { customerName, customerPhone, rows, detailsFor, imeiText, imeiId, storage, colour, otherColour, pta, cashInput, onlineInput, method, discountInput, discountMode, txKey };
+  const hasContent = Boolean(customerName || customerPhone || rows.some((r) => r.productId || r.query));
+  const draftJson = JSON.stringify(draft);
+  useEffect(() => {
+    try {
+      if (hasContent) localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: Date.now(), d: JSON.parse(draftJson) }));
+    } catch {
+      /* storage blocked: nothing to do */
+    }
+  }, [DRAFT_KEY, draftJson, hasContent]);
+  const [draftDismissed, setDraftDismissed] = useState(false);
+  const savedDraft = useSyncExternalStore(
+    () => () => {},
+    () => {
+      try {
+        const raw = localStorage.getItem(DRAFT_KEY);
+        if (!raw) return null;
+        const at = Number((JSON.parse(raw) as { at?: number }).at) || 0;
+        return Date.now() - at < 24 * 3600e3 ? raw : null; // drafts older than a day are ignored
+      } catch {
+        return null;
+      }
+    },
+    () => null
+  );
+  const restorable = !draftDismissed && !hasContent && savedDraft ? (() => {
+    try {
+      const v = JSON.parse(savedDraft) as { at: number; d: typeof draft };
+      return v.d.rows?.some((r) => r.productId) ? v.d : null;
+    } catch {
+      return null;
+    }
+  })() : null;
+  function restoreDraft() {
+    if (!restorable) return;
+    const d = restorable;
+    setCustomerName(d.customerName || '');
+    setCustomerPhone(d.customerPhone || '');
+    setRows(d.rows?.length ? d.rows : [blankRow()]);
+    setDetailsFor(d.detailsFor || '');
+    setImeiText(d.imeiText || '');
+    setImeiId(d.imeiId || '');
+    setStorage(d.storage || '');
+    setColour(d.colour || '');
+    setOtherColour(d.otherColour || '');
+    setPta(d.pta || '');
+    setCashInput(d.cashInput || '');
+    setOnlineInput(d.onlineInput || '');
+    setMethod(d.method || 'easypaisa');
+    setDiscountInput(d.discountInput || '');
+    setDiscountMode(d.discountMode || 'rs');
+    if (d.txKey) setTxKey(d.txKey); // same key: a sale that did reach the server is never saved twice
+    setDraftDismissed(true);
+  }
+  function clearDraft() {
+    try {
+      localStorage.removeItem(DRAFT_KEY);
+    } catch {
+      /* ignore */
+    }
+  }
 
   const today = useMemo(
     () => new Date().toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Karachi' }),
@@ -92,7 +158,10 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
     const price = Math.max(0, Number(r.price) || 0);
     return { ...r, product: p, qtyN: qty, priceN: price, amount: qty * price };
   });
-  const total = lines.reduce((s, l) => s + (l.product ? l.amount : 0), 0);
+  const subtotal = lines.reduce((s, l) => s + (l.product ? l.amount : 0), 0);
+  const discountRaw = Math.max(0, Number(discountInput) || 0);
+  const discount = Math.min(subtotal, Math.round(discountMode === 'percent' ? (subtotal * Math.min(discountRaw, 100)) / 100 : discountRaw));
+  const total = subtotal - discount;
   const online = Math.max(0, Number(onlineInput) || 0);
   const cash = cashInput.trim() === '' ? Math.max(0, total - online) : Math.max(0, Number(cashInput) || 0);
   const balance = total - cash - online;
@@ -130,6 +199,8 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
   }
 
   function reset() {
+    clearDraft();
+    setDraftDismissed(true);
     setCustomerName('');
     setCustomerPhone('');
     setRows([blankRow()]);
@@ -142,6 +213,7 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
     setPta('');
     setCashInput('');
     setOnlineInput('');
+    setDiscountInput('');
     setError(null);
     setTxKey(newTx());
     setTimeout(() => nameRef.current?.focus(), 50);
@@ -150,6 +222,9 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return setError('No internet. The bill is kept on this screen — press Save again when the internet is back. (انٹرنیٹ نہیں)');
+    }
     const filled = lines.filter((l) => l.product || l.query.trim());
     if (filled.length === 0) return setError('Add at least one item from stock. (کم از کم ایک چیز لکھیں)');
     const bad = filled.find((l) => !l.product);
@@ -193,6 +268,7 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
           cash_amount: cash,
           online_amount: online,
           online_method: method,
+          discount,
           idempotency_key: txKey,
         });
       } catch {
@@ -204,6 +280,7 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
         toast.error('Invoice not saved', { description: res.error });
         return;
       }
+      clearDraft();
       toast.success(`Invoice ${res.invoiceNumber} saved`, { description: 'بل محفوظ ہو گیا' });
       // Update on-screen stock
       setProducts((prev) =>
@@ -250,8 +327,8 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
             details: [it.storage, it.color, it.pta_status ? PTA_LABEL[it.pta_status] : ''].filter(Boolean).join(' · ') || null,
           };
         }),
-        subtotal: Math.round(total * 100),
-        discount: 0,
+        subtotal: Math.round(subtotal * 100),
+        discount: Math.round(discount * 100),
         totalAmount: Math.round(total * 100),
         amountPaid: Math.round(total * 100),
         amountDue: 0,
@@ -312,10 +389,17 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
           </div>
         </div>
 
-        <div className="grid gap-4 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        {restorable && (
+          <div className="mx-3 mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200 sm:mx-4">
+            <span className="flex-1 font-semibold">An unsaved bill was found on this device. <span className="font-urdu font-normal">پچھلا بل محفوظ نہیں ہوا تھا</span></span>
+            <button type="button" onClick={restoreDraft} className="btn btn-primary h-9 min-h-9">Restore bill</button>
+            <button type="button" onClick={() => { clearDraft(); setDraftDismissed(true); }} className="btn btn-outline h-9 min-h-9">Discard</button>
+          </div>
+        )}
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 p-3 sm:p-4 lg:grid-cols-[minmax(0,1fr)_340px]">
           {/* ===== Left: customer, items, phone details ===== */}
           <div className="min-w-0 space-y-3">
-            <div className="grid gap-x-5 gap-y-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-x-5 gap-y-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
               <PaperField label="Customer Name" ur="گاہک کا نام">
                 <input ref={nameRef} value={customerName} onChange={(e) => setCustomerName(e.target.value)} maxLength={100} placeholder="Walk-in customer" className="paper-input" autoFocus />
               </PaperField>
@@ -331,7 +415,7 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
 
             {/* Items table */}
             <div className="relative rounded-lg border-2 border-slate-900 dark:border-slate-600">
-              <div className="grid grid-cols-[minmax(0,1fr)_64px_100px_110px_34px] rounded-t-[6px] bg-slate-900 text-[11px] font-bold uppercase tracking-wider text-white">
+              <div className="grid grid-cols-[minmax(0,1fr)_42px_74px_84px_28px] sm:grid-cols-[minmax(0,1fr)_64px_100px_110px_34px] rounded-t-[6px] bg-slate-900 text-[11px] font-bold uppercase tracking-wider text-white">
                 <span className="px-3 py-2">Description</span>
                 <span className="border-l border-white/20 px-2 py-2 text-center">Qty</span>
                 <span className="border-l border-white/20 px-2 py-2 text-right">Price</span>
@@ -346,7 +430,7 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
                 {lines.map((l) => {
                   const list = openRow === l.key ? matches(l.query) : [];
                   return (
-                    <div key={l.key} className="relative grid grid-cols-[minmax(0,1fr)_64px_100px_110px_34px] border-b border-slate-200 last:border-b-0 dark:border-slate-700">
+                    <div key={l.key} className="relative grid grid-cols-[minmax(0,1fr)_42px_74px_84px_28px] sm:grid-cols-[minmax(0,1fr)_64px_100px_110px_34px] border-b border-slate-200 last:border-b-0 dark:border-slate-700">
                       <div className="relative px-1.5 py-1">
                         <div className="relative">
                           <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
@@ -442,7 +526,7 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
             </div>
 
             {/* Phone details: 2 x 2 like the paper */}
-            <div className="grid gap-2 md:grid-cols-2">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-2 md:grid-cols-2">
               <div className={`flex items-center gap-3 ${cell}`}>
                 <span className="w-12 shrink-0 text-xs font-black uppercase text-slate-700 dark:text-slate-200">IMEI</span>
                 {detailProduct?.is_imei_tracked ? (
@@ -482,8 +566,23 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
           {/* ===== Right: totals + save ===== */}
           <div className="flex flex-col gap-3">
             <div className="overflow-hidden rounded-lg border-2 border-slate-900 dark:border-slate-600">
+              <TotalRow label="DISCOUNT">
+                <div className="flex w-full items-center gap-1.5">
+                  <div className="flex shrink-0 overflow-hidden rounded-md border border-slate-300 dark:border-slate-600">
+                    {(['rs', 'percent'] as const).map((m) => (
+                      <button key={m} type="button" onClick={() => setDiscountMode(m)} className={`h-9 w-9 text-xs font-bold ${discountMode === m ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-white text-slate-600 dark:bg-slate-900 dark:text-slate-300'}`}>
+                        {m === 'rs' ? 'Rs' : '%'}
+                      </button>
+                    ))}
+                  </div>
+                  <input type="number" min={0} value={discountInput} onChange={(e) => setDiscountInput(e.target.value)} placeholder="0" aria-label="Discount" className="h-9 min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2 text-right font-mono text-base font-bold dark:border-slate-600 dark:bg-slate-900" />
+                </div>
+              </TotalRow>
               <TotalRow label="TOTAL">
-                <span className="font-mono text-2xl font-black text-slate-900 dark:text-white">{rs(total)}</span>
+                <span className="text-right">
+                  {discount > 0 && <span className="block font-mono text-xs text-slate-500 line-through">{rs(subtotal)}</span>}
+                  <span className="font-mono text-2xl font-black text-slate-900 dark:text-white">{rs(total)}</span>
+                </span>
               </TotalRow>
               <TotalRow label="CASH PAYMENT">
                 <input type="number" min={0} value={cashInput} onChange={(e) => setCashInput(e.target.value)} placeholder={String(Math.max(0, total - online))} aria-label="Cash payment" className="h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-right font-mono text-base font-bold dark:border-slate-600 dark:bg-slate-900" />
@@ -555,7 +654,7 @@ function PaperField({ label, ur, children }: { label: string; ur: string; childr
 
 function TotalRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[120px_1fr] border-b border-slate-300 last:border-b-0 dark:border-slate-600">
+    <div className="grid grid-cols-[120px_minmax(0,1fr)] border-b border-slate-300 last:border-b-0 dark:border-slate-600">
       <span className="flex items-center bg-slate-900 px-3 text-[11px] font-black tracking-wide text-white dark:bg-black">{label}</span>
       <div className="flex items-center justify-end bg-white px-3 py-2 dark:bg-slate-900">{children}</div>
     </div>

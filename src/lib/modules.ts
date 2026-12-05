@@ -16,6 +16,8 @@ import {
   Printer,
   Store,
   UserPlus,
+  ScanLine,
+  Upload,
   Lock,
   type LucideIcon,
 } from 'lucide-react';
@@ -86,6 +88,8 @@ export const APP_MODULES: AppModule[] = [
     actions: [
       { label: 'All Products', ur: 'تمام مال', href: '/products', icon: List, exact: true },
       { label: 'Add Product', ur: 'نیا مال', href: '/products/new', icon: PlusCircle, permission: 'products:create' },
+      { label: 'IMEI Check', ur: 'آئی ایم ای آئی', href: '/products/imei', icon: ScanLine },
+      { label: 'Import', ur: 'ایکسل سے', href: '/products/import', icon: Upload, permission: 'products:create' },
       { label: 'Categories', ur: 'کیٹیگری', href: '/products/categories', icon: Tags, permission: 'categories:manage' },
       { label: 'Brands', ur: 'برانڈ', href: '/products/brands', icon: BadgeCheck, permission: 'brands:manage' },
     ],
@@ -163,7 +167,10 @@ export const APP_MODULES: AppModule[] = [
     permission: 'reports:view',
     manageOnly: true,
     match: ['/reports'],
-    actions: [{ label: 'Reports', ur: UR.reports, href: '/reports', icon: BarChart3, exact: true }],
+    actions: [
+      { label: 'Reports', ur: UR.reports, href: '/reports', icon: BarChart3, exact: true },
+      { label: 'Product Report', ur: 'مال کی رپورٹ', href: '/reports/products', icon: Tags },
+    ],
   },
   {
     key: 'settings',

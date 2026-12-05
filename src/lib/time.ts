@@ -196,3 +196,8 @@ export function resolveSalesPeriod(
     end: to ? pktDayStartIso(addDaysStr(to, 1)) : null,
   };
 }
+
+/** Current time in ms (server components compute ages/warranty from this once per request). */
+export function nowMs(): number {
+  return Date.now();
+}

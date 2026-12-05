@@ -12,6 +12,8 @@ import {
   Receipt,
   Eye,
   Ban,
+  Undo2,
+  X,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -22,6 +24,7 @@ import { formatPKR } from '@/lib/types';
 import { cancelSale } from './actions';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { ReceiptModal, type ReceiptData } from '@/components/ui/receipt-modal';
+import { returnSale } from './actions';
 import { exportToCSV } from '@/lib/export-csv';
 import { Ur } from '@/components/ui/urdu';
 import { addDaysStr, type SalesPeriod } from '@/lib/time';
@@ -125,6 +128,7 @@ export function SalesClient({
   const [saleToCancel, setSaleToCancel] = useState<SaleWithRelations | null>(null);
 
   const canCancel = userRole === 'shop_owner' || userRole === 'manager';
+  const [saleToReturn, setSaleToReturn] = useState<SaleWithRelations | null>(null);
   // Filtering, search and paging all happen on the server.
   const displayedSales = sales;
   const currentStatus = statusFilter;
@@ -427,6 +431,11 @@ export function SalesClient({
                         <Eye className="h-4 w-4" />
                       </button>
                       {canCancel && !isCancelled && (
+                        <button onClick={() => setSaleToReturn(sale)} className="icon-btn hover:!text-amber-600" aria-label="Return items">
+                          <Undo2 className="h-4 w-4" />
+                        </button>
+                      )}
+                      {canCancel && !isCancelled && (
                         <button onClick={() => setSaleToCancel(sale)} className="icon-btn hover:!text-rose-600" aria-label="Cancel sale">
                           <Ban className="h-4 w-4" />
                         </button>
@@ -507,6 +516,15 @@ export function SalesClient({
                           </button>
                           {canCancel && !isCancelled && (
                             <button
+                              onClick={() => setSaleToReturn(sale)}
+                              className="rounded p-1.5 text-muted-foreground hover:bg-amber-50 hover:text-amber-600 dark:hover:bg-amber-950/30 transition-colors"
+                              title="Return / exchange"
+                            >
+                              <Undo2 className="h-4 w-4" />
+                            </button>
+                          )}
+                          {canCancel && !isCancelled && (
+                            <button
                               onClick={() => setSaleToCancel(sale)}
                               className="rounded p-1.5 text-muted-foreground hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/30 transition-colors"
                               title="Cancel Sale"
@@ -557,6 +575,8 @@ export function SalesClient({
         data={receiptData}
       />
 
+      {saleToReturn && <ReturnDialog sale={saleToReturn} onClose={() => setSaleToReturn(null)} onDone={() => { setSaleToReturn(null); router.refresh(); }} />}
+
       {/* Confirmation Dialog for Sale Cancellation */}
       <ConfirmationDialog
         open={!!saleToCancel}
@@ -582,6 +602,127 @@ function Kpi({ label, ur, value, note, accent }: { label: string; ur: string; va
       </p>
       <p className={`mt-1 font-mono text-2xl font-bold tabular-nums tracking-tight ${accent}`}>{value}</p>
       <p className="truncate text-xs text-muted-foreground">{note}</p>
+    </div>
+  );
+}
+
+type ReturnLine = { id: string; name: string; quantity: number; returned: number; unit: number; imei: string | null };
+
+function ReturnDialog({ sale, onClose, onDone }: { sale: SaleWithRelations; onClose: () => void; onDone: () => void }) {
+  const lines: ReturnLine[] = (sale.sale_items || []).map((i) => ({
+    id: i.id,
+    name: i.product?.name || 'Item',
+    quantity: i.quantity,
+    returned: (i as { returned_quantity?: number }).returned_quantity || 0,
+    unit: i.unit_price,
+    imei: i.imei || null,
+  }));
+  const ratio = sale.subtotal > 0 ? sale.total_amount / sale.subtotal : 1;
+  const [qty, setQty] = useState<Record<string, number>>({});
+  const [method, setMethod] = useState<'cash' | 'easypaisa' | 'jazzcash' | 'bank_transfer'>('cash');
+  const [amountInput, setAmountInput] = useState('');
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<number | null>(null);
+  const worth = Math.round(lines.reduce((s, l) => s + (qty[l.id] || 0) * l.unit * ratio, 0));
+  const refund = amountInput.trim() === '' ? worth : Math.min(worth, Math.round((Number(amountInput) || 0) * 100));
+  const anyLeft = lines.some((l) => l.quantity - l.returned > 0);
+
+  async function submit() {
+    setError(null);
+    const items = Object.entries(qty).filter(([, q]) => q > 0).map(([sale_item_id, quantity]) => ({ sale_item_id, quantity }));
+    if (!items.length) return setError('Choose the items the customer brought back.');
+    setBusy(true);
+    const res = await returnSale({ saleId: sale.id, items, refundMethod: method, refundAmount: amountInput.trim() === '' ? null : Number(amountInput), reason });
+    setBusy(false);
+    if (res.error) return setError(res.error);
+    toast.success('Return saved', { description: `Refund ${formatPKR(res.refund ?? 0)} · stock updated` });
+    setDone(res.refund ?? 0);
+  }
+
+  return (
+    <div className="sheet-backdrop" role="dialog" aria-modal="true" aria-label="Return items" onClick={(e) => e.target === e.currentTarget && !busy && (done !== null ? onDone() : onClose())}>
+      <div className="sheet p-5 sm:max-w-lg">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-foreground">Return / exchange <span className="font-urdu text-sm font-normal text-muted-foreground">واپسی</span></h2>
+            <p className="text-sm text-muted-foreground">Bill {sale.invoice_number} · {formatPKR(sale.total_amount)}</p>
+          </div>
+          <button type="button" onClick={done !== null ? onDone : onClose} className="icon-btn" aria-label="Close"><X className="h-5 w-5" /></button>
+        </div>
+
+        {done !== null ? (
+          <div className="mt-4 space-y-3 text-center">
+            <p className="text-base font-semibold text-emerald-700 dark:text-emerald-400">Return saved. Give back {formatPKR(done)}.</p>
+            <p className="text-sm text-muted-foreground">Items are back in stock. For an exchange, make a new sale for the new item.</p>
+            <div className="flex justify-center gap-2">
+              <Link href="/sales/new" className="btn btn-primary">New sale (exchange)</Link>
+              <button type="button" onClick={onDone} className="btn btn-outline">Done</button>
+            </div>
+          </div>
+        ) : !anyLeft ? (
+          <p className="mt-4 rounded-lg bg-muted p-3 text-sm text-muted-foreground">Everything on this bill has already been returned.</p>
+        ) : (
+          <div className="mt-4 space-y-4">
+            <ul className="divide-y divide-border rounded-lg border border-border">
+              {lines.map((l) => {
+                const left = l.quantity - l.returned;
+                const q = qty[l.id] || 0;
+                return (
+                  <li key={l.id} className="flex items-center gap-3 px-3 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-foreground">{l.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {l.imei ? `IMEI ${l.imei} · ` : ''}{formatPKR(l.unit)} each{l.returned ? ` · ${l.returned} already returned` : ''}
+                      </p>
+                    </div>
+                    {left <= 0 ? (
+                      <span className="text-xs font-semibold text-muted-foreground">Returned</span>
+                    ) : left === 1 ? (
+                      <button type="button" onClick={() => setQty((p) => ({ ...p, [l.id]: q ? 0 : 1 }))} aria-pressed={q === 1} className={`btn h-9 min-h-9 ${q ? 'btn-primary' : 'btn-outline'}`}>
+                        {q ? 'Returning' : 'Return'}
+                      </button>
+                    ) : (
+                      <input type="number" min={0} max={left} value={q || ''} onChange={(e) => setQty((p) => ({ ...p, [l.id]: Math.min(left, Math.max(0, Math.floor(Number(e.target.value) || 0))) }))} placeholder={`0–${left}`} aria-label={`Quantity to return of ${l.name}`} className="field h-9 min-h-9 w-20 text-center" />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div>
+              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Give money back by</p>
+              <div className="inline-flex rounded-lg bg-muted p-1">
+                {([['cash', 'Cash'], ['easypaisa', 'EasyPaisa'], ['jazzcash', 'JazzCash'], ['bank_transfer', 'Bank']] as const).map(([v, t]) => (
+                  <button key={v} type="button" onClick={() => setMethod(v)} className={`h-8 rounded-md px-3 text-sm font-semibold ${method === v ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground'}`}>{t}</button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">Refund (Rs)</span>
+                <input type="number" min={0} value={amountInput} onChange={(e) => setAmountInput(e.target.value)} placeholder={String(Math.round(worth / 100))} className="field h-10 min-h-10 font-mono" />
+                <span className="mt-0.5 block text-[11px] text-muted-foreground">Items are worth {formatPKR(worth)}. Keep less for damage if needed.</span>
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">Reason</span>
+                <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="e.g. Camera fault, changed mind" className="field h-10 min-h-10" />
+              </label>
+            </div>
+
+            {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">{error}</p>}
+
+            <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+              <p className="text-sm">Give back <b className="font-mono text-lg">{formatPKR(refund)}</b></p>
+              <button type="button" onClick={submit} disabled={busy} className="btn btn-primary">
+                {busy ? 'Saving…' : 'Save return'}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

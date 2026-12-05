@@ -21,6 +21,8 @@ import {
 import type { AuthUser, UserRole } from '@/lib/types';
 import { UR } from '@/lib/i18n';
 import { logoutAction } from '@/app/(auth)/actions';
+import { switchShop } from '@/app/(dashboard)/actions/branches';
+import { OfflineBanner } from '@/components/ui/offline-banner';
 import { NavigationProgress } from '@/components/ui/navigation-progress';
 import { AppUpdateNotifier } from '@/components/ui/app-update-notifier';
 import { PwaInstallButton } from '@/components/pwa/pwa-install-button';
@@ -141,6 +143,7 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
       <NavigationProgress />
       <AppUpdateNotifier />
 
+      <OfflineBanner />
       {/* ================= Title bar ================= */}
       <header className="pt-safe relative z-20 shrink-0 border-b border-black/10 bg-white/85 text-foreground backdrop-blur-xl backdrop-saturate-150 print:hidden dark:border-white/10 dark:bg-neutral-900/85">
         <div className={`mx-auto flex max-w-[1920px] items-center gap-2 px-2 sm:px-4 ${isPos ? 'h-12' : 'h-14 lg:h-16'}`}>
@@ -216,6 +219,29 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
                       {role.en} · <Ur>{role.ur}</Ur>
                     </p>
                   </div>
+                  {user.shops && user.shops.length > 1 && (
+                    <div className="border-b border-border p-1.5">
+                      <p className="px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Switch shop</p>
+                      {user.shops.map((b) => (
+                        <button
+                          key={b.id}
+                          type="button"
+                          role="menuitem"
+                          onClick={async () => {
+                            setMenuOpen(false);
+                            if (b.id === user.shop_id) return;
+                            const res = await switchShop(b.id);
+                            if (res.error) alert(res.error);
+                            else { router.push('/dashboard'); router.refresh(); }
+                          }}
+                          className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-muted ${b.id === user.shop_id ? 'font-semibold text-primary' : 'text-foreground'}`}
+                        >
+                          <span className="min-w-0 flex-1 truncate">{b.name}</span>
+                          <span className="text-xs text-muted-foreground">{b.city}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <div className="p-1.5">
                     {user.role === 'shop_owner' && (
                       <Link

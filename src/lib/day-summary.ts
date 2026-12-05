@@ -9,6 +9,8 @@ export interface DaySummary {
   onlineReceived: number;
   cashExpenses: number;
   otherExpenses: number;
+  /** Money given back for returns that day (already taken off cash / online / sale). */
+  refunds: number;
 }
 
 type PaymentRow = { amount: number; payment_method: string; payment_type: string; sales?: { status: string } | { status: string }[] | null };
@@ -35,8 +37,15 @@ export async function computeDaySummary(supabase: any, shopId: string, date: str
   ]);
   let cashReceived = 0;
   let onlineReceived = 0;
+  let refunds = 0;
   for (const p of payments) {
     const sale = Array.isArray(p.sales) ? p.sales[0] : p.sales;
+    if (p.payment_type === 'refund') {
+      refunds += p.amount;
+      if (p.payment_method === 'cash') cashReceived -= p.amount;
+      else onlineReceived -= p.amount;
+      continue;
+    }
     if (p.payment_type === 'sale_payment' && sale?.status === 'cancelled') continue;
     if (p.payment_method === 'cash') cashReceived += p.amount;
     else onlineReceived += p.amount;
@@ -49,10 +58,11 @@ export async function computeDaySummary(supabase: any, shopId: string, date: str
   }
   return {
     bills: sales.length,
-    totalSales: sales.reduce((s, r) => s + (r.total_amount || 0), 0),
+    totalSales: sales.reduce((s, r) => s + (r.total_amount || 0), 0) - refunds,
     cashReceived,
     onlineReceived,
     cashExpenses,
     otherExpenses,
+    refunds,
   };
 }

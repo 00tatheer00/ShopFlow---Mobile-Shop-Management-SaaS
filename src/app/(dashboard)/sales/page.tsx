@@ -90,20 +90,23 @@ export default async function SalesPage(props: {
 
   // Bill extras (SQL 023) in separate queries, so an older database still shows the list.
   const saleIds = (rawSales || []).map((s) => s.id);
-  const [{ data: itemExtras }, { data: salePayments }] = saleIds.length
+  const [{ data: itemExtras }, { data: salePayments }, { data: returnedRows }] = saleIds.length
     ? await Promise.all([
         supabase.from('sale_items').select('id, imei_text, storage, color, pta_status').in('sale_id', saleIds),
-        supabase.from('payments').select('sale_id, amount, payment_method').eq('payment_type', 'sale_payment').in('sale_id', saleIds),
+        supabase.from('payments').select('sale_id, amount, payment_method, payment_type').in('payment_type', ['sale_payment', 'refund']).in('sale_id', saleIds),
+        supabase.from('sale_items').select('id, returned_quantity').in('sale_id', saleIds),
       ])
-    : [{ data: [] }, { data: [] }];
+    : [{ data: [] }, { data: [] }, { data: [] }];
+  const returnedById = new Map(((returnedRows || []) as { id: string; returned_quantity: number }[]).map((x) => [x.id, x.returned_quantity || 0]));
   const PTA: Record<string, string> = { pta: 'PTA', non_pta: 'Non PTA', jv: 'JV' };
   const extraById = new Map(
     ((itemExtras || []) as { id: string; imei_text: string | null; storage: string | null; color: string | null; pta_status: string | null }[]).map((x) => [x.id, x])
   );
-  const paidBySale = new Map<string, { cash: number; online: number; method?: string }>();
-  for (const p of (salePayments || []) as { sale_id: string; amount: number; payment_method: string }[]) {
-    const t = paidBySale.get(p.sale_id) || { cash: 0, online: 0 };
-    if (p.payment_method === 'cash') t.cash += p.amount;
+  const paidBySale = new Map<string, { cash: number; online: number; refunded: number; method?: string }>();
+  for (const p of (salePayments || []) as { sale_id: string; amount: number; payment_method: string; payment_type: string }[]) {
+    const t = paidBySale.get(p.sale_id) || { cash: 0, online: 0, refunded: 0 };
+    if (p.payment_type === 'refund') t.refunded += p.amount;
+    else if (p.payment_method === 'cash') t.cash += p.amount;
     else {
       t.online += p.amount;
       t.method = p.payment_method;
@@ -130,6 +133,7 @@ export default async function SalesPage(props: {
     cash_paid: paidBySale.get(s.id)?.cash,
     online_paid: paidBySale.get(s.id)?.online,
     online_method: paidBySale.get(s.id)?.method,
+    refunded: paidBySale.get(s.id)?.refunded || 0,
     sale_items: ((s.sale_items || []) as unknown as {
       id: string;
       product_id: string;
@@ -146,6 +150,7 @@ export default async function SalesPage(props: {
       total_price: item.total_price,
       product: item.products || null,
       imei: item.imei_records?.imei_number || extraById.get(item.id)?.imei_text || null,
+      returned_quantity: returnedById.get(item.id) || 0,
       details:
         [extraById.get(item.id)?.storage, extraById.get(item.id)?.color, PTA[extraById.get(item.id)?.pta_status || '']]
           .filter(Boolean)

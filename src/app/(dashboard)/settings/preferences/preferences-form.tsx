@@ -117,6 +117,19 @@ export function PreferencesForm({ settings }: PreferencesFormProps) {
           </p>
         </div>
 
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs font-semibold text-foreground mb-1">Cashier max discount (%)</label>
+            <input type="number" name="max_discount_percent" min={0} max={100} defaultValue={(settings as { max_discount_percent?: number } | null)?.max_discount_percent ?? 10} className="field" />
+            <p className="text-[11px] text-muted-foreground mt-1">Owner and manager can give any discount.</p>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-foreground mb-1">Owner WhatsApp (day summary)</label>
+            <input type="tel" name="owner_whatsapp" maxLength={20} defaultValue={(settings as { owner_whatsapp?: string | null } | null)?.owner_whatsapp || ''} placeholder="03XX-XXXXXXX" className="field" />
+            <p className="text-[11px] text-muted-foreground mt-1">Day Closing sends the summary to this number.</p>
+          </div>
+        </div>
+
         <fieldset>
           <legend className="block text-xs font-semibold text-foreground mb-1.5">Bill style (default)</legend>
           <div className="grid gap-2 sm:grid-cols-2">

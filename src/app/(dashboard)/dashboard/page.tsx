@@ -4,6 +4,14 @@ import { createClient } from '@/lib/supabase/server';
 import { fetchAllRows } from '@/lib/supabase/queries';
 import { pktHour, pktMonthStr, pktTodayDateStr, pktTodayRange } from '@/lib/time';
 import { DashboardContent } from '@/components/dashboard/dashboard-content';
+import { isShopLocked } from '@/lib/shop-lock';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function needsSetup(supabase: any, shopId: string): Promise<boolean> {
+  const { data, error } = await supabase.from('shop_settings').select('*').eq('shop_id', shopId).maybeSingle();
+  if (error || !data || !('onboarding_done' in data)) return false; // older database: no guide
+  return data.onboarding_done === false;
+}
 import type { DashboardMetrics } from '@/lib/types';
 
 export const metadata: Metadata = {
@@ -19,7 +27,7 @@ type SaleItemWithProduct = {
 type PaymentRow = {
   amount: number;
   payment_method: string;
-  payment_type: 'sale_payment' | 'udhaar_payment';
+  payment_type: 'sale_payment' | 'udhaar_payment' | 'refund';
   sales?: { status: string } | null;
 };
 
@@ -93,15 +101,29 @@ export default async function DashboardPage() {
       .maybeSingle(),
   ]);
 
+  // Returns taken today (SQL 026): cost of the items that came back
+  const { data: returnedToday } = await supabase
+    .from('sale_return_items')
+    .select('quantity, products(purchase_price), sale_returns!inner(created_at, shop_id)')
+    .eq('sale_returns.shop_id', shopId)
+    .gte('sale_returns.created_at', startOfDay)
+    .lt('sale_returns.created_at', endOfDay);
+  const returnedCost = ((returnedToday || []) as { quantity: number; products?: { purchase_price: number | null } | { purchase_price: number | null }[] | null }[])
+    .reduce((sum, r) => sum + ((Array.isArray(r.products) ? r.products[0] : r.products)?.purchase_price ?? 0) * (r.quantity || 0), 0);
+
   // ---- Sales & profit ----
-  const todayTotalSales = todaySales.reduce((sum, s) => sum + (s.total_amount || 0), 0);
+  const todaySalesGross = todaySales.reduce((sum, s) => sum + (s.total_amount || 0), 0);
+  const refundsToday = todayPayments.filter((p) => p.payment_type === 'refund').reduce((sum, p) => sum + p.amount, 0);
+  // Net sale after money given back for returns today
+  const todayTotalSales = todaySalesGross - refundsToday;
   const todayUdhaarGiven = todaySales.reduce((sum, s) => sum + (s.amount_due || 0), 0);
   const todayCogs = todaySaleItems.reduce(
     (sum, item) => sum + (item.products?.purchase_price ?? 0) * (item.quantity || 1),
     0
   );
   // Do NOT clamp at zero: selling below cost is a real loss the owner must see.
-  const todayGrossProfit = todayTotalSales - todayCogs;
+  // Returned items come back into stock, so their cost is no longer spent
+  const todayGrossProfit = todayTotalSales - (todayCogs - returnedCost);
 
   const expenses = todayExpensesData || [];
   const todayExpenses = expenses.reduce((sum, e) => sum + (e.amount || 0), 0);
@@ -116,6 +138,11 @@ export default async function DashboardPage() {
   let udhaarRecovered = 0;
   for (const p of todayPayments) {
     const sale = Array.isArray(p.sales) ? p.sales[0] : p.sales;
+    if (p.payment_type === 'refund') {
+      if (p.payment_method === 'cash') cashReceived -= p.amount;
+      else onlineReceived -= p.amount;
+      continue;
+    }
     if (p.payment_type === 'sale_payment' && sale?.status === 'cancelled') continue;
     if (p.payment_method === 'cash') cashReceived += p.amount;
     else onlineReceived += p.amount;
@@ -156,6 +183,9 @@ export default async function DashboardPage() {
       role={user.role}
       subscription={currentSubscription}
       pktHour={pktHour()}
+      locked={await isShopLocked(supabase, shopId)}
+      showSetup={user.role === 'shop_owner' && (await needsSetup(supabase, shopId))}
+      shopName={user.shop?.name || 'your shop'}
     />
   );
 }
