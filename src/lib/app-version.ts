@@ -9,14 +9,13 @@ export interface AppVersionInfo {
 
 // Current Production Release Version of ShopFlow
 export const CURRENT_APP_VERSION: AppVersionInfo = {
-  version: '2.0.2',
+  version: '2.1.0',
   buildId: '20261201-invoice-form-v1',
   releaseDate: '2026-11-30',
-  title: 'Bills print at the exact paper size',
+  title: 'Cleaner bills and admin',
   highlights: [
-    'A4 invoice prints on a proper A4 page',
-    '80mm and 58mm slips print at the exact roll width, nothing cut',
-    'Only the bill prints, in the style you chose',
+    'Bills print without the QR code',
+    'Super Admin in the same clean iPhone style',
   ],
   urgent: false,
 };

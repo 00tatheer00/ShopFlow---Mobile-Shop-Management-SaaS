@@ -7,9 +7,7 @@ import type { AppVersionInfo } from '@/lib/app-version';
 import { CURRENT_APP_VERSION } from '@/lib/app-version';
 
 const CLIENT_VERSION_KEY = 'shopflow_client_version';
-const DISMISSED_KEY = 'shopflow_update_dismissed_v';
 const JUST_UPDATED_KEY = 'shopflow_just_updated_v';
-const SNOOZE_TIMESTAMP_KEY = 'shopflow_snooze_until';
 
 export function AppUpdateNotifier() {
   const [availableUpdate, setAvailableUpdate] = useState<AppVersionInfo | null>(null);
@@ -70,16 +68,8 @@ export function AppUpdateNotifier() {
       if (serverVersion.version !== localVersion) {
         setAvailableUpdate(serverVersion);
 
-        // Check if snooze is active
-        const snoozeUntil = localStorage.getItem(SNOOZE_TIMESTAMP_KEY);
-        const isSnoozed = snoozeUntil && Date.now() < Number(snoozeUntil);
-
-        const dismissedVersion = localStorage.getItem(DISMISSED_KEY);
-        const isDismissed = dismissedVersion === serverVersion.version;
-
-        if (manual || (!isSnoozed && (!isDismissed || serverVersion.urgent))) {
-          setShowPopup(true);
-        }
+        // No "Later": the update card always shows until the shop updates.
+        setShowPopup(true);
       } else if (manual) {
         toast.info('ShopFlow is Up to Date', {
           description: `You are running the latest version (v${localVersion}).`,
@@ -152,14 +142,6 @@ export function AppUpdateNotifier() {
     }
   };
 
-  const handleDismiss = () => {
-    if (availableUpdate) {
-      localStorage.setItem(DISMISSED_KEY, availableUpdate.version);
-      // Snooze for 30 minutes
-      localStorage.setItem(SNOOZE_TIMESTAMP_KEY, String(Date.now() + 30 * 60 * 1000));
-    }
-    setShowPopup(false);
-  };
 
   return (
     <>
@@ -226,20 +208,12 @@ export function AppUpdateNotifier() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 border-t border-black/10 dark:border-white/10">
-            <button
-              type="button"
-              onClick={handleDismiss}
-              disabled={isUpdating}
-              className="h-11 text-[15px] text-[#007aff] transition hover:bg-black/[0.03] active:bg-black/[0.06] disabled:opacity-40 dark:hover:bg-white/5"
-            >
-              Later
-            </button>
+          <div className="border-t border-black/10 dark:border-white/10">
             <button
               type="button"
               onClick={handleApplyUpdate}
               disabled={isUpdating}
-              className="inline-flex h-11 items-center justify-center gap-2 border-l border-black/10 text-[15px] font-semibold text-[#007aff] transition hover:bg-black/[0.03] active:bg-black/[0.06] disabled:opacity-60 dark:border-white/10 dark:hover:bg-white/5"
+              className="inline-flex h-12 w-full items-center justify-center gap-2 text-[15px] font-semibold text-[#007aff] transition hover:bg-black/[0.03] active:bg-black/[0.06] disabled:opacity-60 dark:hover:bg-white/5"
             >
               {isUpdating ? (
                 <>

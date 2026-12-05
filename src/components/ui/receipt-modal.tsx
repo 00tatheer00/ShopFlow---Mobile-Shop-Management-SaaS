@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react';
 import { Printer, X, ReceiptText } from 'lucide-react';
-import { QRCodeSVG } from 'qrcode.react';
 
 export interface ReceiptItem {
   id: string;
@@ -59,12 +58,6 @@ interface ReceiptModalProps {
 
 const rs = (paisas: number) => `Rs ${Math.round(paisas / 100).toLocaleString('en-PK')}`;
 
-/** 03001234567 -> 923001234567 for a WhatsApp QR. */
-function waNumber(phone?: string | null): string | null {
-  const d = (phone || '').replace(/\D/g, '');
-  const intl = d.startsWith('92') ? d : d.startsWith('0') ? `92${d.slice(1)}` : d.length === 10 ? `92${d}` : '';
-  return intl.length === 12 ? intl : null;
-}
 
 export function ReceiptModal({ open, onClose, data }: ReceiptModalProps) {
   const [format, setFormat] = useState<'80mm' | '58mm' | 'a4'>('80mm');
@@ -85,7 +78,6 @@ export function ReceiptModal({ open, onClose, data }: ReceiptModalProps) {
   const cashPaid = data.cashPaid ?? (isOnline ? 0 : data.amountPaid);
   const onlinePaid = data.onlinePaid ?? (isOnline ? data.amountPaid : 0);
   const onlineLabel = data.paymentMethod.replace(/^Cash \+ /i, '');
-  const wa = waNumber(data.shopPhone);
   const billStyle = style ?? data.defaultStyle ?? 'shop';
   // Shop bill = A4 page only; Tax / POS slip = thermal 80mm or 58mm only.
   const paper: '80mm' | '58mm' | 'a4' = billStyle === 'shop' ? 'a4' : format === 'a4' ? '80mm' : format;
@@ -237,12 +229,6 @@ export function ReceiptModal({ open, onClose, data }: ReceiptModalProps) {
           {/* Totals + QR/signature */}
           <div className={`mt-2.5 flex gap-3 ${wide ? 'items-start' : 'flex-col-reverse'}`}>
             <div className={`flex items-end gap-3 ${wide ? 'flex-1' : 'justify-between'}`}>
-              {wa && (
-                <div className="text-center">
-                  <QRCodeSVG value={`https://wa.me/${wa}`} size={small ? 56 : 68} level="M" includeMargin={false} />
-                  <p className="mt-0.5 text-[9px]">WhatsApp</p>
-                </div>
-              )}
               <div className="flex-1 pb-1 text-center">
                 <div className="mx-auto w-4/5 border-t border-black" />
                 <p className="mt-0.5 text-[10px] text-gray-700">Signature</p>
@@ -402,9 +388,6 @@ function TaxBill({
   const registered = Boolean(data.taxStrn);
   const total = Math.round(data.totalAmount / 100);
   const tax = registered ? Math.round((total * 18) / 118) : 0;
-  const qr = [`INV:${data.invoiceNumber}`, `DATE:${data.date}`, `TOTAL:${total}`, data.taxNtn ? `NTN:${data.taxNtn}` : '']
-    .filter(Boolean)
-    .join('|');
   return (
     <div id="fbr-invoice" className={`format-${format} space-y-3 overflow-y-auto bg-white p-5 font-mono text-xs text-black`}>
       <div className="space-y-1 border-b-2 border-black pb-2.5 text-center">
@@ -477,14 +460,7 @@ function TaxBill({
         <Line label="Balance:" value={<span className="font-bold">Rs. {n(data.amountDue)}</span>} />
       </div>
 
-      <div className="flex flex-col items-center space-y-1 border-b border-dashed border-gray-400 pb-2.5 pt-1 text-center">
-        <div className="inline-block rounded border border-black bg-white p-1">
-          <QRCodeSVG value={qr} size={small ? 72 : 90} level="M" includeMargin={false} />
-        </div>
-        <p className="text-[9px] text-gray-600">Invoice {data.invoiceNumber}</p>
-      </div>
-
-      <div className="space-y-1 text-center font-sans">
+            <div className="space-y-1 text-center font-sans">
         <p className="text-[11px] font-bold">Thank you for shopping with us!</p>
         <p className="text-[8px] text-gray-400">Software by Tech For Edge · 0327-5792600</p>
         {data.footerNote && (
