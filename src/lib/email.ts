@@ -24,7 +24,7 @@ export interface SendEmailParams {
 }
 
 /** Escape user-provided text before placing it inside email HTML. */
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -228,7 +228,18 @@ export function isEmailConfigured(): boolean {
  *  2. Resend when RESEND_API_KEY is set
  *  3. otherwise 'queued' (nothing is sent — callers must tell the admin)
  */
-async function deliverEmail(to: string, subject: string, html: string): Promise<{ status: EmailStatus; error?: string }> {
+export interface EmailAttachment {
+  filename: string;
+  content: Uint8Array;
+  contentType?: string;
+}
+
+async function deliverEmail(
+  to: string,
+  subject: string,
+  html: string,
+  attachments: EmailAttachment[] = []
+): Promise<{ status: EmailStatus; error?: string }> {
   const from = process.env.EMAIL_FROM || (process.env.SMTP_USER ? `ShopFlow <${process.env.SMTP_USER}>` : 'ShopFlow <billing@shopflow.pk>');
 
   if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
@@ -240,7 +251,13 @@ async function deliverEmail(to: string, subject: string, html: string): Promise<
         secure: port === 465,
         auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
       });
-      await transporter.sendMail({ from, to, subject, html });
+      await transporter.sendMail({
+        from,
+        to,
+        subject,
+        html,
+        attachments: attachments.map((a) => ({ filename: a.filename, content: Buffer.from(a.content), contentType: a.contentType })),
+      });
       return { status: 'sent' };
     } catch (err) {
       console.error('SMTP send failed:', err);
@@ -253,7 +270,13 @@ async function deliverEmail(to: string, subject: string, html: string): Promise<
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
-        body: JSON.stringify({ from, to, subject, html }),
+        body: JSON.stringify({
+          from,
+          to,
+          subject,
+          html,
+          attachments: attachments.map((a) => ({ filename: a.filename, content: Buffer.from(a.content).toString('base64') })),
+        }),
       });
       if (res.ok) return { status: 'sent' };
       return { status: 'failed', error: `Email provider rejected the message (HTTP ${res.status}).` };
@@ -346,4 +369,12 @@ export function generateShopWelcomeEmail({
   </div>
 </body>
 </html>`;
+}
+
+/**
+ * Send an email that is not logged in email_logs (daily summaries, backups).
+ * Returns the delivery status so the caller can count what was sent.
+ */
+export async function sendEmail(params: { to: string; subject: string; html: string; attachments?: EmailAttachment[] }) {
+  return deliverEmail(params.to, params.subject, params.html, params.attachments || []);
 }

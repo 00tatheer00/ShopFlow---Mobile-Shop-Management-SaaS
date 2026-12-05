@@ -9,17 +9,13 @@ export interface AppVersionInfo {
 
 // Current Production Release Version of ShopFlow
 export const CURRENT_APP_VERSION: AppVersionInfo = {
-  version: '2.3.0',
+  version: '2.4.0',
   buildId: '20261201-invoice-form-v1',
   releaseDate: '2026-11-30',
-  title: 'Returns, discount, Excel import and more',
+  title: 'Daily report and weekly backup by email',
   highlights: [
-    'Return or exchange items from Sales Record',
-    'Discount on New Sale (owner sets the cashier limit)',
-    'Import stock and customers from Excel; download your data',
-    'IMEI Check: when sold, to whom, warranty left',
-    'Bill on WhatsApp; day summary to the owner',
-    'Unsaved bill is kept if the internet goes',
+    'Every night at 11: today\'s sale, profit and galla by email',
+    'Every Sunday: full backup of your shop data by email',
   ],
   urgent: false,
 };

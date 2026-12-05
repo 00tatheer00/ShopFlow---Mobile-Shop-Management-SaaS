@@ -66,3 +66,62 @@ export async function computeDaySummary(supabase: any, shopId: string, date: str
     refunds,
   };
 }
+
+export interface DayReport extends DaySummary {
+  profit: number; // sale − cost of items kept − all expenses (paisas)
+  topItems: { name: string; qty: number; amount: number }[];
+  lowStock: number;
+  closing: { counted: number; expected: number; difference: number } | null;
+}
+
+/** Everything the nightly owner email needs, for one shop and one Pakistan day. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function computeDayReport(db: any, shopId: string, date: string): Promise<DayReport> {
+  const start = pktDayStartIso(date);
+  const end = pktDayStartIso(addDaysStr(date, 1));
+  const [summary, items, returned, products, closingRes] = await Promise.all([
+    computeDaySummary(db, shopId, date),
+    fetchAllRows<{ quantity: number; total_price: number; products: { name: string; purchase_price: number | null } | null }>(() =>
+      db
+        .from('sale_items')
+        .select('quantity, total_price, products(name, purchase_price), sales!inner(created_at, status, shop_id)')
+        .eq('sales.shop_id', shopId)
+        .eq('sales.status', 'completed')
+        .gte('sales.created_at', start)
+        .lt('sales.created_at', end)
+        .order('id', { ascending: true })
+    ),
+    db
+      .from('sale_return_items')
+      .select('quantity, products(purchase_price), sale_returns!inner(created_at, shop_id)')
+      .eq('sale_returns.shop_id', shopId)
+      .gte('sale_returns.created_at', start)
+      .lt('sale_returns.created_at', end),
+    db.from('products').select('stock_quantity, low_stock_threshold').eq('shop_id', shopId).eq('is_active', true),
+    db.from('day_closings').select('counted_cash, expected_cash, difference').eq('shop_id', shopId).eq('business_date', date).maybeSingle(),
+  ]);
+  const one = <T,>(x: T | T[] | null | undefined) => (Array.isArray(x) ? x[0] : x) ?? null;
+  const cogs = items.reduce((s, i) => s + (one(i.products)?.purchase_price ?? 0) * (i.quantity || 0), 0);
+  const returnedCost = ((returned.data || []) as { quantity: number; products: unknown }[]).reduce(
+    (s, r) => s + ((one(r.products) as { purchase_price?: number } | null)?.purchase_price ?? 0) * (r.quantity || 0),
+    0
+  );
+  const byName = new Map<string, { name: string; qty: number; amount: number }>();
+  for (const i of items) {
+    const name = one(i.products)?.name || 'Item';
+    const row = byName.get(name) || { name, qty: 0, amount: 0 };
+    row.qty += i.quantity || 0;
+    row.amount += i.total_price || 0;
+    byName.set(name, row);
+  }
+  const c = closingRes.data as { counted_cash: number; expected_cash: number; difference: number } | null;
+  return {
+    ...summary,
+    profit: summary.totalSales - (cogs - returnedCost) - summary.cashExpenses - summary.otherExpenses,
+    topItems: [...byName.values()].sort((a, b) => b.amount - a.amount).slice(0, 3),
+    lowStock: ((products.data || []) as { stock_quantity: number; low_stock_threshold: number }[]).filter(
+      (p) => p.stock_quantity <= p.low_stock_threshold
+    ).length,
+    closing: c ? { counted: c.counted_cash, expected: c.expected_cash, difference: c.difference } : null,
+  };
+}

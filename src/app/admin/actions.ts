@@ -1,5 +1,7 @@
 'use server';
 
+import { appBaseUrl } from '@/lib/app-url';
+
 import { createClient } from '@/lib/supabase/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { requireSuperAdmin } from '@/lib/auth';
@@ -313,7 +315,7 @@ export async function createShopAction(formData: FormData) {
   // 9. Welcome email with login details (never blocks shop creation)
   const hdrs = await headers();
   const host = hdrs.get('x-forwarded-host') || hdrs.get('host');
-  const appUrl = host ? `${hdrs.get('x-forwarded-proto') || 'https'}://${host}` : process.env.NEXT_PUBLIC_APP_URL || '';
+  const appUrl = host ? `${hdrs.get('x-forwarded-proto') || 'https'}://${host}` : appBaseUrl();
   const loginUrl = `${appUrl}/login`;
   const ownerEmail = result.data.owner_email.toLowerCase();
   const welcome = {
@@ -479,7 +481,7 @@ export async function sendOwnerPasswordResetAction(email: string, shopId: string
   const supabase = await createClient();
 
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/reset-password`,
+    redirectTo: `${appBaseUrl()}/reset-password`,
   });
 
   if (error) {

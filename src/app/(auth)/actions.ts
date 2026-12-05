@@ -1,5 +1,7 @@
 'use server';
 
+import { appBaseUrl } from '@/lib/app-url';
+
 import { createClient } from '@/lib/supabase/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { forgotPasswordSchema, loginSchema } from '@/lib/validations';
@@ -128,7 +130,7 @@ export async function forgotPasswordAction(formData: FormData) {
     return { error: parsed.error.issues[0].message };
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://shopflow.pk';
+  const appUrl = appBaseUrl();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: `${appUrl}/reset-password`,
   });
