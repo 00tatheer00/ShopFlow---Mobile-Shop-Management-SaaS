@@ -9,13 +9,13 @@ export interface AppVersionInfo {
 
 // Current Production Release Version of ShopFlow
 export const CURRENT_APP_VERSION: AppVersionInfo = {
-  version: '2.4.1',
-  buildId: '20261205-audit-fixes',
+  version: '2.4.2',
+  buildId: '20261205-security',
   releaseDate: '2026-12-05',
-  title: 'Small fixes after full system check',
+  title: 'Stronger security',
   highlights: [
-    'Sales Record period buttons now fit on phone screens',
-    'Live clock in the top bar runs smoother',
+    'Login is blocked for 15 minutes after 5 wrong passwords',
+    'Extra browser protection on every page',
   ],
   urgent: false,
 };

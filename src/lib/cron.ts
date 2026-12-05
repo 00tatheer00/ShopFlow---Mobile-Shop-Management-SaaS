@@ -1,11 +1,14 @@
 import 'server-only';
+import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 
 /** Vercel Cron sends CRON_SECRET as a Bearer token; anything else is refused. */
 export function cronAuthError(request: Request): NextResponse | null {
   const secret = process.env.CRON_SECRET;
   if (!secret) return NextResponse.json({ error: 'CRON_SECRET is not set' }, { status: 503 });
-  if (request.headers.get('authorization') !== `Bearer ${secret}`) {
+  const got = Buffer.from(request.headers.get('authorization') || '');
+  const want = Buffer.from(`Bearer ${secret}`);
+  if (got.length !== want.length || !timingSafeEqual(got, want)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   return null;

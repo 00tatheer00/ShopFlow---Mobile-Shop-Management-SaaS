@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { forgotPasswordSchema, loginSchema } from '@/lib/validations';
 import { redirect } from 'next/navigation';
+import { clearLoginFailures, loginBlocked, recordLoginFailure } from '@/lib/login-guard';
 
 export async function loginAction(formData: FormData) {
   const supabase = await createClient();
@@ -21,13 +22,18 @@ export async function loginAction(formData: FormData) {
     return { error: result.error.issues[0].message };
   }
 
+  const email = result.data.email.trim().toLowerCase();
+  const blocked = await loginBlocked(email);
+  if (blocked) return { error: blocked };
+
   const { error } = await supabase.auth.signInWithPassword({
-    email: result.data.email,
+    email,
     password: result.data.password,
   });
 
   if (error) {
     console.error('[Supabase Auth Error]:', error.message);
+    if (/invalid login credentials/i.test(error.message)) await recordLoginFailure(email);
     if (/email not confirmed/i.test(error.message)) {
       return { error: 'This account is not activated yet. Please contact ShopFlow support.' };
     }
@@ -43,6 +49,7 @@ export async function loginAction(formData: FormData) {
   if (!user) {
     return { error: 'Something went wrong. Please try again.' };
   }
+  await clearLoginFailures(email);
 
   // Fetch role and shop association
   let userRole: string | null = null;
