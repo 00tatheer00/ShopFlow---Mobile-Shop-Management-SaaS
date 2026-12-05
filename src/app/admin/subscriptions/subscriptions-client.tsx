@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useMemo, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   CreditCard,
   CheckCircle2,
@@ -69,10 +70,13 @@ export function SubscriptionsClient({
   initialEmailLogs,
 }: SubscriptionsClientProps) {
   // Strictly filter out any legacy October 2026 demo subscriptions
-  const [subscriptions] = useState<ShopSubscription[]>(() =>
+  // Always follow the latest server data (useState froze the first copy, so
+  // "Mark Paid" only showed after a manual reload)
+  const router = useRouter();
+  const subscriptions = useMemo<ShopSubscription[]>(() =>
     initialSubscriptions.filter((s) => s.billing_month !== '2026-10')
-  );
-  const [emailLogs] = useState<EmailLog[]>(initialEmailLogs);
+  , [initialSubscriptions]);
+  const emailLogs = initialEmailLogs;
   const [isPending, startTransition] = useTransition();
 
   // Filters: default to 'all' so all shop subscriptions are displayed clearly
@@ -179,6 +183,7 @@ export function SubscriptionsClient({
       } else {
         toast.success(`Payment approved for ${approveModalSub.shop?.name}! Marked as PAID.`);
         setApproveModalSub(null);
+        router.refresh();
       }
     });
   }
@@ -194,6 +199,7 @@ export function SubscriptionsClient({
         toast.error(res.error);
       } else {
         toast.success(`Payment revoked for ${sub.shop?.name}. Status set to Unpaid.`);
+        router.refresh();
       }
     });
   }
@@ -209,6 +215,7 @@ export function SubscriptionsClient({
       } else {
         toast.success(`Reminder email dispatched to ${res.recipient}!`);
         setReminderModalSub(null);
+        router.refresh();
         setReminderNote('');
       }
     });
@@ -223,6 +230,7 @@ export function SubscriptionsClient({
       } else {
         toast.success(`Generated ${res.count} invoices for ${genMonthName}!`);
         setGenerateBillsModalOpen(false);
+        router.refresh();
         setSelectedMonth(genMonth);
       }
     });
