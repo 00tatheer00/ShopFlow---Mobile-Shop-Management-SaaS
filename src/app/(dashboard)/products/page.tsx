@@ -161,8 +161,16 @@ export default async function ProductsPage(props: {
     }
   }
 
+  // Photos in a separate query, so an older database (no SQL 025) still lists products
+  const photoIds = (products || []).map((p) => p.id);
+  const { data: photoRows } = photoIds.length
+    ? await supabase.from('products').select('id, image_url').in('id', photoIds)
+    : { data: [] };
+  const photoById = new Map(((photoRows || []) as { id: string; image_url: string | null }[]).map((r) => [r.id, r.image_url]));
+
   const formattedProducts = (products || []).map((p) => ({
     ...p,
+    image_url: photoById.get(p.id) || null,
     purchase_price: canSeeCost ? p.purchase_price : 0,
     category_name: (p.product_categories as unknown as { name: string })?.name || null,
     brand_name: (p.brands as unknown as { name: string })?.name || null,
@@ -170,7 +178,7 @@ export default async function ProductsPage(props: {
 
   // Prepend target product if not already in list
   if (targetAdjustProduct && !formattedProducts.some((p) => p.id === targetAdjustProduct.id)) {
-    formattedProducts.unshift(targetAdjustProduct);
+    formattedProducts.unshift({ ...targetAdjustProduct, image_url: null });
   }
 
   return (

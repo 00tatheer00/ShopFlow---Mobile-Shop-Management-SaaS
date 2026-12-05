@@ -149,6 +149,15 @@ export interface Product {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  // Phone details (migration 025)
+  image_url?: string | null;
+  storage?: string | null;
+  ram?: string | null;
+  color?: string | null;
+  pta_status?: 'pta' | 'non_pta' | 'jv' | null;
+  condition?: 'new' | 'used' | 'refurbished' | null;
+  warranty?: string | null;
+  notes?: string | null;
   // Joined fields
   category?: ProductCategory;
   brand?: Brand;

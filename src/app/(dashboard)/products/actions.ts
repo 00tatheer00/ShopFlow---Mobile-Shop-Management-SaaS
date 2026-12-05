@@ -10,6 +10,72 @@ import {
   stockAdjustmentSchema,
 } from '@/lib/validations';
 import { revalidatePath } from 'next/cache';
+import { validateImeiString } from '@/lib/validations';
+import { getAdminClient } from '@/lib/supabase/admin';
+import { sniffImageType, ensurePublicImageBucket } from '@/lib/image-upload';
+
+const PRODUCT_IMAGE_BUCKET = 'product-images';
+const MAX_PRODUCT_IMAGE_BYTES = 900 * 1024;
+
+/** Phone details sent by the product form (migration 025). */
+function readDetails(formData: FormData) {
+  const v = (k: string) => String(formData.get(k) || '').trim();
+  return {
+    image_url: v('image_url'),
+    storage: v('storage'),
+    ram: v('ram'),
+    color: v('color'),
+    pta_status: v('pta_status') as '' | 'pta' | 'non_pta' | 'jv',
+    condition: v('condition') as '' | 'new' | 'used' | 'refurbished',
+    warranty: v('warranty'),
+    notes: v('notes'),
+  };
+}
+
+/** Columns to save; a photo URL is kept only if it is this shop's own upload. */
+function detailColumns(
+  d: { image_url?: string; storage?: string; ram?: string; color?: string; pta_status?: string; condition?: string; warranty?: string; notes?: string },
+  shopId: string
+) {
+  const prefix = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${PRODUCT_IMAGE_BUCKET}/${shopId}/`;
+  return {
+    image_url: d.image_url && d.image_url.startsWith(prefix) ? d.image_url : null,
+    storage: d.storage || null,
+    ram: d.ram || null,
+    color: d.color || null,
+    pta_status: d.pta_status || null,
+    condition: d.condition || null,
+    warranty: d.warranty || null,
+    notes: d.notes || null,
+  };
+}
+
+const isMissingDetailColumn = (msg?: string) =>
+  /image_url|storage|ram|color|pta_status|condition|warranty|notes|chk_products_details/.test(msg || '');
+
+/** Upload a product photo (already shrunk in the browser). Returns its public URL. */
+export async function uploadProductImage(formData: FormData) {
+  const user = await requireShopAccess();
+  if (!hasPermission(user.role, 'products:create') && !hasPermission(user.role, 'products:edit')) {
+    return { error: 'You do not have permission to add product photos.' };
+  }
+  const file = formData.get('image');
+  if (!(file instanceof File) || file.size === 0) return { error: 'Please choose a picture.' };
+  if (file.size > MAX_PRODUCT_IMAGE_BYTES) return { error: 'Picture is too large (max 900 KB).' };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const type = sniffImageType(bytes);
+  if (!type) return { error: 'Only PNG, JPG or WebP pictures are allowed.' };
+  const admin = getAdminClient();
+  if (!admin) return { error: 'Photo upload is not set up on the server (service key missing).' };
+  await ensurePublicImageBucket(admin, PRODUCT_IMAGE_BUCKET, MAX_PRODUCT_IMAGE_BYTES);
+  const path = `${user.shop_id}/${crypto.randomUUID()}.${type.ext}`;
+  const { error } = await admin.storage
+    .from(PRODUCT_IMAGE_BUCKET)
+    .upload(path, bytes, { contentType: type.mime, cacheControl: '31536000', upsert: false });
+  if (error) return { error: 'Could not upload the picture. Please try again.' };
+  const { data } = admin.storage.from(PRODUCT_IMAGE_BUCKET).getPublicUrl(path);
+  return { success: true, url: data.publicUrl };
+}
 
 // ---- Products ----
 
@@ -36,6 +102,7 @@ export async function createProduct(formData: FormData) {
     purchase_price: Number(formData.get('purchase_price')) || 0,
     stock_quantity: Number(formData.get('stock_quantity')) || 0,
     low_stock_threshold: parseThreshold(formData.get('low_stock_threshold')),
+    ...readDetails(formData),
   };
 
   const result = productSchema.safeParse(raw);
@@ -79,13 +146,28 @@ export async function createProduct(formData: FormData) {
     if (!brand) return { error: 'Invalid brand for this shop.' };
   }
 
+  // IMEIs typed in the form (one per line) become in-stock phones
+  const imeis = result.data.is_imei_tracked
+    ? Array.from(new Set(String(formData.get('imei_numbers') || '').split(/[\s,]+/).map((x) => x.trim()).filter(Boolean)))
+    : [];
+  const badImei = imeis.find((x) => !validateImeiString(x).isValidFormat);
+  if (badImei) return { error: `IMEI "${badImei}" is not valid. Each IMEI must be 15 digits.` };
+  if (imeis.length > 500) return { error: 'Too many IMEIs at once (max 500). Use Stock In for big lots.' };
+  if (imeis.length) {
+    const { data: taken } = await supabase
+      .from('imei_records')
+      .select('imei_number')
+      .eq('shop_id', user.shop_id!)
+      .in('imei_number', imeis)
+      .limit(1);
+    if (taken && taken.length) return { error: `IMEI ${taken[0].imei_number} is already in your stock.` };
+  }
+
   // Convert prices to paisas for storage
-  // IMEI-tracked products must always start with 0 stock (stocked via purchases / IMEI inwarding)
+  // IMEI-tracked products start at 0; the IMEIs above are added right after.
   const initialStock = result.data.is_imei_tracked ? 0 : Math.max(0, result.data.stock_quantity);
 
-  const { data: insertedProduct, error } = await supabase
-    .from('products')
-    .insert({
+  const baseRow = {
       shop_id: user.shop_id,
       name: result.data.name,
       category_id: result.data.category_id || null,
@@ -97,13 +179,36 @@ export async function createProduct(formData: FormData) {
       stock_quantity: initialStock,
       low_stock_threshold: result.data.low_stock_threshold,
       is_active: true,
-    })
+  };
+  let { data: insertedProduct, error } = await supabase
+    .from('products')
+    .insert({ ...baseRow, ...detailColumns(result.data, user.shop_id!) })
     .select('id, name')
     .single();
+  if (error && isMissingDetailColumn(error.message)) {
+    // Database without SQL 025: save the basic product
+    ({ data: insertedProduct, error } = await supabase.from('products').insert(baseRow).select('id, name').single());
+  }
 
   if (error || !insertedProduct) {
     console.error('Create product error:', error);
     return { error: 'Failed to create product. Please try again.' };
+  }
+
+  if (imeis.length) {
+    const { error: imeiError } = await supabase.from('imei_records').insert(
+      imeis.map((imei_number) => ({ shop_id: user.shop_id, product_id: insertedProduct!.id, imei_number, status: 'in_stock' }))
+    );
+    const { error: stockError } = imeiError
+      ? { error: imeiError }
+      : await supabase.rpc('increment_product_stock', { p_shop_id: user.shop_id, p_product_id: insertedProduct.id, p_quantity: imeis.length });
+    if (imeiError || stockError) {
+      // Undo so the shop never has a phone without its IMEIs
+      const privileged = getAdminClient() ?? supabase;
+      await privileged.from('imei_records').delete().eq('product_id', insertedProduct.id);
+      await privileged.from('products').delete().eq('id', insertedProduct.id).eq('shop_id', user.shop_id!);
+      return { error: 'Could not save the IMEIs. Nothing was saved — please try again.' };
+    }
   }
 
   // Audit log
@@ -140,6 +245,7 @@ export async function updateProduct(id: string, formData: FormData) {
     purchase_price: Number(formData.get('purchase_price')) || 0,
     stock_quantity: Number(formData.get('stock_quantity')) || 0,
     low_stock_threshold: parseThreshold(formData.get('low_stock_threshold')),
+    ...readDetails(formData),
   };
 
   const result = productSchema.safeParse(raw);
@@ -226,9 +332,7 @@ export async function updateProduct(id: string, formData: FormData) {
   // Stock is NOT written here. Writing back the value read above would erase any
   // sale made in between. Stock only changes via sales, purchases and adjustStock.
 
-  const { error } = await supabase
-    .from('products')
-    .update({
+  const updateRow = {
       name: result.data.name,
       category_id: result.data.category_id || null,
       brand_id: result.data.brand_id || null,
@@ -237,9 +341,15 @@ export async function updateProduct(id: string, formData: FormData) {
       sale_price: Math.round(result.data.sale_price * 100),
       purchase_price: Math.round(result.data.purchase_price * 100),
       low_stock_threshold: result.data.low_stock_threshold,
-    })
+  };
+  let { error } = await supabase
+    .from('products')
+    .update({ ...updateRow, ...detailColumns(result.data, user.shop_id!) })
     .eq('id', id)
     .eq('shop_id', user.shop_id!);
+  if (error && isMissingDetailColumn(error.message)) {
+    ({ error } = await supabase.from('products').update(updateRow).eq('id', id).eq('shop_id', user.shop_id!));
+  }
 
   if (error) {
     console.error('Update product error:', error);

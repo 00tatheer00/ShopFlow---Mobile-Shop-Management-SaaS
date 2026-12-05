@@ -16,7 +16,7 @@ export default async function NewSalePage() {
   const [{ data: products }, { data: shop }, { data: settings }] = await Promise.all([
     supabase
       .from('products')
-      .select('id, name, model, sale_price, stock_quantity, is_imei_tracked, imei_records(id, imei_number, status)')
+      .select('*, imei_records(id, imei_number, status)')
       .eq('shop_id', shopId)
       .eq('is_active', true)
       .eq('imei_records.status', 'in_stock')

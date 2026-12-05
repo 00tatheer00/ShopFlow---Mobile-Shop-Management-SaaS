@@ -1,6 +1,5 @@
 'use client';
 
-import { PageHeader } from '@/components/ui/kit';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -11,10 +10,15 @@ import {
   X,
   Loader2,
   PackagePlus,
+  ImagePlus,
+  Trash2,
+  Headphones,
+  ArrowLeft,
 } from 'lucide-react';
+import { validateImeiString } from '@/lib/validations';
 import type { Product, ProductCategory, Brand } from '@/lib/types';
 import { toRupees } from '@/lib/types';
-import { createProduct, updateProduct, createCategory, createBrand } from '../actions';
+import { createProduct, updateProduct, createCategory, createBrand, uploadProductImage } from '../actions';
 import { toast } from 'sonner';
 
 interface ProductFormProps {
@@ -51,6 +55,45 @@ export function ProductForm({
 
   const isEdit = Boolean(initialProduct);
 
+  // Photo + phone details
+  const [imageUrl, setImageUrl] = useState(initialProduct?.image_url || '');
+  const [uploading, setUploading] = useState(false);
+  const [condition, setCondition] = useState<string>(initialProduct?.condition || 'new');
+  const [storage, setStorage] = useState(initialProduct?.storage || '');
+  const [ram, setRam] = useState(initialProduct?.ram || '');
+  const initColour = initialProduct?.color || '';
+  const [colour, setColour] = useState(initColour);
+  const [pta, setPta] = useState<string>(initialProduct?.pta_status || '');
+  const [warranty, setWarranty] = useState(initialProduct?.warranty || '');
+  const [salePrice, setSalePrice] = useState(initialProduct ? String(toRupees(initialProduct.sale_price)) : '');
+  const [costPrice, setCostPrice] = useState(initialProduct ? String(toRupees(initialProduct.purchase_price)) : '');
+  const [imeiText, setImeiText] = useState('');
+  const imeiList = Array.from(new Set(imeiText.split(/[\s,]+/).map((x) => x.trim()).filter(Boolean)));
+  const badImeis = imeiList.filter((x) => !validateImeiString(x).isValidFormat);
+  const sale = Number(salePrice) || 0;
+  const cost = Number(costPrice) || 0;
+  const profit = sale - cost;
+
+  async function onPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) return toast.error('Please choose a picture.');
+    setUploading(true);
+    try {
+      const small = await shrinkPhoto(file);
+      const fd = new FormData();
+      fd.append('image', small, 'photo.webp');
+      const res = await uploadProductImage(fd);
+      if (res.error) toast.error(res.error);
+      else setImageUrl(res.url!);
+    } catch {
+      toast.error('Could not read this picture.');
+    } finally {
+      setUploading(false);
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setErrorMessage(null);
@@ -58,6 +101,18 @@ export function ProductForm({
     formData.set('is_imei_tracked', String(isImeiTracked));
     formData.set('category_id', selectedCategoryId);
     formData.set('brand_id', selectedBrandId);
+    formData.set('image_url', imageUrl);
+    formData.set('condition', condition);
+    formData.set('storage', storage);
+    formData.set('ram', ram);
+    formData.set('color', colour);
+    formData.set('pta_status', pta);
+    formData.set('warranty', warranty);
+    formData.set('imei_numbers', imeiList.join('\n'));
+    if (isImeiTracked && badImeis.length) {
+      setErrorMessage(`IMEI "${badImeis[0]}" is not valid. Each IMEI must be 15 digits.`);
+      return;
+    }
 
     startTransition(async () => {
       const res = isEdit && initialProduct
@@ -131,231 +186,234 @@ export function ProductForm({
     }
   }
 
+  const chip = (on: boolean) =>
+    `h-9 rounded-md border px-3 text-sm font-semibold transition ${on ? 'border-primary bg-primary text-white' : 'border-border bg-card text-foreground hover:bg-muted'}`;
+  const section = 'rounded-lg border border-border bg-card p-4';
+  const label = 'mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted-foreground';
+
   return (
-    <div className="max-w-2xl space-y-6">
-      {/* Top Header */}
-      <PageHeader
-        title={isEdit ? 'Edit Product' : 'Add New Product'}
-        ur={isEdit ? 'مال میں تبدیلی' : 'نیا مال شامل کریں'}
-        icon={PackagePlus}
-        tone="sky"
-        backHref="/products"
-        description={isEdit ? 'Update product details, pricing, and category.' : 'Create an item, set its price, and choose IMEI tracking for phones.'}
-      />
-
-      {errorMessage && (
-        <div className="flex items-center gap-2 rounded-xl bg-rose-50 p-4 text-sm font-medium text-rose-700 dark:bg-rose-950/40 dark:text-rose-400">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          {errorMessage}
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="rounded-xl border border-border bg-card p-6 space-y-4">
-          <h2 className="text-sm font-semibold text-foreground">Product Information</h2>
-
-          <div>
-            <label className="block text-xs font-medium text-foreground mb-1">
-              Product Name <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              name="name"
-              required
-              defaultValue={initialProduct?.name}
-              placeholder="e.g. Samsung Galaxy A54 5G"
-              className="field"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {/* Category selection with Add Category button above */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-medium text-foreground">Category</label>
-                <button
-                  type="button"
-                  onClick={() => setIsAddCategoryOpen(true)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline cursor-pointer"
-                >
-                  <Plus className="h-3 w-3" />
-                  <span>Add Category</span>
-                </button>
-              </div>
-              <select
-                name="category_id"
-                value={selectedCategoryId}
-                onChange={(e) => setSelectedCategoryId(e.target.value)}
-                className="field"
-              >
-                <option value="">-- Choose Category --</option>
-                {localCategories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Brand selection with Add Brand button above */}
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-medium text-foreground">Brand</label>
-                <button
-                  type="button"
-                  onClick={() => setIsAddBrandOpen(true)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline cursor-pointer"
-                >
-                  <Plus className="h-3 w-3" />
-                  <span>Add Brand</span>
-                </button>
-              </div>
-              <select
-                name="brand_id"
-                value={selectedBrandId}
-                onChange={(e) => setSelectedBrandId(e.target.value)}
-                className="field"
-              >
-                <option value="">-- Choose Brand --</option>
-                {localBrands.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-foreground mb-1">
-              Model / Specification
-            </label>
-            <input
-              type="text"
-              name="model"
-              defaultValue={initialProduct?.model || ''}
-              placeholder="e.g. 8GB / 128GB Awesome Graphite"
-              className="field"
-            />
-          </div>
-
-          {/* IMEI Tracking Switch */}
-          <div className="rounded-lg border border-border bg-muted/30 p-4">
-            <label className="flex items-start gap-3 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isImeiTracked}
-                onChange={(e) => setIsImeiTracked(e.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-border text-primary focus:ring-primary"
-              />
-              <div>
-                <span className="font-semibold text-xs sm:text-sm text-foreground flex items-center gap-1.5">
-                  <Smartphone className="h-4 w-4 text-primary" />
-                  Track Individual Serial / IMEI Numbers
-                </span>
-                <p className="text-[11px] text-muted-foreground mt-0.5 font-normal">
-                  Check this for mobile phones and tablets that require exact 15-digit IMEI registration
-                  during purchases and sales.
-                </p>
-              </div>
-            </label>
-          </div>
-        </div>
-
-        {/* Pricing & Stock Card */}
-        <div className="rounded-xl border border-border bg-card p-6 space-y-4">
-          <h2 className="text-sm font-semibold text-foreground">Pricing & Inventory</h2>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-medium text-foreground mb-1">
-                Sale Price (PKR) <span className="text-rose-500">*</span>
-              </label>
-              <input
-                type="number"
-                name="sale_price"
-                min="0"
-                step="any"
-                required
-                defaultValue={initialProduct ? toRupees(initialProduct.sale_price) : undefined}
-                placeholder="e.g. 85000"
-                className="field"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-foreground mb-1">
-                Purchase / Cost Price (PKR)
-              </label>
-              <input
-                type="number"
-                name="purchase_price"
-                min="0"
-                step="any"
-                defaultValue={initialProduct ? toRupees(initialProduct.purchase_price) : undefined}
-                placeholder="e.g. 78000"
-                className="field"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-medium text-foreground mb-1">
-                Stock Quantity
-              </label>
-              <input
-                type="number"
-                name="stock_quantity"
-                min="0"
-                defaultValue={initialProduct ? initialProduct.stock_quantity : 0}
-                disabled={isEdit || isImeiTracked}
-                className="field"
-              />
-              {isImeiTracked ? (
-                <p className="text-[11px] text-muted-foreground mt-1 font-normal">
-                  IMEI-tracked stock is managed via IMEI serials in Purchases.
-                </p>
-              ) : isEdit ? (
-                <p className="text-[11px] text-muted-foreground mt-1 font-normal">
-                  To adjust inventory for existing items, use the &quot;Adjust Stock&quot; action on the Products page.
-                </p>
-              ) : null}
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-foreground mb-1">
-                Low Stock Warning Level
-              </label>
-              <input
-                type="number"
-                name="low_stock_threshold"
-                min="0"
-                defaultValue={initialProduct ? initialProduct.low_stock_threshold : 5}
-                className="field"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-3">
-          <Link
-            href="/products"
-            className="rounded-lg border border-border px-4 py-2 text-xs font-medium hover:bg-muted"
-          >
-            Cancel
+    <div className="mx-auto max-w-[1500px]">
+      <form onSubmit={handleSubmit} className="overflow-hidden rounded-xl border border-slate-300 bg-background shadow-sm dark:border-slate-700">
+        {/* Header band */}
+        <div className="flex flex-wrap items-center gap-3 bg-gradient-to-r from-slate-950 via-slate-900 to-black px-4 py-3 text-white sm:px-5">
+          <Link href="/products" className="rounded-md p-1.5 text-white/70 hover:bg-white/10 hover:text-white" aria-label="Back to stock">
+            <ArrowLeft className="h-5 w-5" />
           </Link>
-          <button
-            type="submit"
-            disabled={isPending}
-            className="rounded-lg bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
-          >
-            {isPending ? (isEdit ? 'Updating...' : 'Saving...') : (isEdit ? 'Update Product' : 'Save Product')}
-          </button>
+          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 ring-1 ring-amber-400/60">
+            <PackagePlus className="h-5 w-5 text-amber-300" />
+          </span>
+          <div className="min-w-0">
+            <h1 className="bg-gradient-to-b from-amber-200 to-amber-500 bg-clip-text text-xl font-black uppercase tracking-wide text-transparent">
+              {isEdit ? 'Edit Product' : 'Add Product'}
+            </h1>
+            <p className="font-urdu text-xs text-white/80">{isEdit ? 'مال میں تبدیلی' : 'نیا مال شامل کریں'}</p>
+          </div>
+        </div>
+
+        {errorMessage && (
+          <div role="alert" className="mx-4 mt-4 flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
+            <AlertCircle className="h-4 w-4 shrink-0" /> {errorMessage}
+          </div>
+        )}
+
+        <div className="grid gap-4 p-4 lg:grid-cols-[250px_minmax(0,1fr)_320px]">
+          {/* ===== Left: photo, type, condition ===== */}
+          <div className="space-y-4">
+            <div className={section}>
+              <span className={label}>Photo</span>
+              <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-md border border-dashed border-border bg-muted">
+                {imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- product photo from Supabase Storage
+                  <img src={imageUrl} alt="Product photo" className="h-full w-full object-contain" />
+                ) : (
+                  <Smartphone className="h-14 w-14 text-muted-foreground/50" />
+                )}
+                {uploading && (
+                  <span className="absolute inset-0 flex items-center justify-center bg-white/70 dark:bg-black/50">
+                    <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                  </span>
+                )}
+              </div>
+              <div className="mt-2 flex gap-2">
+                <label className="btn btn-outline h-9 min-h-9 flex-1 cursor-pointer justify-center">
+                  <ImagePlus className="h-4 w-4" /> {imageUrl ? 'Change' : 'Add photo'}
+                  <input type="file" accept="image/png,image/jpeg,image/webp" capture="environment" className="sr-only" onChange={onPhoto} disabled={uploading} />
+                </label>
+                {imageUrl && (
+                  <button type="button" onClick={() => setImageUrl('')} className="btn btn-outline h-9 min-h-9 text-destructive" aria-label="Remove photo">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className={section}>
+              <span className={label}>Type</span>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" disabled={isEdit && initialProduct?.is_imei_tracked} onClick={() => setIsImeiTracked(true)} className={`flex flex-col items-center gap-1 rounded-md border p-2.5 text-sm font-semibold ${isImeiTracked ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-muted'}`}>
+                  <Smartphone className="h-5 w-5" /> Phone
+                  <span className="text-[10px] font-normal text-muted-foreground">with IMEI</span>
+                </button>
+                <button type="button" disabled={isEdit && initialProduct?.is_imei_tracked} onClick={() => setIsImeiTracked(false)} className={`flex flex-col items-center gap-1 rounded-md border p-2.5 text-sm font-semibold ${!isImeiTracked ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-muted'}`}>
+                  <Headphones className="h-5 w-5" /> Accessory
+                  <span className="text-[10px] font-normal text-muted-foreground">by quantity</span>
+                </button>
+              </div>
+            </div>
+
+            <div className={section}>
+              <span className={label}>Condition</span>
+              <div className="flex flex-wrap gap-2">
+                {[['new', 'New'], ['used', 'Used'], ['refurbished', 'Refurbished']].map(([v, t]) => (
+                  <button key={v} type="button" onClick={() => setCondition(v)} className={chip(condition === v)}>{t}</button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* ===== Middle: details ===== */}
+          <div className="min-w-0 space-y-4">
+            <div className={`${section} grid gap-3 sm:grid-cols-2`}>
+              <label className="block sm:col-span-2">
+                <span className={label}>Product name *</span>
+                <input name="name" required maxLength={200} defaultValue={initialProduct?.name || ''} placeholder="e.g. Samsung Galaxy A15 8/256" className="field h-11 text-base font-semibold" autoFocus={!isEdit} />
+              </label>
+              <div>
+                <span className={label}>Brand</span>
+                <div className="flex gap-1.5">
+                  <select value={selectedBrandId} onChange={(e) => setSelectedBrandId(e.target.value)} className="field h-10 min-h-10 py-0" aria-label="Brand">
+                    <option value="">No brand</option>
+                    {localBrands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                  </select>
+                  <button type="button" onClick={() => setIsAddBrandOpen(true)} className="btn btn-outline h-10 min-h-10 px-2.5" aria-label="Add brand"><Plus className="h-4 w-4" /></button>
+                </div>
+              </div>
+              <div>
+                <span className={label}>Category</span>
+                <div className="flex gap-1.5">
+                  <select value={selectedCategoryId} onChange={(e) => setSelectedCategoryId(e.target.value)} className="field h-10 min-h-10 py-0" aria-label="Category">
+                    <option value="">No category</option>
+                    {localCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                  <button type="button" onClick={() => setIsAddCategoryOpen(true)} className="btn btn-outline h-10 min-h-10 px-2.5" aria-label="Add category"><Plus className="h-4 w-4" /></button>
+                </div>
+              </div>
+              <label className="block sm:col-span-2">
+                <span className={label}>Model / variant</span>
+                <input name="model" maxLength={100} defaultValue={initialProduct?.model || ''} placeholder="e.g. SM-A155F" className="field h-10 min-h-10" />
+              </label>
+            </div>
+
+            <div className={`${section} space-y-3`}>
+              <div>
+                <span className={label}>Storage</span>
+                <div className="flex flex-wrap gap-2">
+                  {['32GB', '64GB', '128GB', '256GB', '512GB', '1TB'].map((g) => (
+                    <button key={g} type="button" onClick={() => setStorage(storage === g ? '' : g)} className={chip(storage === g)}>{g}</button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <span className={label}>RAM</span>
+                <div className="flex flex-wrap gap-2">
+                  {['2GB', '3GB', '4GB', '6GB', '8GB', '12GB', '16GB'].map((g) => (
+                    <button key={g} type="button" onClick={() => setRam(ram === g ? '' : g)} className={chip(ram === g)}>{g}</button>
+                  ))}
+                </div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <span className={label}>Colour</span>
+                  <div className="flex items-center gap-2">
+                    <button type="button" onClick={() => setColour(colour === 'Black' ? '' : 'Black')} title="Black" aria-pressed={colour === 'Black'} className={`h-8 w-8 shrink-0 rounded-full bg-slate-800 ring-offset-2 ${colour === 'Black' ? 'ring-2 ring-primary' : ''}`} />
+                    <button type="button" onClick={() => setColour(colour === 'White' ? '' : 'White')} title="White" aria-pressed={colour === 'White'} className={`h-8 w-8 shrink-0 rounded-full border-2 border-slate-300 bg-white ring-offset-2 ${colour === 'White' ? 'ring-2 ring-primary' : ''}`} />
+                    <input value={colour === 'Black' || colour === 'White' ? '' : colour} onChange={(e) => setColour(e.target.value.slice(0, 40))} placeholder="Other colour" aria-label="Other colour" className="field h-9 min-h-9" />
+                  </div>
+                </div>
+                <div>
+                  <span className={label}>PTA status</span>
+                  <div className="flex gap-2">
+                    {[['pta', 'PTA'], ['non_pta', 'Non PTA'], ['jv', 'JV']].map(([v, t]) => (
+                      <button key={v} type="button" onClick={() => setPta(pta === v ? '' : v)} className={chip(pta === v)}>{t}</button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block">
+                  <span className={label}>Warranty</span>
+                  <select value={warranty} onChange={(e) => setWarranty(e.target.value)} className="field h-10 min-h-10 py-0">
+                    <option value="">No warranty</option>
+                    {['7 days check', '1 month', '3 months', '6 months', '1 year', 'Official warranty'].map((w) => <option key={w} value={w}>{w}</option>)}
+                  </select>
+                </label>
+                <label className="block">
+                  <span className={label}>Note</span>
+                  <input name="notes" maxLength={500} defaultValue={initialProduct?.notes || ''} placeholder="e.g. Box pack, with charger" className="field h-10 min-h-10" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          {/* ===== Right: price + stock + save ===== */}
+          <div className="flex flex-col gap-4">
+            <div className="overflow-hidden rounded-lg border-2 border-slate-900 dark:border-slate-600">
+              <PriceRow label="SALE PRICE *">
+                <input name="sale_price" type="number" min={0} required value={salePrice} onChange={(e) => setSalePrice(e.target.value)} placeholder="0" className="h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-right font-mono text-lg font-bold dark:border-slate-600 dark:bg-slate-900" />
+              </PriceRow>
+              <PriceRow label="COST PRICE">
+                <input name="purchase_price" type="number" min={0} value={costPrice} onChange={(e) => setCostPrice(e.target.value)} placeholder="0" className="h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-right font-mono text-base font-bold dark:border-slate-600 dark:bg-slate-900" />
+              </PriceRow>
+              <PriceRow label="PROFIT">
+                <span className={`font-mono text-lg font-black ${profit < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                  Rs {profit.toLocaleString('en-PK')}
+                  {sale > 0 && cost > 0 && <span className="ml-1 text-xs font-semibold">({Math.round((profit / sale) * 100)}%)</span>}
+                </span>
+              </PriceRow>
+            </div>
+
+            <div className={section}>
+              {isImeiTracked ? (
+                isEdit ? (
+                  <p className="text-sm text-muted-foreground">
+                    <b className="text-foreground">{initialProduct?.stock_quantity ?? 0}</b> phones in stock. Add more phones from <Link href="/purchases/new" className="font-semibold text-primary">Stock In</Link>.
+                  </p>
+                ) : (
+                  <label className="block">
+                    <span className={label}>IMEI numbers (one per line)</span>
+                    <textarea value={imeiText} onChange={(e) => setImeiText(e.target.value)} rows={4} placeholder={'356789012345678\n356789012345679'} className="field font-mono text-sm" />
+                    <span className={`mt-1 block text-xs font-semibold ${badImeis.length ? 'text-rose-600' : 'text-muted-foreground'}`}>
+                      {imeiList.length} phone{imeiList.length === 1 ? '' : 's'} will be added to stock
+                      {badImeis.length ? ` · ${badImeis.length} not valid (must be 15 digits)` : ''}
+                    </span>
+                  </label>
+                )
+              ) : (
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block">
+                    <span className={label}>{isEdit ? 'In stock' : 'Opening stock'}</span>
+                    <input name="stock_quantity" type="number" min={0} defaultValue={initialProduct?.stock_quantity ?? ''} disabled={isEdit} placeholder="0" className="field h-10 min-h-10 font-mono" />
+                  </label>
+                  <label className="block">
+                    <span className={label}>Low stock at</span>
+                    <input name="low_stock_threshold" type="number" min={0} defaultValue={initialProduct?.low_stock_threshold ?? 5} className="field h-10 min-h-10 font-mono" />
+                  </label>
+                </div>
+              )}
+              {isImeiTracked && <input type="hidden" name="low_stock_threshold" value={initialProduct?.low_stock_threshold ?? 2} />}
+            </div>
+
+            <button type="submit" disabled={isPending || uploading} className="inline-flex h-14 items-center justify-center gap-2 rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 px-6 text-lg font-black text-slate-950 shadow hover:from-amber-200 hover:to-amber-400 disabled:opacity-60">
+              {isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <PackagePlus className="h-5 w-5" />}
+              {isEdit ? 'Save changes' : 'Save product'}
+            </button>
+            <Link href="/products" className="inline-flex h-10 items-center justify-center rounded-lg border border-border text-sm font-semibold text-foreground hover:bg-muted">
+              Cancel
+            </Link>
+          </div>
         </div>
       </form>
 
-      {/* Quick Add Category Modal */}
       {isAddCategoryOpen && (
         <div
           className="sheet-backdrop"
@@ -501,4 +559,41 @@ export function ProductForm({
       )}
     </div>
   );
+}
+
+function PriceRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-[110px_1fr] border-b border-slate-300 last:border-b-0 dark:border-slate-600">
+      <span className="flex items-center bg-slate-900 px-3 text-[11px] font-black tracking-wide text-white dark:bg-black">{label}</span>
+      <div className="flex items-center justify-end bg-white px-3 py-2 dark:bg-slate-900">{children}</div>
+    </div>
+  );
+}
+
+/** Shrink a photo to at most 800px (WebP) before upload. */
+async function shrinkPhoto(file: File): Promise<Blob> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('bad image'));
+      el.src = url;
+    });
+    const scale = Math.min(1, 800 / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/webp', 0.85));
+    if (blob && blob.type === 'image/webp') return blob;
+    const jpg = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.85));
+    if (!jpg) throw new Error('encode failed');
+    return jpg;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }

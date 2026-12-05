@@ -14,6 +14,10 @@ export interface FormProduct {
   stock_quantity: number;
   is_imei_tracked: boolean;
   imei_records?: { id: string; imei_number: string; status: string }[];
+  image_url?: string | null;
+  storage?: string | null;
+  color?: string | null;
+  pta_status?: 'pta' | 'non_pta' | 'jv' | null;
 }
 
 interface ShopInfo {
@@ -105,7 +109,16 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
   function pick(key: string, p: FormProduct) {
     patchRow(key, { productId: p.id, query: p.name, price: String(p.sale_price / 100), qty: '1' });
     setOpenRow(null);
-    if (!detailsFor) setDetailsFor(key);
+    // Fill the phone details from the product (shopkeeper can still change them)
+    if (!detailsFor || detailsFor === key) {
+      setDetailsFor(key);
+      if (p.storage) setStorage(p.storage);
+      if (p.color) {
+        if (p.color === 'Black' || p.color === 'White') setColour(p.color);
+        else { setColour('other'); setOtherColour(p.color); }
+      }
+      if (p.pta_status) setPta(p.pta_status);
+    }
   }
 
   function matches(q: string) {
@@ -391,7 +404,11 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
                                 onClick={() => pick(l.key, p)}
                                 className="flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-2 text-left text-sm hover:bg-amber-50 dark:hover:bg-slate-800"
                               >
-                                <span className="min-w-0">
+                                {p.image_url ? (
+                                  // eslint-disable-next-line @next/next/no-img-element -- product photo
+                                  <img src={p.image_url} alt="" className="h-9 w-9 shrink-0 rounded-md border border-slate-200 object-contain" />
+                                ) : null}
+                                <span className="min-w-0 flex-1">
                                   <span className="block truncate font-semibold text-slate-900 dark:text-slate-100">{p.name}</span>
                                   <span className="block text-[11px] text-slate-500">
                                     {p.is_imei_tracked ? `${(p.imei_records || []).length} IMEI in stock` : `${p.stock_quantity} in stock`}

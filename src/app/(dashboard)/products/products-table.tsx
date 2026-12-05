@@ -48,6 +48,7 @@ interface ProductRow {
   created_at: string;
   category_name: string | null;
   brand_name: string | null;
+  image_url?: string | null;
 }
 
 interface ProductsTableProps {
@@ -331,7 +332,7 @@ export function ProductsTable({
         <ul className="divide-y divide-border md:hidden">
           {products.map((product) => (
             <li key={product.id} className={`flex items-start gap-3 p-4 ${!product.is_active ? 'opacity-60' : ''}`}>
-              <ProductIcon imei={product.is_imei_tracked} category={product.category_name} />
+              <ProductIcon imei={product.is_imei_tracked} category={product.category_name} image={product.image_url} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-foreground">{product.name}</p>
                 <p className="truncate text-sm text-muted-foreground">
@@ -378,7 +379,7 @@ export function ProductsTable({
                   <td className="text-center font-mono text-xs text-muted-foreground">{rowOffset + index + 1}</td>
                   <td>
                     <div className="flex items-center gap-3">
-                      <ProductIcon imei={product.is_imei_tracked} category={product.category_name} />
+                      <ProductIcon imei={product.is_imei_tracked} category={product.category_name} image={product.image_url} />
                       <div className="min-w-0">
                         <p className="max-w-[260px] truncate font-semibold text-foreground">{product.name}</p>
                         <p className="truncate text-xs text-muted-foreground">
@@ -820,7 +821,13 @@ export function ProductsTable({
 
 // ---------------- helpers ----------------
 
-function ProductIcon({ imei, category }: { imei: boolean; category?: string | null }) {
+function ProductIcon({ imei, category, image }: { imei: boolean; category?: string | null; image?: string | null }) {
+  if (image) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- product photo from Supabase Storage
+      <img src={image} alt="" className="h-10 w-10 shrink-0 rounded-lg border border-border bg-white object-contain" />
+    );
+  }
   const visual = productVisual(imei, category || undefined);
   const Icon = visual.icon;
   return (

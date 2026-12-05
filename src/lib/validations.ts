@@ -72,6 +72,15 @@ export const productSchema = z.object({
   purchase_price: z.number().min(0, 'Purchase price must be 0 or more').optional().default(0),
   stock_quantity: z.number().int().min(0).optional().default(0),
   low_stock_threshold: z.number().int().min(0).optional().default(5),
+  // Phone details (migration 025, all optional)
+  image_url: z.string().url().max(500).optional().or(z.literal('')),
+  storage: z.string().trim().max(20).optional().or(z.literal('')),
+  ram: z.string().trim().max(20).optional().or(z.literal('')),
+  color: z.string().trim().max(40).optional().or(z.literal('')),
+  pta_status: z.enum(['pta', 'non_pta', 'jv']).optional().or(z.literal('')),
+  condition: z.enum(['new', 'used', 'refurbished']).optional().or(z.literal('')),
+  warranty: z.string().trim().max(60).optional().or(z.literal('')),
+  notes: z.string().trim().max(500).optional().or(z.literal('')),
 });
 
 export const categorySchema = z.object({
