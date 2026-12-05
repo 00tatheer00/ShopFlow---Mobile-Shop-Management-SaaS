@@ -312,7 +312,7 @@ export function SalesClient({
       {/* ===== Toolbar: which days ===== */}
       <section className="panel p-3" aria-label="Choose dates">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex rounded-lg bg-muted p-1" role="group" aria-label="Period">
+          <div className="no-scrollbar inline-flex max-w-full overflow-x-auto rounded-lg bg-muted p-1" role="group" aria-label="Period">
             {PERIODS.map((p) => (
               <button
                 key={p.value}
@@ -320,7 +320,7 @@ export function SalesClient({
                 onClick={() => choosePeriod(p.value)}
                 aria-pressed={period === p.value}
                 title={p.ur}
-                className={`h-9 rounded-md px-3.5 text-sm font-semibold transition ${
+                className={`h-9 shrink-0 rounded-md px-2 text-[13px] font-semibold transition sm:px-3.5 sm:text-sm ${
                   period === p.value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
                 }`}
               >

@@ -425,11 +425,22 @@ function ModuleBar({ module, pathname }: { module: AppModule; pathname: string }
 // ---- Live clock: Pakistan date and time, ticking every second ------------
 // Its own component so only the clock re-renders each second. Empty on the
 // server, so hydration matches; always shown in Pakistan time (PKT).
+// The value only changes on the interval tick, so React always reads the same
+// string within one render (a value computed on every read can change between
+// React's two reads at a second boundary: "getSnapshot should be cached").
+let clockValue = '';
 function subscribeClock(onChange: () => void) {
-  const id = setInterval(onChange, 1000);
+  const id = setInterval(() => {
+    clockValue = formatClock();
+    onChange();
+  }, 1000);
   return () => clearInterval(id);
 }
 function readClock() {
+  if (!clockValue) clockValue = formatClock();
+  return clockValue;
+}
+function formatClock() {
   const now = new Date();
   const date = now.toLocaleDateString('en-PK', { timeZone: 'Asia/Karachi', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   const time = now.toLocaleTimeString('en-PK', { timeZone: 'Asia/Karachi', hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
