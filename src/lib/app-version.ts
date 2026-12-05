@@ -9,7 +9,7 @@ export interface AppVersionInfo {
 
 // Current Production Release Version of ShopFlow
 export const CURRENT_APP_VERSION: AppVersionInfo = {
-  version: '2.0.1',
+  version: '2.0.2',
   buildId: '20261201-invoice-form-v1',
   releaseDate: '2026-11-30',
   title: 'Bills print at the exact paper size',

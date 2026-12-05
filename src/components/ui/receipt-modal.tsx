@@ -343,7 +343,8 @@ html body #fbr-invoice[class] * { visibility: visible !important; }
 
   const frame = document.createElement('iframe');
   frame.setAttribute('aria-hidden', 'true');
-  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+  // Off-screen but full size: some browsers print a blank page from a 0x0 or hidden frame.
+  frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:900px;height:1200px;border:0;opacity:0;pointer-events:none;';
   document.body.appendChild(frame);
   let printed = false;
   frame.onload = () => {
