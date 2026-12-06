@@ -1,3 +1,4 @@
+import { appBaseUrl } from '@/lib/app-url';
 import type { Metadata, Viewport } from "next";
 import { Inter, Noto_Nastaliq_Urdu } from "next/font/google";
 import { Toaster } from "sonner";
@@ -27,7 +28,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://shopflow.pk"),
+  metadataBase: new URL(appBaseUrl()),
   applicationName: "ShopFlow",
   title: {
     default: "ShopFlow — Mobile Shop Management SaaS",

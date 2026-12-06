@@ -1,7 +1,8 @@
 import { MetadataRoute } from 'next';
+import { appBaseUrl } from '@/lib/app-url';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://shopflow.pk';
+  const baseUrl = appBaseUrl();
   return [
     {
       url: baseUrl,
