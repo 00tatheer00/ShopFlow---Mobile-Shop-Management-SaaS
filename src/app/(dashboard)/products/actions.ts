@@ -86,6 +86,22 @@ function parseThreshold(value: FormDataEntryValue | null): number {
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 5;
 }
 
+// IMEIs typed in the product form (one per line); returns an error or the clean list
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function readFormImeis(supabase: any, shopId: string, formData: FormData, tracked: boolean): Promise<{ imeis: string[]; error?: string }> {
+  const imeis = tracked
+    ? Array.from(new Set(String(formData.get('imei_numbers') || '').split(/[\s,]+/).map((x) => x.trim()).filter(Boolean)))
+    : [];
+  const badImei = imeis.find((x) => !validateImeiString(x).isValidFormat);
+  if (badImei) return { imeis, error: `IMEI "${badImei}" is not valid. Each IMEI must be 15 digits.` };
+  if (imeis.length > 500) return { imeis, error: 'Too many IMEIs at once (max 500). Use Stock In for big lots.' };
+  if (imeis.length) {
+    const { data: taken } = await supabase.from('imei_records').select('imei_number').eq('shop_id', shopId).in('imei_number', imeis).limit(1);
+    if (taken && taken.length) return { imeis, error: `IMEI ${taken[0].imei_number} is already in your stock.` };
+  }
+  return { imeis };
+}
+
 export async function createProduct(formData: FormData) {
   const user = await requireShopAccess();
   if (!hasPermission(user.role, 'products:create')) {
@@ -147,21 +163,8 @@ export async function createProduct(formData: FormData) {
   }
 
   // IMEIs typed in the form (one per line) become in-stock phones
-  const imeis = result.data.is_imei_tracked
-    ? Array.from(new Set(String(formData.get('imei_numbers') || '').split(/[\s,]+/).map((x) => x.trim()).filter(Boolean)))
-    : [];
-  const badImei = imeis.find((x) => !validateImeiString(x).isValidFormat);
-  if (badImei) return { error: `IMEI "${badImei}" is not valid. Each IMEI must be 15 digits.` };
-  if (imeis.length > 500) return { error: 'Too many IMEIs at once (max 500). Use Stock In for big lots.' };
-  if (imeis.length) {
-    const { data: taken } = await supabase
-      .from('imei_records')
-      .select('imei_number')
-      .eq('shop_id', user.shop_id!)
-      .in('imei_number', imeis)
-      .limit(1);
-    if (taken && taken.length) return { error: `IMEI ${taken[0].imei_number} is already in your stock.` };
-  }
+  const { imeis, error: imeiReadError } = await readFormImeis(supabase, user.shop_id!, formData, result.data.is_imei_tracked);
+  if (imeiReadError) return { error: imeiReadError };
 
   // Convert prices to paisas for storage
   // IMEI-tracked products start at 0; the IMEIs above are added right after.
@@ -329,6 +332,10 @@ export async function updateProduct(id: string, formData: FormData) {
     if (!brand) return { error: 'Invalid brand for this shop.' };
   }
 
+  // New phones added while editing (IMEIs typed in the form)
+  const { imeis: newImeis, error: imeiReadError } = await readFormImeis(supabase, user.shop_id!, formData, result.data.is_imei_tracked);
+  if (imeiReadError) return { error: imeiReadError };
+
   // Stock is NOT written here. Writing back the value read above would erase any
   // sale made in between. Stock only changes via sales, purchases and adjustStock.
 
@@ -354,6 +361,22 @@ export async function updateProduct(id: string, formData: FormData) {
   if (error) {
     console.error('Update product error:', error);
     return { error: 'Failed to update product. Please try again.' };
+  }
+
+  if (newImeis.length) {
+    const { error: imeiError } = await supabase.from('imei_records').insert(
+      newImeis.map((imei_number) => ({ shop_id: user.shop_id, product_id: id, imei_number, status: 'in_stock' }))
+    );
+    const { error: stockError } = imeiError
+      ? { error: imeiError }
+      : await supabase.rpc('increment_product_stock', { p_shop_id: user.shop_id, p_product_id: id, p_quantity: newImeis.length });
+    if (imeiError || stockError) {
+      if (!imeiError) {
+        const privileged = getAdminClient() ?? supabase;
+        await privileged.from('imei_records').delete().eq('shop_id', user.shop_id!).eq('product_id', id).in('imei_number', newImeis);
+      }
+      return { error: 'Details saved, but the new IMEIs could not be added. Please try again.' };
+    }
   }
 
   // Audit log

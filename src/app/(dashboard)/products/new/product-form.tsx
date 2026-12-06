@@ -374,20 +374,19 @@ export function ProductForm({
 
             <div className={section}>
               {isImeiTracked ? (
-                isEdit ? (
-                  <p className="text-sm text-muted-foreground">
-                    <b className="text-foreground">{initialProduct?.stock_quantity ?? 0}</b> phones in stock. Add more phones from <Link href="/purchases/new" className="font-semibold text-primary">Stock In</Link>.
-                  </p>
-                ) : (
-                  <label className="block">
-                    <span className={label}>IMEI numbers (one per line)</span>
+                <label className="block">
+                    {isEdit && (
+                      <span className="mb-2 block text-sm text-muted-foreground">
+                        <b className="text-foreground">{initialProduct?.stock_quantity ?? 0}</b> phones in stock now. Type new IMEIs below to add more (or use <Link href="/purchases/new" className="font-semibold text-primary">Stock In</Link> to record the supplier).
+                      </span>
+                    )}
+                    <span className={label}>{isEdit ? 'Add phones: IMEI numbers (one per line)' : 'IMEI numbers (one per line)'}</span>
                     <textarea value={imeiText} onChange={(e) => setImeiText(e.target.value)} rows={4} placeholder={'356789012345678\n356789012345679'} className="field font-mono text-sm" />
                     <span className={`mt-1 block text-xs font-semibold ${badImeis.length ? 'text-rose-600' : 'text-muted-foreground'}`}>
                       {imeiList.length} phone{imeiList.length === 1 ? '' : 's'} will be added to stock
                       {badImeis.length ? ` · ${badImeis.length} not valid (must be 15 digits)` : ''}
                     </span>
                   </label>
-                )
               ) : (
                 <div className="grid grid-cols-2 gap-3">
                   <label className="block">
