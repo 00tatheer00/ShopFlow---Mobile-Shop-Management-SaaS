@@ -1,0 +1,45 @@
+# Runs ShopFlow's daily/weekly jobs when the app is hosted outside Vercel
+# (for example Hostinger). Free on GitHub. It does nothing until you add
+# two repository secrets: SHOPFLOW_URL (https://shopflow.tatheerii.com)
+# and CRON_SECRET (the same value as on the server).
+name: Scheduled jobs
+
+on:
+  schedule:
+    - cron: '17 4 * * *'   # monthly bills check, daily 9:17am PKT
+    - cron: '5 18 * * *'   # nightly report email, 11:05pm PKT
+    - cron: '23 3 * * 0'   # weekly backup email, Sunday 8:23am PKT
+  workflow_dispatch:
+    inputs:
+      job:
+        description: 'Job to run now'
+        required: true
+        type: choice
+        options: [billing, daily-summary, weekly-backup]
+
+permissions: {}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SHOPFLOW_URL: ${{ secrets.SHOPFLOW_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Call the job
+        run: |
+          if [ -z "$SHOPFLOW_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "SHOPFLOW_URL / CRON_SECRET secrets not set; skipping."; exit 0
+          fi
+          case "${{ github.event.schedule }}" in
+            '17 4 * * *') JOB=billing ;;
+            '5 18 * * *') JOB=daily-summary ;;
+            '23 3 * * 0') JOB=weekly-backup ;;
+            *) JOB="${{ inputs.job }}" ;;
+          esac
+          echo "Running $JOB"
+          code=$(curl -sS -o out.json -w '%{http_code}' --max-time 300 --retry 2 \
+            -H "Authorization: Bearer $CRON_SECRET" "${SHOPFLOW_URL%/}/api/cron/$JOB")
+          head -c 1000 out.json; echo
+          [ "$code" = 200 ] || { echo "Failed with HTTP $code"; exit 1; }
