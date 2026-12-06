@@ -21,6 +21,7 @@ import { NavigationProgress } from '@/components/ui/navigation-progress';
 import { AppUpdateNotifier } from '@/components/ui/app-update-notifier';
 import { PwaInstallButton } from '@/components/pwa/pwa-install-button';
 import { CURRENT_APP_VERSION } from '@/lib/app-version';
+import { BackButton } from '@/components/ui/back-button';
 
 interface AdminShellProps {
   user: AuthUser;
@@ -153,6 +154,7 @@ export function AdminShell({ user, children }: AdminShellProps) {
           <button onClick={() => setSidebarOpen(true)} className="icon-btn lg:hidden" aria-label="Open menu">
             <Menu className="h-6 w-6" />
           </button>
+          {pathname !== '/admin' && <BackButton home="/admin/dashboard" />}
           <div className="min-w-0">
             <p className="truncate text-[17px] font-semibold tracking-tight text-foreground">{current?.label || 'Admin'}</p>
             <p className="truncate text-xs text-muted-foreground">Super Admin Portal</p>

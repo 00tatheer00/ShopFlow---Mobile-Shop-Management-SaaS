@@ -27,6 +27,7 @@ import { NavigationProgress } from '@/components/ui/navigation-progress';
 import { AppUpdateNotifier } from '@/components/ui/app-update-notifier';
 import { PwaInstallButton } from '@/components/pwa/pwa-install-button';
 import { Ur } from '@/components/ui/urdu';
+import { BackButton } from '@/components/ui/back-button';
 import { NotificationBell } from './notification-bell';
 import { CURRENT_APP_VERSION } from '@/lib/app-version';
 import { modulesForRole, findModule, isActionActive, type AppModule } from '@/lib/modules';
@@ -167,10 +168,11 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
             </span>
           </Link>
 
+          {!isHome && <BackButton home="/dashboard" className="ml-1 sm:ml-3" />}
           {!isHome && (
             <Link
               href="/dashboard"
-              className="ml-1 inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-3.5 text-[15px] font-semibold text-white shadow-sm transition hover:bg-primary/90 active:scale-95 sm:ml-3 sm:px-4"
+              className="ml-1.5 inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-3.5 text-[15px] font-semibold text-white shadow-sm transition hover:bg-primary/90 active:scale-95 sm:ml-3 sm:px-4"
             >
               <Home className="h-[18px] w-[18px]" />
               <span className="hidden sm:inline">Home</span>
