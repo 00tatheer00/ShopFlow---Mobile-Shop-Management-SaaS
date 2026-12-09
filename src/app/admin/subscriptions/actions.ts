@@ -4,11 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { requireSuperAdmin } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
-import {
-  generatePaymentApprovedEmail,
-  generatePaymentReminderEmail,
-  sendAndLogEmail,
-} from '@/lib/email';
+import { notifyShop } from '@/lib/shop-notify';
 import { toRupees } from '@/lib/types';
 import { SUBSCRIPTION_PRICE_PAISAS } from '@/lib/constants';
 
@@ -83,62 +79,16 @@ export async function approveSubscriptionPayment(payload: ApprovePaymentPayload)
     })
     .eq('id', sub.shop_id);
 
-  // 4. Find Shop Owner contact info to dispatch Confirmation Email
-  let ownerEmail = sub.shop?.email;
-  let ownerName = sub.shop?.name || 'Shop Owner';
-
-  const { data: shopOwnerUser } = await db
-    .from('shop_users')
-    .select('user_id, role')
-    .eq('shop_id', sub.shop_id)
-    .eq('role', 'shop_owner')
-    .limit(1)
-    .single();
-
-  if (shopOwnerUser) {
-    const { data: ownerProfile } = await db
-      .from('profiles')
-      .select('email, full_name')
-      .eq('id', shopOwnerUser.user_id)
-      .single();
-
-    if (ownerProfile) {
-      ownerEmail = ownerProfile.email;
-      ownerName = ownerProfile.full_name || ownerName;
-    }
-  }
-
-  // 5. Send Confirmation Receipt Email if enabled
-  if (payload.sendEmail !== false && ownerEmail) {
-    const emailHtml = generatePaymentApprovedEmail({
-      shopName: sub.shop?.name || 'Your Shop',
-      ownerName,
-      monthName: sub.month_name,
-      amountFormatted: `Rs. ${toRupees(amountPaisas).toLocaleString()}`,
-      referenceId: payload.referenceId,
-      paymentMethod: payload.paymentMethod,
-      approvedDate: new Date().toLocaleDateString('en-PK', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      }),
-    });
-
-    await sendAndLogEmail({
+  // 4. Tell the shop inside the app (no email)
+  if (payload.sendEmail !== false) {
+    await notifyShop(db, {
       shopId: sub.shop_id,
-      subscriptionId: sub.id,
-      recipientEmail: ownerEmail,
-      recipientName: ownerName,
-      subject: `Payment Confirmed: Rs. ${toRupees(amountPaisas).toLocaleString()} for ${sub.month_name} — ShopFlow`,
-      templateType: 'payment_approved',
-      htmlContent: emailHtml,
-      sentByUserId: user.id,
-      metadata: {
-        billing_month: sub.billing_month,
-        amount_paisas: amountPaisas,
-        reference_id: payload.referenceId,
-        payment_method: payload.paymentMethod,
-      },
+      type: 'fee',
+      title: 'Fees mil gayi, shukriya!',
+      message: `${sub.month_name} ki ShopFlow fees Rs ${toRupees(amountPaisas).toLocaleString('en-PK')} mil gayi.${payload.referenceId ? ` Ref: ${payload.referenceId}` : ''}`,
+      href: '/dashboard',
+      ownerOnly: true,
+      key: `fee_paid:${sub.id}:${now}`,
     });
   }
 
@@ -155,7 +105,6 @@ export async function approveSubscriptionPayment(payload: ApprovePaymentPayload)
       amount_paisas: amountPaisas,
       method: payload.paymentMethod,
       reference_id: payload.referenceId,
-      email_dispatched_to: ownerEmail,
     },
   });
 
@@ -213,7 +162,7 @@ export async function revokeSubscriptionPayment(subscriptionId: string) {
  * Super Admin Action: Send Subscription Reminder Email to Shop Owner
  */
 export async function sendSubscriptionReminder(subscriptionId: string, customNote?: string) {
-  const user = await requireSuperAdmin();
+  await requireSuperAdmin();
   const supabase = await createClient();
   const db = getAdminClient() || supabase;
 
@@ -225,69 +174,18 @@ export async function sendSubscriptionReminder(subscriptionId: string, customNot
 
   if (error || !sub) return { error: 'Subscription not found.' };
 
-  // Locate shop owner email
-  let ownerEmail = sub.shop?.email;
-  let ownerName = sub.shop?.name || 'Shopkeeper';
-
-  const { data: shopOwnerUser } = await db
-    .from('shop_users')
-    .select('user_id')
-    .eq('shop_id', sub.shop_id)
-    .eq('role', 'shop_owner')
-    .limit(1)
-    .single();
-
-  if (shopOwnerUser) {
-    const { data: ownerProfile } = await db
-      .from('profiles')
-      .select('email, full_name')
-      .eq('id', shopOwnerUser.user_id)
-      .single();
-
-    if (ownerProfile) {
-      ownerEmail = ownerProfile.email;
-      ownerName = ownerProfile.full_name || ownerName;
-    }
-  }
-
-  if (!ownerEmail) {
-    return { error: 'No owner email address associated with this shop.' };
-  }
-
-  const emailHtml = generatePaymentReminderEmail({
-    shopName: sub.shop?.name || 'Your Shop',
-    ownerName,
-    monthName: sub.month_name,
-    amountFormatted: `Rs. ${toRupees(sub.amount).toLocaleString()}`,
-    dueDate: new Date(sub.due_date).toLocaleDateString('en-PK', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    }),
-    customNote,
-  });
-
-  const res = await sendAndLogEmail({
+  const ok = await notifyShop(db, {
     shopId: sub.shop_id,
-    subscriptionId: sub.id,
-    recipientEmail: ownerEmail,
-    recipientName: ownerName,
-    subject: `Subscription Due: Rs. ${toRupees(sub.amount).toLocaleString()} for ${sub.month_name} — ShopFlow`,
-    templateType: 'payment_reminder',
-    htmlContent: emailHtml,
-    sentByUserId: user.id,
-    metadata: {
-      custom_note: customNote,
-      billing_month: sub.billing_month,
-    },
+    type: 'fee',
+    title: 'ShopFlow fees yaad-dihani',
+    message: `${sub.month_name} ki fees Rs ${toRupees(sub.amount).toLocaleString('en-PK')} baqi hai. Jaldi jama karwa dein.${customNote ? ` ${customNote}` : ''}`,
+    href: '/dashboard',
+    ownerOnly: true,
+    key: `fee_manual:${sub.id}:${new Date().toISOString()}`,
   });
-
-  if (!res.success) {
-    return { error: res.error || 'Failed to send reminder email.' };
-  }
-
+  if (!ok) return { error: 'Could not add the reminder. Please try again.' };
   revalidatePath('/admin/subscriptions');
-  return { success: true, recipient: ownerEmail };
+  return { success: true, recipient: 'the shop app' };
 }
 
 /**

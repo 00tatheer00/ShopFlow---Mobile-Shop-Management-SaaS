@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { SUBSCRIPTION_PRICE_PAISAS } from '@/lib/constants';
-import { generatePaymentReminderEmail, isEmailConfigured, sendAndLogEmail } from '@/lib/email';
+import { notifyShop } from '@/lib/shop-notify';
+import { cronAuthError } from '@/lib/cron';
 import { addDaysStr, pktTodayDateStr } from '@/lib/time';
 
 export const dynamic = 'force-dynamic';
@@ -12,16 +13,13 @@ const REMIND_OFFSETS = [-3, 1, 7]; // 3 days before, 1 day after, and the day be
 /**
  * Daily billing job (Vercel Cron, see vercel.json).
  * 1. Makes this month's Rs 6,500 bill for every active shop (safe to repeat).
- * 2. Emails owners of unpaid bills 3 days before the due date, 1 day after it,
- *    and 7 days after it (the shop locks the next day).
+ * 2. Reminds owners of unpaid bills inside the app (bell + toast, no email)
+ *    3 days before the due date, 1 day after it, and 7 days after it (the shop locks the next day).
  * Protected by CRON_SECRET (Vercel sends it as a Bearer token).
  */
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return NextResponse.json({ error: 'CRON_SECRET is not set' }, { status: 503 });
-  if (request.headers.get('authorization') !== `Bearer ${secret}`) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const denied = cronAuthError(request);
+  if (denied) return denied;
   const admin = getAdminClient();
   if (!admin) return NextResponse.json({ error: 'Service role key missing' }, { status: 503 });
 
@@ -46,45 +44,34 @@ export async function GET(request: Request) {
     created = data?.length ?? 0;
   }
 
-  // 2. Reminders
+  // 2. Reminders in the app (no email)
   let reminded = 0;
-  if (isEmailConfigured()) {
-    const dueDates = REMIND_OFFSETS.map((o) => addDaysStr(today, -o));
+  for (const offset of REMIND_OFFSETS) {
+    const due = addDaysStr(today, -offset);
     const { data: unpaid } = await admin
       .from('shop_subscriptions')
-      .select('id, shop_id, month_name, amount, due_date, shop:shops(name)')
+      .select('id, shop_id, month_name, amount, due_date')
       .eq('status', 'unpaid')
-      .in('due_date', dueDates);
+      .eq('due_date', due);
     for (const sub of unpaid || []) {
-      const { count } = await admin
-        .from('email_logs')
-        .select('id', { count: 'exact', head: true })
-        .eq('subscription_id', sub.id)
-        .eq('template_type', 'payment_reminder')
-        .gte('created_at', `${today}T00:00:00+05:00`);
-      if (count) continue; // already reminded today
-      const { data: owner } = await admin.from('shop_users').select('user_id').eq('shop_id', sub.shop_id).eq('role', 'shop_owner').limit(1).maybeSingle();
-      if (!owner) continue;
-      const { data: profile } = await admin.from('profiles').select('email, full_name').eq('id', owner.user_id).maybeSingle();
-      if (!profile?.email) continue;
-      const shopName = (Array.isArray(sub.shop) ? sub.shop[0] : sub.shop)?.name || 'Your shop';
-      const amount = `Rs. ${Math.round(sub.amount / 100).toLocaleString('en-PK')}`;
-      const res = await sendAndLogEmail({
+      const amount = `Rs ${Math.round(sub.amount / 100).toLocaleString('en-PK')}`;
+      const dueLabel = new Date(`${sub.due_date}T00:00:00+05:00`).toLocaleDateString('en-PK', { day: 'numeric', month: 'long', timeZone: 'Asia/Karachi' });
+      const message =
+        offset < 0
+          ? `${sub.month_name} ki ShopFlow fees ${amount} ${dueLabel} tak jama karwa dein.`
+          : offset >= 7
+            ? `${sub.month_name} ki fees ${amount} abhi baqi hai. Kal se dukaan sirf dekhne ke liye reh jayegi (nayi sale nahi hogi). Aaj hi jama karwa dein.`
+            : `${sub.month_name} ki fees ${amount} ki tareekh (${dueLabel}) guzar gayi. Jaldi jama karwa dein.`;
+      const ok = await notifyShop(admin, {
         shopId: sub.shop_id,
-        subscriptionId: sub.id,
-        recipientEmail: profile.email,
-        recipientName: profile.full_name || 'Shop Owner',
-        subject: `Reminder: ${amount} ShopFlow fee for ${sub.month_name}`,
-        templateType: 'payment_reminder',
-        htmlContent: generatePaymentReminderEmail({
-          shopName,
-          ownerName: profile.full_name || 'Shop Owner',
-          monthName: sub.month_name,
-          amountFormatted: amount,
-          dueDate: new Date(`${sub.due_date}T00:00:00+05:00`).toLocaleDateString('en-PK', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Karachi' }),
-        }),
+        type: 'fee',
+        title: offset >= 7 ? 'Fees baqi: kal dukaan lock hogi' : 'ShopFlow fees yaad-dihani',
+        message,
+        href: '/dashboard',
+        ownerOnly: true,
+        key: `fee:${sub.id}:${offset}`,
       });
-      if (res.success) reminded++;
+      if (ok) reminded++;
     }
   }
 

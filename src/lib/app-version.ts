@@ -9,13 +9,13 @@ export interface AppVersionInfo {
 
 // Current Production Release Version of ShopFlow
 export const CURRENT_APP_VERSION: AppVersionInfo = {
-  version: '2.4.2',
-  buildId: '20261205-security',
-  releaseDate: '2026-12-05',
-  title: 'Stronger security',
+  version: '2.5.0',
+  buildId: '20261209-notices',
+  releaseDate: '2026-12-09',
+  title: 'Alerts in the app, monthly backup by email',
   highlights: [
-    'Login is blocked for 15 minutes after 5 wrong passwords',
-    'Extra browser protection on every page',
+    'Day summary, Day Closing and fee reminders now show in the bell with a pop-up',
+    'Full shop backup (zip) by email on the 1st of every month',
   ],
   urgent: false,
 };

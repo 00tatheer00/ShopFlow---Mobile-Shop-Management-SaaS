@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
 import { zipSync, strToU8 } from 'fflate';
 import { getAdminClient } from '@/lib/supabase/admin';
-import { buildExportRows, type ExportKind } from '@/lib/export-data';
+import { buildExportRows, type BackupKind } from '@/lib/export-data';
 import { toCsv } from '@/lib/sheet-parse';
-import { weeklyBackupEmail } from '@/lib/owner-emails';
+import { monthlyBackupEmail } from '@/lib/owner-emails';
+import { notifyShop } from '@/lib/shop-notify';
 import { isEmailConfigured, sendEmail } from '@/lib/email';
 import { pktDateStamp, pktTodayDateStr } from '@/lib/time';
 import { appBaseUrl } from '@/lib/app-url';
@@ -12,17 +13,22 @@ import { activeShops, cronAuthError, ownerEmails, prettyPktDate } from '@/lib/cr
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
-const FILES: { kind: ExportKind; label: string }[] = [
+const FILES: { kind: BackupKind; label: string }[] = [
   { kind: 'sales', label: 'Saari sales (har bill ki har cheez)' },
   { kind: 'products', label: 'Stock / products' },
   { kind: 'imeis', label: 'IMEI numbers' },
   { kind: 'customers', label: 'Gahak' },
+  { kind: 'purchases', label: 'Stock In (supplier se maal)' },
+  { kind: 'suppliers', label: 'Suppliers' },
+  { kind: 'expenses', label: 'Kharche' },
+  { kind: 'returns', label: 'Wapsi (returns)' },
+  { kind: 'day_closings', label: 'Day closing (galla)' },
 ];
 const MAX_ATTACHMENT = 18 * 1024 * 1024; // stay under Gmail's 25 MB with room for encoding
 
 /**
- * Weekly backup to each owner (Sunday morning, vercel.json): sales, stock,
- * IMEIs and customers as CSV files in one zip. Free-plan safety net.
+ * Monthly backup to each owner (1st of every month, vercel.json): all of the
+ * shop's data as CSV files in one zip, so the owner always has a copy.
  * ?dry=1 builds the first shop's backup and returns its summary + email HTML.
  */
 export async function GET(request: Request) {
@@ -47,13 +53,18 @@ export async function GET(request: Request) {
     const entries: Record<string, Uint8Array> = {};
     const files: { name: string; label: string; rows: number }[] = [];
     for (const f of FILES) {
-      const rows = (await buildExportRows(admin, shop.id, f.kind)) || [];
+      let rows: (string | number | null)[][] = [];
+      try {
+        rows = (await buildExportRows(admin, shop.id, f.kind)) || [];
+      } catch {
+        continue; // table not in this database yet
+      }
       const name = `${f.kind}.csv`;
       entries[name] = strToU8(toCsv(rows));
       files.push({ name, label: f.label, rows: Math.max(0, rows.length - 1) });
     }
     const zip = zipSync(entries, { level: 6 });
-    const email = weeklyBackupEmail({ shopName: shop.name, dateLabel: prettyPktDate(today), files, zipName, appUrl: `${appBaseUrl()}/settings` });
+    const email = monthlyBackupEmail({ shopName: shop.name, dateLabel: prettyPktDate(today), files, zipName, appUrl: `${appBaseUrl()}/settings` });
     if (dry) return NextResponse.json({ shop: shop.name, to, subject: email.subject, zipBytes: zip.byteLength, files, html: email.html });
     if (zip.byteLength > MAX_ATTACHMENT) {
       failed.push(`${shop.name}: backup too large to email (${Math.round(zip.byteLength / 1048576)} MB)`);
@@ -64,6 +75,15 @@ export async function GET(request: Request) {
       if (res.status === 'sent') sent++;
       else failed.push(`${shop.name}: ${res.error || res.status}`);
     }
+    await notifyShop(admin, {
+      shopId: shop.id,
+      type: 'backup',
+      title: 'Mahana backup email ho gaya',
+      message: `Dukaan ka poora data (zip file) owner ki email par bhej diya gaya: ${to.join(', ')}`,
+      href: '/settings',
+      ownerOnly: true,
+      key: `backup:${today.slice(0, 7)}`,
+    });
   }
   return NextResponse.json({ ok: true, shops: shops.length, sent, failed: failed.slice(0, 20) });
 }

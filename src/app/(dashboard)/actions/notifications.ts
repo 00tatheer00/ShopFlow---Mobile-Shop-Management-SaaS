@@ -4,11 +4,13 @@ import { createClient } from '@/lib/supabase/server';
 import { requireShopAccess } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
+import { notifyShop } from '@/lib/shop-notify';
+import { pktHour, pktTodayDateStr } from '@/lib/time';
 
 export interface AppNotification {
   id: string;
   shop_id: string;
-  type: 'low_stock' | 'system';
+  type: 'low_stock' | 'system' | 'day_summary' | 'day_close' | 'fee' | 'backup';
   title: string;
   message: string;
   entity_type?: string | null;
@@ -103,11 +105,48 @@ export async function getNotifications(): Promise<{
     } else {
       dbNotifications = (existingRows || []) as AppNotification[];
 
-      // Create new low-stock notification entries in the database if not already existing
+      // Evening reminder (8 pm onward) when today's Day Closing is not done yet
+      const today = pktTodayDateStr();
+      if (pktHour() >= 20) {
+        const { data: closed, error: closeErr } = await supabase
+          .from('day_closings')
+          .select('id')
+          .eq('shop_id', user.shop_id)
+          .eq('business_date', today)
+          .limit(1);
+        if (!closeErr && !(closed && closed.length)) {
+          const added = await notifyShop(supabase, {
+            shopId: user.shop_id,
+            type: 'day_close',
+            title: 'Day Closing baqi hai',
+            message: 'Dukaan band karne se pehle galla gin kar Day Closing kar lein.',
+            href: '/day-end',
+            key: `day_close:${today}`,
+          });
+          if (added) {
+            const { data: fresh } = await supabase.from('notifications').select('*').eq('shop_id', user.shop_id).eq('metadata->>key', `day_close:${today}`).limit(1);
+            if (fresh?.[0]) dbNotifications.unshift(fresh[0] as AppNotification);
+          }
+        }
+      }
+
+      // Owner-only notices (profit, fees, backup) are hidden from cashiers
+      if (user.role === 'cashier') {
+        dbNotifications = dbNotifications.filter((n) => !(n.metadata as { owner_only?: boolean } | null)?.owner_only);
+      }
+
+      // Create new low-stock notification entries in the database if not already existing.
+      // Checked against ALL unread product notices, not just the 30 shown.
+      const { data: openLow } = await supabase
+        .from('notifications')
+        .select('entity_id')
+        .eq('shop_id', user.shop_id)
+        .eq('entity_type', 'product')
+        .eq('is_read', false)
+        .limit(2000);
+      const notifiedIds = new Set((openLow || []).map((r: { entity_id: string | null }) => r.entity_id));
       for (const prod of lowStockProducts) {
-        const alreadyNotified = dbNotifications.some(
-          (n) => n.entity_type === 'product' && n.entity_id === prod.id && !n.is_read
-        );
+        const alreadyNotified = notifiedIds.has(prod.id);
 
         if (!alreadyNotified) {
           const isOut = prod.stock_quantity === 0;

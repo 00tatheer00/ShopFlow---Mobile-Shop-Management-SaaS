@@ -213,7 +213,7 @@ export function SubscriptionsClient({
       if (res?.error) {
         toast.error(res.error);
       } else {
-        toast.success(`Reminder email dispatched to ${res.recipient}!`);
+        toast.success(`Reminder notice sent to ${res.recipient}.`);
         setReminderModalSub(null);
         router.refresh();
         setReminderNote('');
@@ -566,11 +566,11 @@ export function SubscriptionsClient({
                                   setReminderNote('');
                                 }}
                                 disabled={isPending}
-                                title="Send reminder email to shopkeeper"
+                                title="Send reminder notice to the shop's app"
                                 className="inline-flex items-center gap-1 rounded-xl border border-border bg-card hover:bg-accent px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                               >
                                 <Send className="h-3.5 w-3.5 text-amber-400" />
-                                <span className="sr-only">Email reminder</span>
+                                <span className="sr-only">App reminder</span>
                               </button>
 
                               {waLink(sub) && (
@@ -694,9 +694,9 @@ export function SubscriptionsClient({
                   className="rounded border-border text-primary focus:ring-primary h-4 w-4"
                 />
                 <div>
-                  <div className="font-semibold text-foreground text-xs">Send Official Confirmation Receipt Email</div>
+                  <div className="font-semibold text-foreground text-xs">Tell the shop in their app (payment received)</div>
                   <div className="text-[11px] text-muted-foreground">
-                    Dispatches a confirmation email and extends shop subscription expiry automatically.
+                    Shows a &quot;payment received&quot; notice in the shop&apos;s app and extends the subscription automatically.
                   </div>
                 </div>
               </label>
@@ -748,7 +748,7 @@ export function SubscriptionsClient({
               <div className="p-3.5 rounded-xl border border-amber-500/20 bg-amber-500/5 text-amber-600 dark:text-amber-400 text-xs">
                 <p className="font-semibold">Notice Details:</p>
                 <p className="mt-1 text-[11px] leading-relaxed">
-                  An email will be sent to <strong>{reminderModalSub.shop?.email || 'Registered Shop Owner'}</strong> detailing the pending amount of <strong>Rs. {toRupees(reminderModalSub.amount).toLocaleString()}</strong> along with Meezan Bank, EasyPaisa, and JazzCash account instructions.
+                  A notice will appear in <strong>{reminderModalSub.shop?.name || 'the shop'}</strong>&apos;s app (bell + pop-up) about the pending amount of <strong>Rs. {toRupees(reminderModalSub.amount).toLocaleString()}</strong>. No email is sent. Use the WhatsApp button to send payment details.
                 </p>
               </div>
 
@@ -776,7 +776,7 @@ export function SubscriptionsClient({
                   disabled={isPending}
                   className="rounded-xl bg-amber-600 hover:bg-amber-700 text-white px-5 py-2 text-xs font-bold shadow-md shadow-amber-600/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {isPending ? 'Sending...' : 'Dispatch Reminder Email'}
+                  {isPending ? 'Sending...' : 'Send Reminder Notice'}
                 </button>
               </div>
             </form>

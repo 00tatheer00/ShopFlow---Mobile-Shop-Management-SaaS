@@ -1,4 +1,4 @@
-# Runs ShopFlow's daily/weekly jobs when the app is hosted outside Vercel
+# Runs ShopFlow's daily/monthly jobs when the app is hosted outside Vercel
 # (for example Hostinger). Free on GitHub. It does nothing until you add
 # two repository secrets: SHOPFLOW_URL (https://shopflow.tatheerii.com)
 # and CRON_SECRET (the same value as on the server).
@@ -7,15 +7,15 @@ name: Scheduled jobs
 on:
   schedule:
     - cron: '17 4 * * *'   # monthly bills check, daily 9:17am PKT
-    - cron: '5 18 * * *'   # nightly report email, 11:05pm PKT
-    - cron: '23 3 * * 0'   # weekly backup email, Sunday 8:23am PKT
+    - cron: '5 18 * * *'   # nightly day summary notice in the app, 11:05pm PKT
+    - cron: '23 3 1 * *'   # monthly backup email (zip), 1st of month 8:23am PKT
   workflow_dispatch:
     inputs:
       job:
         description: 'Job to run now'
         required: true
         type: choice
-        options: [billing, daily-summary, weekly-backup]
+        options: [billing, daily-summary, monthly-backup]
 
 permissions: {}
 
@@ -35,7 +35,7 @@ jobs:
           case "${{ github.event.schedule }}" in
             '17 4 * * *') JOB=billing ;;
             '5 18 * * *') JOB=daily-summary ;;
-            '23 3 * * 0') JOB=weekly-backup ;;
+            '23 3 1 * *') JOB=monthly-backup ;;
             *) JOB="${{ inputs.job }}" ;;
           esac
           echo "Running $JOB"

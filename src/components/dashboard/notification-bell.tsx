@@ -9,13 +9,66 @@ import {
   AlertTriangle,
   PackageX,
   ExternalLink,
+  BarChart3,
+  Wallet,
+  CreditCard,
+  Archive,
+  Info,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import {
   getNotifications,
   markNotificationAsRead,
   markAllNotificationsAsRead,
   type AppNotification,
 } from '@/app/(dashboard)/actions/notifications';
+
+const TOASTED_KEY = 'sf_toasted_notices';
+
+function noticeHref(n: AppNotification): string {
+  const href = (n.metadata as { href?: string } | null)?.href;
+  if (href && href.startsWith('/')) return href;
+  if (n.entity_type === 'product' && n.entity_id) return `/products?adjustStock=${n.entity_id}`;
+  return '/products';
+}
+
+function noticeLook(n: AppNotification): { Icon: typeof Bell; tone: string; action: string } {
+  const out = typeof n.metadata?.stock_quantity === 'number' && n.metadata.stock_quantity === 0;
+  switch (n.type) {
+    case 'day_summary':
+      return { Icon: BarChart3, tone: 'bg-blue-100 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400', action: 'See the day' };
+    case 'day_close':
+      return { Icon: Wallet, tone: 'bg-amber-100 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400', action: 'Close the day' };
+    case 'fee':
+      return { Icon: CreditCard, tone: 'bg-rose-100 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400', action: 'Open' };
+    case 'backup':
+      return { Icon: Archive, tone: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400', action: 'Open' };
+    case 'low_stock':
+      return {
+        Icon: out ? PackageX : AlertTriangle,
+        tone: out ? 'bg-rose-100 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400' : 'bg-amber-100 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400',
+        action: 'Click to adjust stock',
+      };
+    default:
+      return { Icon: Info, tone: 'bg-muted text-muted-foreground', action: 'Open' };
+  }
+}
+
+function readToasted(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(TOASTED_KEY) || '[]'));
+  } catch {
+    return new Set();
+  }
+}
+
+function saveToasted(ids: Set<string>) {
+  try {
+    localStorage.setItem(TOASTED_KEY, JSON.stringify(Array.from(ids).slice(-200)));
+  } catch {
+    // private window: toasts may repeat, harmless
+  }
+}
 
 interface NotificationBellProps {
   className?: string;
@@ -34,10 +87,37 @@ export function NotificationBell({ className = '' }: NotificationBellProps) {
       const res = await getNotifications();
       setNotifications(res.notifications);
       setUnreadCount(res.unreadCount);
+
+      // Pop-up alert once for each new unread notice (last 3 days)
+      const seen = readToasted();
+      const fresh = res.notifications.filter(
+        (n) => !n.is_read && !seen.has(n.id) && Date.now() - new Date(n.created_at).getTime() < 3 * 86400000
+      );
+      if (fresh.length) {
+        const important = fresh.filter((n) => n.type !== 'low_stock').slice(0, 3);
+        for (const n of important) {
+          const show = n.type === 'fee' || n.type === 'day_close' ? toast.warning : toast.info;
+          show(n.title, {
+            description: n.message,
+            duration: 10000,
+            action: { label: 'Open', onClick: () => router.push(noticeHref(n)) },
+          });
+        }
+        const stock = fresh.filter((n) => n.type === 'low_stock');
+        if (stock.length) {
+          toast.warning(stock.length === 1 ? `Stock kam: ${stock[0].title}` : `${stock.length} cheezon ka stock kam hai`, {
+            description: stock.length === 1 ? stock[0].message : 'Bell icon par click karke dekhein.',
+            duration: 8000,
+            action: { label: 'Open', onClick: () => router.push(stock.length === 1 ? noticeHref(stock[0]) : '/products?stock=low') },
+          });
+        }
+        fresh.forEach((n) => seen.add(n.id));
+        saveToasted(seen);
+      }
     } catch {
       // Quiet fail if offline
     }
-  }, []);
+  }, [router]);
 
   // Initial fetch (deferred to a timer callback) and poll every 45s
   useEffect(() => {
@@ -95,12 +175,8 @@ export function NotificationBell({ className = '' }: NotificationBellProps) {
 
     setIsOpen(false);
 
-    // 2. Navigate straight to that product inventory and adjust stock
-    if (notif.entity_type === 'product' && notif.entity_id) {
-      router.push(`/products?adjustStock=${notif.entity_id}`);
-    } else {
-      router.push('/products');
-    }
+    // 2. Go to the page this notice is about
+    router.push(noticeHref(notif));
   };
 
   const handleMarkAllRead = () => {
@@ -121,7 +197,7 @@ export function NotificationBell({ className = '' }: NotificationBellProps) {
         onClick={handleToggle}
         className="relative rounded-lg p-2 text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors cursor-pointer"
         aria-label="Open notifications"
-        title="Inventory and stock notifications"
+        title="Notifications"
       >
         <Bell className="h-4.5 w-4.5" />
 
@@ -173,14 +249,12 @@ export function NotificationBell({ className = '' }: NotificationBellProps) {
                   All caught up!
                 </p>
                 <p className="text-[11px] text-muted-foreground">
-                  All product inventory levels are healthy and above their thresholds.
+                  Koi nayi baat nahi. Stock aur hisaab theek hai.
                 </p>
               </div>
             ) : (
               notifications.map((notif) => {
-                const isOut =
-                  typeof notif.metadata?.stock_quantity === 'number' &&
-                  notif.metadata.stock_quantity === 0;
+                const look = noticeLook(notif);
 
                 return (
                   <div
@@ -193,18 +267,8 @@ export function NotificationBell({ className = '' }: NotificationBellProps) {
                     }`}
                   >
                     {/* Icon */}
-                    <div
-                      className={`shrink-0 mt-0.5 rounded-lg p-2 flex items-center justify-center ${
-                        isOut
-                          ? 'bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400'
-                          : 'bg-amber-100 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400'
-                      }`}
-                    >
-                      {isOut ? (
-                        <PackageX className="h-4 w-4" />
-                      ) : (
-                        <AlertTriangle className="h-4 w-4" />
-                      )}
+                    <div className={`shrink-0 mt-0.5 rounded-lg p-2 flex items-center justify-center ${look.tone}`}>
+                      <look.Icon className="h-4 w-4" />
                     </div>
 
                     {/* Content */}
@@ -223,7 +287,7 @@ export function NotificationBell({ className = '' }: NotificationBellProps) {
                       </p>
 
                       <div className="flex items-center gap-1 text-[10px] text-primary font-semibold mt-1 group-hover:underline">
-                        <span>Click to adjust stock</span>
+                        <span>{look.action}</span>
                         <ExternalLink className="h-2.5 w-2.5" />
                       </div>
                     </div>

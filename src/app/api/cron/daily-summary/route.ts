@@ -1,19 +1,18 @@
 import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { computeDayReport } from '@/lib/day-summary';
-import { dailySummaryEmail } from '@/lib/owner-emails';
-import { isEmailConfigured, sendEmail } from '@/lib/email';
+import { notifyShop } from '@/lib/shop-notify';
 import { isValidDateStr, pktTodayDateStr } from '@/lib/time';
-import { appBaseUrl } from '@/lib/app-url';
-import { activeShops, cronAuthError, ownerEmails, prettyPktDate } from '@/lib/cron';
+import { activeShops, cronAuthError, prettyPktDate } from '@/lib/cron';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
+const money = (p: number) => `Rs ${Math.round(p / 100).toLocaleString('en-PK')}`;
+
 /**
- * Nightly owner email (11 pm Pakistan time, vercel.json): today's sale, money,
- * profit, galla result and best sellers, in Roman Urdu.
- * ?dry=1 returns the email instead of sending it (preview); ?shop=<id>, ?date=YYYY-MM-DD.
+ * Nightly (11 pm Pakistan time): puts "Aaj ka hisaab" in each shop's bell for
+ * the owner/manager. No email. ?dry=1 returns the notice instead; ?shop=<id>, ?date=YYYY-MM-DD.
  */
 export async function GET(request: Request) {
   const denied = cronAuthError(request);
@@ -26,21 +25,33 @@ export async function GET(request: Request) {
   const askedDate = url.searchParams.get('date');
   const date = isValidDateStr(askedDate) ? askedDate : pktTodayDateStr();
   const shops = await activeShops(admin, url.searchParams.get('shop'));
-  if (!dry && !isEmailConfigured()) return NextResponse.json({ ok: false, reason: 'Email is not set up' });
 
-  let sent = 0;
-  const failed: string[] = [];
+  let added = 0;
   for (const shop of shops) {
-    const to = await ownerEmails(admin, shop.id);
-    if (!to.length && !dry) continue;
-    const report = await computeDayReport(admin, shop.id, date);
-    const email = dailySummaryEmail({ shopName: shop.name, dateLabel: prettyPktDate(date), report, appUrl: `${appBaseUrl()}/dashboard` });
-    if (dry) return NextResponse.json({ shop: shop.name, to, subject: email.subject, html: email.html, report });
-    for (const addr of to) {
-      const res = await sendEmail({ to: addr, subject: email.subject, html: email.html });
-      if (res.status === 'sent') sent++;
-      else failed.push(`${shop.name}: ${res.error || res.status}`);
-    }
+    const r = await computeDayReport(admin, shop.id, date);
+    const parts = [
+      `Sale ${money(r.totalSales)} (${r.bills} bill)`,
+      `${r.profit >= 0 ? 'Munafa' : 'Nuqsan'} ${money(Math.abs(r.profit))}`,
+      r.closing
+        ? r.closing.difference === 0
+          ? 'Galla: theek'
+          : r.closing.difference < 0
+            ? `Galla: ${money(-r.closing.difference)} kam`
+            : `Galla: ${money(r.closing.difference)} zyada`
+        : 'Day closing nahi hui',
+    ];
+    if (r.lowStock) parts.push(`${r.lowStock} cheezon ka stock kam`);
+    const notice = {
+      shopId: shop.id,
+      type: 'day_summary' as const,
+      title: `Aaj ka hisaab · ${prettyPktDate(date)}`,
+      message: parts.join(' · '),
+      href: `/day-end?date=${date}`,
+      ownerOnly: true,
+      key: `day_summary:${date}`,
+    };
+    if (dry) return NextResponse.json({ shop: shop.name, notice, report: r });
+    if (await notifyShop(admin, notice)) added++;
   }
-  return NextResponse.json({ ok: true, date, shops: shops.length, sent, failed: failed.slice(0, 20) });
+  return NextResponse.json({ ok: true, date, shops: shops.length, added });
 }
