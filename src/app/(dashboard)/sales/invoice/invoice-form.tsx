@@ -68,6 +68,7 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
   const [detailsFor, setDetailsFor] = useState<string>('');
   const [imeiText, setImeiText] = useState('');
   const [imeiId, setImeiId] = useState('');
+  const [imeiLast4, setImeiLast4] = useState('');
   const [storage, setStorage] = useState('');
   const [colour, setColour] = useState<'' | 'Black' | 'White' | 'other'>('');
   const [otherColour, setOtherColour] = useState('');
@@ -171,6 +172,13 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
   const detailLine = lines.find((l) => l.key === detailsFor && l.product) || lines.find((l) => l.product);
   const detailProduct = detailLine?.product;
   const availableImeis = (detailProduct?.imei_records || []).filter((r) => r.status === 'in_stock');
+  const shownImeis = imeiLast4 ? availableImeis.filter((r) => r.imei_number.endsWith(imeiLast4) || r.imei_number.includes(imeiLast4)) : availableImeis;
+  function typeLast4(v: string) {
+    const d = v.replace(/\D/g, '').slice(0, 15);
+    setImeiLast4(d);
+    const hits = d.length >= 4 ? availableImeis.filter((r) => r.imei_number.endsWith(d)) : [];
+    setImeiId(hits.length === 1 ? hits[0].id : '');
+  }
   const colourValue = colour === 'other' ? otherColour.trim() : colour;
 
   function patchRow(key: string, patch: Partial<Row>) {
@@ -178,11 +186,16 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
   }
 
   function pick(key: string, p: FormProduct) {
+    // Typed IMEI digits (e.g. last 4) in the item box pick that phone's IMEI too.
+    const typed = (rows.find((r) => r.key === key)?.query || '').replace(/\D/g, '');
+    const hits = typed.length >= 4 ? (p.imei_records || []).filter((r) => r.status === 'in_stock' && r.imei_number.includes(typed)) : [];
     patchRow(key, { productId: p.id, query: p.name, price: String(p.sale_price / 100), qty: '1' });
     setOpenRow(null);
     // Fill the phone details from the product (shopkeeper can still change them)
     if (!detailsFor || detailsFor === key) {
       setDetailsFor(key);
+      setImeiLast4(hits.length === 1 ? hits[0].imei_number.slice(-4) : '');
+      setImeiId(hits.length === 1 ? hits[0].id : '');
       if (p.storage) setStorage(p.storage);
       if (p.color) {
         if (p.color === 'Black' || p.color === 'White') setColour(p.color);
@@ -209,6 +222,7 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
     setDetailsFor('');
     setImeiText('');
     setImeiId('');
+    setImeiLast4('');
     setStorage('');
     setColour('');
     setOtherColour('');
@@ -241,7 +255,7 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
     if (tracked.length > 1) return setError('One invoice can have only one IMEI phone. Make a second invoice for the next phone.');
     if (tracked.length === 1 && (detailLine?.key !== tracked[0].key || !imeiId)) {
       setDetailsFor(tracked[0].key);
-      return setError('Choose the IMEI of this phone below. (IMEI چنیں)');
+      return setError('IMEI ke last 4 digit likhein ya list se IMEI chunein. (IMEI چنیں)');
     }
     if (online > total) return setError('Online payment is more than the total.');
     if (balance > 0) return setError(`Balance ${rs(balance)} — take the full amount. (پوری رقم لیں)`);
@@ -518,7 +532,7 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
               {lines.filter((l) => l.product).length > 1 && (
                 <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
                   Phone details for
-                  <select value={detailLine?.key || ''} onChange={(e) => { setDetailsFor(e.target.value); setImeiId(''); }} className="h-8 rounded-md border border-slate-300 bg-white px-2 text-xs dark:border-slate-600 dark:bg-slate-900">
+                  <select value={detailLine?.key || ''} onChange={(e) => { setDetailsFor(e.target.value); setImeiId(''); setImeiLast4(''); }} className="h-8 rounded-md border border-slate-300 bg-white px-2 text-xs dark:border-slate-600 dark:bg-slate-900">
                     {lines.filter((l) => l.product).map((l) => (
                       <option key={l.key} value={l.key}>{l.product!.name}</option>
                     ))}
@@ -532,12 +546,15 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
               <div className={`flex items-center gap-3 ${cell}`}>
                 <span className="w-12 shrink-0 text-xs font-black uppercase text-slate-700 dark:text-slate-200">IMEI</span>
                 {detailProduct?.is_imei_tracked ? (
-                  <select value={imeiId} onChange={(e) => setImeiId(e.target.value)} aria-label="IMEI" className="h-8 min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2 font-mono text-sm dark:border-slate-600 dark:bg-slate-900">
-                    <option value="">Choose IMEI…</option>
-                    {availableImeis.map((r) => (
-                      <option key={r.id} value={r.id}>{r.imei_number}</option>
-                    ))}
-                  </select>
+                  <>
+                    <input value={imeiLast4} onChange={(e) => typeLast4(e.target.value)} inputMode="numeric" placeholder="Last 4" aria-label="IMEI last 4 digits" className="paper-input !h-8 w-20 shrink-0 text-center font-mono" />
+                    <select value={imeiId} onChange={(e) => { setImeiId(e.target.value); const r = availableImeis.find((x) => x.id === e.target.value); if (r) setImeiLast4(r.imei_number.slice(-4)); }} aria-label="IMEI" className="h-8 min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2 font-mono text-sm dark:border-slate-600 dark:bg-slate-900">
+                      <option value="">{shownImeis.length ? `Choose IMEI… (${shownImeis.length})` : 'No IMEI ends with these digits'}</option>
+                      {shownImeis.map((r) => (
+                        <option key={r.id} value={r.id}>…{r.imei_number.slice(-4)} · {r.imei_number}</option>
+                      ))}
+                    </select>
+                  </>
                 ) : (
                   <input value={imeiText} onChange={(e) => setImeiText(e.target.value.slice(0, 100))} inputMode="numeric" placeholder="15-digit IMEI" aria-label="IMEI" className="paper-input !h-8 min-w-0 flex-1 font-mono" />
                 )}

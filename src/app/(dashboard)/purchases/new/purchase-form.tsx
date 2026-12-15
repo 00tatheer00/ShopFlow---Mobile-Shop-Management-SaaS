@@ -107,7 +107,7 @@ export function PurchaseForm({ suppliers: initialSuppliers, products }: Purchase
       const item = items[i];
       const prod = products.find((p) => p.id === item.productId);
       if (prod?.is_imei_tracked) {
-        const parsed = parseImeiText(item.imeiText);
+        const parsed = parseImeiText(item.imeiText.split('\n').slice(0, item.quantity).join('\n'));
 
         if (parsed.duplicates.length > 0) {
           setErrorMessage(
@@ -140,7 +140,7 @@ export function PurchaseForm({ suppliers: initialSuppliers, products }: Purchase
       notes: notes || undefined,
       items: items.map((item) => {
         const prod = products.find((p) => p.id === item.productId);
-        const imeis = prod?.is_imei_tracked ? parseImeiText(item.imeiText).valid : [];
+        const imeis = prod?.is_imei_tracked ? parseImeiText(item.imeiText.split('\n').slice(0, item.quantity).join('\n')).valid : [];
 
         return {
           product_id: item.productId,
@@ -349,7 +349,7 @@ export function PurchaseForm({ suppliers: initialSuppliers, products }: Purchase
 
                   {/* IMEI inputs if tracked */}
                   {isImei && (() => {
-                    const parsed = parseImeiText(item.imeiText);
+                    const parsed = parseImeiText(item.imeiText.split('\n').slice(0, item.quantity).join('\n'));
                     const isCountMatch =
                       parsed.valid.length === item.quantity &&
                       parsed.duplicates.length === 0 &&
@@ -360,19 +360,40 @@ export function PurchaseForm({ suppliers: initialSuppliers, products }: Purchase
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs font-semibold text-primary">
                           <span className="flex items-center gap-1.5">
                             <Smartphone className="h-4 w-4" />
-                            Enter {item.quantity} Serial / IMEI Number(s) for {selectedProd?.name}
+                            {item.quantity} phone ke IMEI likhein: {selectedProd?.name}
                           </span>
                           <span className="text-[11px] text-muted-foreground font-normal">
-                            Separate with newlines, spaces, or commas
+                            Har phone ka alag box · scanner ya copy-paste bhi chalega
                           </span>
                         </div>
-                        <textarea
-                          rows={3}
-                          value={item.imeiText}
-                          onChange={(e) => updateItem(idx, { imeiText: e.target.value })}
-                          placeholder={`Enter 15-digit IMEIs (one per line):\n352481098234123\n352481098234124`}
-                          className="field font-mono"
-                        />
+<div className="grid gap-2 sm:grid-cols-2">
+                          {Array.from({ length: Math.min(Math.max(item.quantity, 0), 200) }, (_, i) => {
+                            const slots = item.imeiText.split('\n');
+                            const v = slots[i] || '';
+                            const setSlot = (value: string) => {
+                              const next = Array.from({ length: Math.max(item.quantity, slots.length) }, (_, k) => slots[k] || '');
+                              const parts = value.split(/[\s,]+/).filter(Boolean);
+                              if (parts.length > 1) next.splice(i, parts.length, ...parts.map((p) => p.replace(/\D/g, '').slice(0, 15)));
+                              else next[i] = value.replace(/\D/g, '').slice(0, 15);
+                              updateItem(idx, { imeiText: next.join('\n'), ...(parts.length > 1 && i + parts.length > item.quantity ? { quantity: i + parts.length } : {}) });
+                            };
+                            const bad = v !== '' && v.length !== 15;
+                            return (
+                              <div key={i} className="flex items-center gap-2">
+                                <span className="w-14 shrink-0 text-xs font-bold text-muted-foreground">Phone {i + 1}</span>
+                                <input
+                                  value={v}
+                                  onChange={(e) => setSlot(e.target.value)}
+                                  onPaste={(e) => { const t = e.clipboardData.getData('text'); if (/[\s,]/.test(t.trim())) { e.preventDefault(); setSlot(t); } }}
+                                  inputMode="numeric"
+                                  placeholder="15 digit IMEI"
+                                  className={`field h-10 min-h-10 min-w-0 flex-1 font-mono text-sm ${bad ? 'border-rose-500' : ''}`}
+                                />
+                                <span className={`w-10 shrink-0 text-right font-mono text-[11px] ${v.length === 15 ? 'text-emerald-600' : 'text-muted-foreground'}`}>{v.length}/15</span>
+                              </div>
+                            );
+                          })}
+                        </div>
 
                         {/* Live IMEI Feedback Summary Bar */}
                         <div className="flex flex-wrap items-center gap-2 pt-1">

@@ -730,7 +730,7 @@ export function ProductsTable({
                     type="text"
                     value={imeiSearchQuery}
                     onChange={(e) => setImeiSearchQuery(e.target.value)}
-                    placeholder="Enter 15-digit IMEI or partial serial..."
+                    placeholder="IMEI ke last 4 digit ya poora IMEI"
                     className="field pr-4 pl-10 font-mono"
                   />
                 </div>
