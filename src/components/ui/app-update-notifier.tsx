@@ -25,8 +25,8 @@ export function AppUpdateNotifier() {
       const justUpdatedVersion = sessionStorage.getItem(JUST_UPDATED_KEY);
       if (justUpdatedVersion) {
         sessionStorage.removeItem(JUST_UPDATED_KEY);
-        toast.success(`🎉 ShopFlow successfully updated to v${justUpdatedVersion}!`, {
-          description: 'All new features are active. Your data, session, and settings are 100% safe.',
+        toast.success(`ShopFlow updated to v${justUpdatedVersion}`, {
+          description: 'Your data and login are safe.',
           duration: 6000,
         });
       }
@@ -142,7 +142,7 @@ export function AppUpdateNotifier() {
     };
   }, [checkForUpdate]);
 
-  // Safe update action — zero data loss guaranteed
+  // Reload into the new version (local drafts and login are kept)
   const handleApplyUpdate = async () => {
     if (!availableUpdate) return;
     setIsUpdating(true);
@@ -272,10 +272,10 @@ export function CheckForUpdatesButton({ className = '' }: { className?: string }
         const data: AppVersionInfo = await res.json();
         const localVersion = CURRENT_APP_VERSION.version;
         if (data.version !== localVersion) {
-          toast.success(`🚀 New Update Available (v${data.version})!`, {
+          toast.success(`New version available (v${data.version})`, {
             description: data.title || 'Click Update to load the latest release.',
             action: {
-              label: 'Update Now',
+              label: 'Update',
               onClick: () => {
                 sessionStorage.setItem(JUST_UPDATED_KEY, data.version);
                 localStorage.setItem(CLIENT_VERSION_KEY, data.version);

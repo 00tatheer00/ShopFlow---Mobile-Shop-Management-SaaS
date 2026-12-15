@@ -93,7 +93,7 @@ export function BrandsClient({ brands, userRole }: BrandsClientProps) {
         icon={Award}
         tone="sky"
         backHref="/products"
-        description={<>Manage mobile manufacturers and brands (Apple, Samsung, Xiaomi, Infinix, Realme, Oppo)</>}
+        description={<>Samsung, Infinix, Tecno, Apple and others</>}
         actions={
         <>
           {canManage && (
@@ -273,7 +273,7 @@ export function BrandsClient({ brands, userRole }: BrandsClientProps) {
           if (brandToDelete) executeDelete(brandToDelete);
         }}
         title="Delete Brand?"
-        description={`Are you sure you want to delete brand "${brandToDelete?.name}"? Products assigned to this brand will remain intact without a brand reference.`}
+        description={`Are you sure you want to delete brand "${brandToDelete?.name}"? Its products stay, just without a brand.`}
         confirmLabel="Delete Brand"
         variant="danger"
         loading={isPending}

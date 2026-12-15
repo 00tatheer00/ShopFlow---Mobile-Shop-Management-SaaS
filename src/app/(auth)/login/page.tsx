@@ -157,7 +157,7 @@ export default function LoginPage() {
 
       {/* Footer */}
       <div className="mt-6 flex flex-col items-center gap-2 text-xs text-muted-foreground">
-        <p>ShopFlow — Mobile Shop Management SaaS</p>
+        <p>ShopFlow · Mobile Shop Software</p>
         <div className="flex items-center gap-3">
           <Link href="/privacy" className="hover:text-primary transition underline underline-offset-2">
             Privacy Policy

@@ -329,7 +329,7 @@ export async function createShopAction(formData: FormData) {
     shopId: shop.id,
     recipientEmail: ownerEmail,
     recipientName: result.data.owner_name,
-    subject: `🎉 Your shop "${shop.name}" is ready on ShopFlow — login details`,
+    subject: `Your shop "${shop.name}" is ready on ShopFlow - login details`,
     templateType: 'shop_welcome',
     htmlContent: generateShopWelcomeEmail({ ...welcome, password: result.data.owner_password }),
     // The stored copy never contains the real password

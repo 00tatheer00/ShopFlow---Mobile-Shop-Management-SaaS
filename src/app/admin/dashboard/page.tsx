@@ -158,17 +158,8 @@ export default async function AdminDashboardPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Platform Overview</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Real-time multi-tenant operations, shop health, and provisioning status.
+            All shops, their status and fees.
           </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link
-            href="/admin/shops/new"
-            className="btn btn-primary"
-          >
-            <PlusCircle className="h-4 w-4" />
-            <span>Create Shop</span>
-          </Link>
         </div>
       </div>
 
@@ -185,7 +176,7 @@ export default async function AdminDashboardPage() {
           <div className="mt-3">
             <span className="text-3xl font-bold tracking-tight text-foreground">{totalShops || 0}</span>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">All provisioned tenant shops</p>
+          <p className="mt-1 text-xs text-muted-foreground">All shops on ShopFlow</p>
         </div>
 
         {/* Active Shops */}
@@ -201,7 +192,7 @@ export default async function AdminDashboardPage() {
               {activeShops || 0}
             </span>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">Operational with full access</p>
+          <p className="mt-1 text-xs text-muted-foreground">Working normally</p>
         </div>
 
         {/* Suspended Shops */}
@@ -217,7 +208,7 @@ export default async function AdminDashboardPage() {
               {suspendedShops || 0}
             </span>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">Temporarily blocked from access</p>
+          <p className="mt-1 text-xs text-muted-foreground">Blocked, cannot log in</p>
         </div>
 
         {/* Deactivated Shops */}
@@ -231,7 +222,7 @@ export default async function AdminDashboardPage() {
           <div className="mt-3">
             <span className="text-3xl font-bold tracking-tight text-foreground">{deactivatedShops || 0}</span>
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">Archived accounts (data preserved)</p>
+          <p className="mt-1 text-xs text-muted-foreground">Closed, data kept</p>
         </div>
       </div>
 
@@ -270,7 +261,7 @@ export default async function AdminDashboardPage() {
             </span>
           </div>
           <p className="text-xs text-muted-foreground">
-            Projected MRR: <strong className="text-foreground font-mono">{formatPKR(mrrPaisas)}</strong> ({activeCount} active tenant {activeCount === 1 ? 'shop' : 'shops'}).
+            Projected MRR: <strong className="text-foreground font-mono">{formatPKR(mrrPaisas)}</strong> ({activeCount} active {activeCount === 1 ? 'shop' : 'shops'}).
           </p>
         </div>
 
@@ -306,7 +297,7 @@ export default async function AdminDashboardPage() {
           <div className="flex items-center justify-between p-6 border-b border-border">
             <div>
               <h2 className="text-base font-semibold text-foreground">Recent Shops</h2>
-              <p className="text-xs text-muted-foreground mt-0.5">Recently provisioned mobile shops</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Newest shops</p>
             </div>
             <Link
               href="/admin/shops"
@@ -321,9 +312,9 @@ export default async function AdminDashboardPage() {
             {recentShops.length === 0 ? (
               <div className="p-8 text-center">
                 <Store className="h-10 w-10 text-muted-foreground mx-auto mb-2 opacity-50" />
-                <p className="text-sm font-medium text-foreground">No shops provisioned yet</p>
+                <p className="text-sm font-medium text-foreground">No shops yet</p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Create your first shop tenant to get started.
+                  Create the first shop to get started.
                 </p>
                 <Link
                   href="/admin/shops/new"

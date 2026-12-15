@@ -74,7 +74,7 @@ export default function ResetPasswordPage() {
               </div>
               <div>
                 <p className="text-sm font-medium text-foreground">
-                  Password updated successfully!
+                  Password changed.
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Redirecting to sign in...

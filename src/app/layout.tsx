@@ -31,11 +31,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(appBaseUrl()),
   applicationName: "ShopFlow",
   title: {
-    default: "ShopFlow — Mobile Shop Management SaaS",
+    default: "ShopFlow · Mobile Shop Software",
     template: "%s | ShopFlow",
   },
   description:
-    "Simple, powerful cloud-based management system for Pakistani mobile phone shops. Track sales, inventory, IMEI, and daily cash reconciliation.",
+    "Billing, stock and IMEI record for mobile phone shops in Pakistan. Sales, Stock In, day closing and reports in one app.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
@@ -56,7 +56,7 @@ export const metadata: Metadata = {
     ],
   },
   openGraph: {
-    title: "ShopFlow — Mobile Shop Management SaaS",
+    title: "ShopFlow · Mobile Shop Software",
     description: "Cloud-based POS, inventory and IMEI tracking tailored for Pakistani mobile shops.",
     url: "/",
     siteName: "ShopFlow",
@@ -65,7 +65,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "ShopFlow — Mobile Shop Management SaaS",
+    title: "ShopFlow · Mobile Shop Software",
     description: "Cloud-based POS, inventory and IMEI tracking.",
   },
   keywords: [

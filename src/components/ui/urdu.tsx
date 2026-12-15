@@ -5,7 +5,7 @@ export function Ur({ children, className = '' }: { children: ReactNode; classNam
   return (
     // text-left: when stacked under an English label, line up with it instead of
     // drifting to the far right edge (RTL default).
-    <span lang="ur" dir="rtl" className={`font-urdu text-left ${className}`}>
+    <span lang="ur" dir="rtl" className={`font-urdu ${/\btext-(center|right|start|end)\b/.test(className) ? '' : 'text-left'} ${className}`}>
       {children}
     </span>
   );

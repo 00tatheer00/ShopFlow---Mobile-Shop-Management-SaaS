@@ -61,7 +61,7 @@ export function ShopCreatedPanel({ info, onCreateAnother }: { info: CreatedShopI
           <span className="animate-pop flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white">
             <Check className="h-8 w-8" strokeWidth={3} />
           </span>
-          <h1 className="text-xl font-bold text-foreground">Shop created successfully</h1>
+          <h1 className="text-xl font-bold text-foreground">Shop created</h1>
           <p className="text-sm text-muted-foreground">Share these login details with {info.ownerName}.</p>
         </div>
 

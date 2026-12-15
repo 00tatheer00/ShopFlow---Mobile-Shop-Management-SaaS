@@ -156,8 +156,8 @@ export async function getNotifications(): Promise<{
             type: 'low_stock',
             title: `${prod.name}${prod.model ? ` (${prod.model})` : ''}`,
             message: isOut
-              ? `Out of stock! 0 units remaining (Threshold: ${prod.low_stock_threshold})`
-              : `Low stock alert: only ${prod.stock_quantity} unit(s) remaining (Threshold: ${prod.low_stock_threshold})`,
+              ? stockMessage(0)
+              : stockMessage(prod.stock_quantity),
             entity_type: 'product',
             entity_id: prod.id,
             is_read: false,
@@ -202,8 +202,8 @@ export async function getNotifications(): Promise<{
       type: 'low_stock',
       title: `${prod.name}${prod.model ? ` (${prod.model})` : ''}`,
       message: isOut
-        ? `Out of stock! 0 units remaining (Threshold: ${prod.low_stock_threshold})`
-        : `Low stock alert: only ${prod.stock_quantity} unit(s) remaining (Threshold: ${prod.low_stock_threshold})`,
+        ? stockMessage(0)
+        : stockMessage(prod.stock_quantity),
       entity_type: 'product',
       entity_id: prod.id,
       is_read: isRead,
@@ -265,3 +265,6 @@ export async function markAllNotificationsAsRead(ids?: string[]) {
   return { success: true };
 }
 
+function stockMessage(qty: number) {
+  return qty <= 0 ? 'Stock khatam. Naya maal mangwayein.' : `Sirf ${qty} bacha hai. Naya maal mangwayein.`;
+}

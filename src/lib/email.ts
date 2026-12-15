@@ -346,8 +346,7 @@ export function generateShopWelcomeEmail({
 <body style="margin:0;padding:24px;background:#f4f4f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
   <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
     <div style="background:#4f46e5;padding:28px 24px;text-align:center;color:#ffffff;">
-      <div style="font-size:40px;line-height:1;">🎉</div>
-      <h1 style="margin:12px 0 4px;font-size:22px;">Congratulations, ${escapeHtml(ownerName)}!</h1>
+            <h1 style="margin:12px 0 4px;font-size:22px;">Congratulations, ${escapeHtml(ownerName)}!</h1>
       <p style="margin:0;font-size:15px;opacity:.9;">Your shop <strong>${escapeHtml(shopName)}</strong> is ready on ShopFlow.</p>
       <p style="margin:8px 0 0;font-size:16px;" dir="rtl">مبارک ہو! آپ کی دکان ShopFlow پر بن گئی ہے۔</p>
     </div>

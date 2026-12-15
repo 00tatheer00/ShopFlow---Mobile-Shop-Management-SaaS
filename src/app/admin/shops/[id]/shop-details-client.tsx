@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Store,
@@ -12,7 +11,6 @@ import {
   CheckCircle2,
   AlertTriangle,
   XCircle,
-  ArrowLeft,
   Loader2,
   KeyRound,
   ShieldAlert,
@@ -126,7 +124,7 @@ export function ShopDetailsClient({
     } else {
       setFeedback({
         type: 'success',
-        message: `Shop has been successfully ${targetStatus}.`,
+        message: `Shop is now ${targetStatus}.`,
       });
       router.refresh();
     }
@@ -150,7 +148,7 @@ export function ShopDetailsClient({
     if (res?.error) {
       setFeedback({ type: 'error', message: res.error });
     } else {
-      setFeedback({ type: 'success', message: 'Subscription plan updated successfully.' });
+      setFeedback({ type: 'success', message: 'Plan updated.' });
       router.refresh();
     }
   }
@@ -201,7 +199,7 @@ export function ShopDetailsClient({
       toast.error(res.error);
       setFeedback({ type: 'error', message: res.error });
     } else {
-      toast.success('Shop restored successfully.');
+      toast.success('Shop restored.');
       router.refresh();
     }
   }
@@ -227,13 +225,7 @@ export function ShopDetailsClient({
     <div className="space-y-6 max-w-5xl">
       {/* Top Breadcrumb & Action bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <Link
-          href="/admin/shops"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span>Back to All Shops</span>
-        </Link>
+        <span />
 
         <div className="flex items-center gap-2">
           {shop.status !== 'active' && (
@@ -624,8 +616,7 @@ export function ShopDetailsClient({
               )}
               {confirmModal.action === 'deactivate' && (
                 <p>
-                  Deactivating this shop archives the tenant while strictly preserving all inventory,
-                  financial, and customer records in the database.
+                  The shop will be closed. Its stock, sales and customer records are kept.
                 </p>
               )}
               {confirmModal.action === 'activate' && (

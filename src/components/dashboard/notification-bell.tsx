@@ -25,6 +25,14 @@ import {
 
 const TOASTED_KEY = 'sf_toasted_notices';
 
+function noticeText(n: AppNotification): string {
+  const q = (n.metadata as { stock_quantity?: unknown } | null)?.stock_quantity;
+  if (n.type === 'low_stock' && typeof q === 'number') {
+    return q <= 0 ? 'Stock khatam. Naya maal mangwayein.' : `Sirf ${q} bacha hai. Naya maal mangwayein.`;
+  }
+  return n.message;
+}
+
 function noticeHref(n: AppNotification): string {
   const href = (n.metadata as { href?: string } | null)?.href;
   if (href && href.startsWith('/')) return href;
@@ -47,7 +55,7 @@ function noticeLook(n: AppNotification): { Icon: typeof Bell; tone: string; acti
       return {
         Icon: out ? PackageX : AlertTriangle,
         tone: out ? 'bg-rose-100 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400' : 'bg-amber-100 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400',
-        action: 'Click to adjust stock',
+        action: 'Open stock',
       };
     default:
       return { Icon: Info, tone: 'bg-muted text-muted-foreground', action: 'Open' };
@@ -98,13 +106,22 @@ export function NotificationBell({ className = '' }: NotificationBellProps) {
         for (const n of important) {
           const show = n.type === 'fee' || n.type === 'day_close' ? toast.warning : toast.info;
           show(n.title, {
-            description: n.message,
+            description: noticeText(n),
             duration: 10000,
             action: { label: 'Open', onClick: () => router.push(noticeHref(n)) },
           });
         }
         const stock = fresh.filter((n) => n.type === 'low_stock');
-        if (stock.length) {
+        // Low stock pops up at most once a day; the bell keeps the full list.
+        const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
+        let stockShownToday = false;
+        try {
+          stockShownToday = localStorage.getItem('sf_stock_toast_day') === today;
+          if (stock.length && !stockShownToday) localStorage.setItem('sf_stock_toast_day', today);
+        } catch {
+          // storage blocked: show it
+        }
+        if (stock.length && !stockShownToday) {
           toast.warning(stock.length === 1 ? `Stock kam: ${stock[0].title}` : `${stock.length} cheezon ka stock kam hai`, {
             description: stock.length === 1 ? stock[0].message : 'Bell icon par click karke dekhein.',
             duration: 8000,
@@ -283,7 +300,7 @@ export function NotificationBell({ className = '' }: NotificationBellProps) {
                       </div>
 
                       <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
-                        {notif.message}
+                        {noticeText(notif)}
                       </p>
 
                       <div className="flex items-center gap-1 text-[10px] text-primary font-semibold mt-1 group-hover:underline">

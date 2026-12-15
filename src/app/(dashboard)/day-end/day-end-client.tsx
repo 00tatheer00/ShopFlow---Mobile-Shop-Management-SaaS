@@ -108,7 +108,7 @@ export function DayEndClient({ date, today, canManage, summary, closing, history
       `Opening cash: ${formatPKR(c.opening_cash)}`,
       `Cash should be: ${formatPKR(c.expected_cash)}`,
       `Cash counted: ${formatPKR(c.counted_cash)}`,
-      c.difference === 0 ? `Result: Exact ✅` : c.difference < 0 ? `Result: SHORT ${formatPKR(-c.difference)} ⚠️` : `Result: Extra ${formatPKR(c.difference)}`,
+      c.difference === 0 ? `Result: Exact` : c.difference < 0 ? `Result: SHORT ${formatPKR(-c.difference)}` : `Result: Extra ${formatPKR(c.difference)}`,
       `Closed by: ${c.closed_by_name}`,
       c.notes ? `Note: ${c.notes}` : '',
     ].filter((l) => l !== '').join('\n');

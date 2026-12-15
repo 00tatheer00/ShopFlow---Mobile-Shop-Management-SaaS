@@ -1,7 +1,6 @@
 'use client';
 
 import { useErrorToast } from '@/hooks/use-error-toast';
-import { SettingsTabs } from './settings-tabs';
 import { PageHeader } from '@/components/ui/kit';
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -37,7 +36,7 @@ export function ShopProfileForm({ shop }: ShopProfileFormProps) {
       if (res?.error) {
         setFeedback({ type: 'error', message: res.error });
       } else {
-        setFeedback({ type: 'success', message: 'Shop profile successfully updated!' });
+        setFeedback({ type: 'success', message: 'Shop details saved.' });
         toast.success('Saved', { description: 'محفوظ ہو گیا' });
         router.refresh();
       }
@@ -47,14 +46,13 @@ export function ShopProfileForm({ shop }: ShopProfileFormProps) {
   return (
     <div className="max-w-3xl space-y-6">
       {/* Settings Navigation Tabs */}
-      <SettingsTabs active="/settings" />
 
       <PageHeader
         title="Shop Profile"
         ur="دکان کی معلومات"
         icon={Store}
         tone="slate"
-        description={<>Update your store&apos;s business details, city, and customer contact information.</>}
+        description={<>Shop name, city, phone and logo. These print on your bills.</>}
       />
 
       {feedback && (

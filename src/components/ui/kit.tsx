@@ -1,6 +1,5 @@
-import Link from 'next/link';
 import type { ReactNode, ElementType } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Ur } from '@/components/ui/urdu';
 
 // ============================================
@@ -56,8 +55,6 @@ export function PageHeader({
   icon,
   tone = 'violet',
   actions,
-  backHref,
-  backLabel = 'Back',
 }: {
   title: string;
   ur?: string;
@@ -72,11 +69,6 @@ export function PageHeader({
     // On phones the app bar already shows the title + back arrow, so only the
     // action buttons are shown here (compact, thumb-reachable row).
     <div className={actions ? 'space-y-3' : 'hidden space-y-3 lg:block'}>
-      {backHref && (
-        <Link href={backHref} className="hidden min-h-9 items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground lg:inline-flex">
-          <ArrowLeft className="h-4 w-4" /> {backLabel}
-        </Link>
-      )}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="hidden min-w-0 items-center gap-3 lg:flex">
           {icon && <IconChip icon={icon} tone={tone} size="lg" />}

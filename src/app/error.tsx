@@ -34,7 +34,7 @@ export default function Error({
         </div>
         <h1 className="text-xl font-bold text-foreground">Kuch ghalat ho gaya</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Aap ka data mehfooz hai. &quot;Dobara koshish&quot; dabayein. Masla rahe to Tech4Edges ko 03275792600 par batayein.
+          Aap ka data mehfooz hai. &quot;Dobara koshish&quot; dabayein. Masla rahe to WhatsApp 03143176526 par batayein.
         </p>
         <div className="mt-6 flex items-center justify-center gap-3">
           <button

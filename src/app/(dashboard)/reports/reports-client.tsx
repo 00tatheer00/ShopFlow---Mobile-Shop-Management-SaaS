@@ -198,7 +198,7 @@ export function ReportsClient({
         ur="حساب کتاب"
         icon={BarChart3}
         tone="violet"
-        description={<>Authoritative business intelligence, Profit & Loss, sales, inventory valuation, and expenses.</>}
+        description={<>Sale, profit, expenses and stock value</>}
         actions={
         <>
           {/* Date Range Selector */}

@@ -169,7 +169,7 @@ export function CustomersClient({
         ur="گاہک"
         icon={Users}
         tone="pink"
-        description={<>Manage your customer database, contact details, and credit records ({totalCount} total).</>}
+        description={<>Your customers and their phone numbers · {totalCount} total</>}
         actions={
         <>
           <button
@@ -478,7 +478,7 @@ export function CustomersClient({
                 <textarea
                   name="notes"
                   rows={2}
-                  placeholder="Special instructions or credit notes..."
+                  placeholder="e.g. Wants Samsung A-series"
                   className="field"
                 />
               </div>

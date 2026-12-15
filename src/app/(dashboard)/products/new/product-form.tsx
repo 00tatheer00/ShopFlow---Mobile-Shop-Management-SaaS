@@ -15,7 +15,6 @@ import {
   ImagePlus,
   Trash2,
   Headphones,
-  ArrowLeft,
 } from 'lucide-react';
 import { validateImeiString } from '@/lib/validations';
 import type { Product, ProductCategory, Brand } from '@/lib/types';
@@ -130,9 +129,9 @@ export function ProductForm({
     formData.set('image_url', imageUrl);
     formData.set('condition', condition);
     formData.set('storage', storage);
-    formData.set('ram', ram);
+    formData.set('ram', isImeiTracked ? ram : '');
     formData.set('color', colour);
-    formData.set('pta_status', pta);
+    formData.set('pta_status', isImeiTracked ? pta : '');
     formData.set('warranty', warranty);
     formData.set('imei_numbers', imeiList.join('\n'));
     if (isImeiTracked && badImeis.length) {
@@ -198,7 +197,7 @@ export function ProductForm({
     if (res?.error) {
       toast.error(res.error);
     } else if (res?.category) {
-      toast.success(`Category "${res.category.name}" added successfully.`);
+      toast.success(`Category "${res.category.name}" added.`);
       setLocalCategories((prev) =>
         [...prev, res.category as ProductCategory].sort((a, b) => a.name.localeCompare(b.name))
       );
@@ -226,7 +225,7 @@ export function ProductForm({
     if (res?.error) {
       toast.error(res.error);
     } else if (res?.brand) {
-      toast.success(`Brand "${res.brand.name}" added successfully.`);
+      toast.success(`Brand "${res.brand.name}" added.`);
       setLocalBrands((prev) =>
         [...prev, res.brand as Brand].sort((a, b) => a.name.localeCompare(b.name))
       );
@@ -246,9 +245,6 @@ export function ProductForm({
       <form onSubmit={handleSubmit} className="overflow-hidden rounded-xl border border-slate-300 bg-background shadow-sm dark:border-slate-700">
         {/* Header band */}
         <div className="flex flex-wrap items-center gap-3 bg-gradient-to-r from-slate-950 via-slate-900 to-black px-4 py-3 text-white sm:px-5">
-          <Link href="/products" className="rounded-md p-1.5 text-white/70 hover:bg-white/10 hover:text-white" aria-label="Back to stock">
-            <ArrowLeft className="h-5 w-5" />
-          </Link>
           <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 ring-1 ring-amber-400/60">
             <PackagePlus className="h-5 w-5 text-amber-300" />
           </span>
@@ -271,7 +267,7 @@ export function ProductForm({
           <div className="space-y-4">
             <div className={section}>
               <span className={label}>Photo</span>
-              <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-md border border-dashed border-border bg-muted">
+              <div className="relative flex h-36 items-center justify-center overflow-hidden rounded-md border border-dashed border-border bg-muted sm:h-auto sm:aspect-square">
                 {imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element -- product photo from Supabase Storage
                   <img src={imageUrl} alt="Product photo" className="h-full w-full object-contain" />
@@ -363,14 +359,14 @@ export function ProductForm({
                   ))}
                 </div>
               </div>
-              <div>
+              {isImeiTracked && <div>
                 <span className={label}>RAM</span>
                 <div className="flex flex-wrap gap-2">
                   {['2GB', '3GB', '4GB', '6GB', '8GB', '12GB', '16GB'].map((g) => (
                     <button key={g} type="button" onClick={() => setRam(ram === g ? '' : g)} className={chip(ram === g)}>{g}</button>
                   ))}
                 </div>
-              </div>
+              </div>}
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <span className={label}>Colour</span>
@@ -380,14 +376,14 @@ export function ProductForm({
                     <input value={colour === 'Black' || colour === 'White' ? '' : colour} onChange={(e) => setColour(e.target.value.slice(0, 40))} placeholder="Other colour" aria-label="Other colour" className="field h-9 min-h-9" />
                   </div>
                 </div>
-                <div>
+                {isImeiTracked && <div>
                   <span className={label}>PTA status</span>
                   <div className="flex gap-2">
                     {[['pta', 'PTA'], ['non_pta', 'Non PTA'], ['jv', 'JV']].map(([v, t]) => (
                       <button key={v} type="button" onClick={() => setPta(pta === v ? '' : v)} className={chip(pta === v)}>{t}</button>
                     ))}
                   </div>
-                </div>
+                </div>}
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block">

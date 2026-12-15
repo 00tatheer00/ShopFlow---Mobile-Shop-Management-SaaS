@@ -61,8 +61,8 @@ export interface AppModule {
 export const APP_MODULES: AppModule[] = [
   {
     key: 'sale',
-    label: 'New Sale',
-    ur: UR.newSale,
+    label: 'Sales',
+    ur: 'سیل',
     href: '/sales/new',
     icon: ShoppingCart,
     gradient: 'from-emerald-500 via-emerald-600 to-teal-700',

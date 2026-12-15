@@ -140,7 +140,7 @@ export function PurchasesClient({
         ur="مال کی خریداری"
         icon={Package}
         tone="cyan"
-        description={<>Track inventory shipments, wholesale procurement, and vendor cost history — {totalCount} total record{totalCount !== 1 ? 's' : ''}.</>}
+        description={<>Every Stock In you recorded · {totalCount} record{totalCount !== 1 ? 's' : ''}</>}
         actions={
         <>
           <button
@@ -168,10 +168,10 @@ export function PurchasesClient({
       {/* KPI Cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
         <StatCard
-          title="Total Purchase Spend"
+          title="Total bought"
           ur="کل خریداری"
           value={formatPKR(totalSpend)}
-          subtitle="Total purchase procurement costs"
+          subtitle="What you paid suppliers"
           icon={TrendingDown}
           color="blue"
           urduDetail="اب تک ڈیلرز اور سپلائرز سے خریدے گئے تمام اسٹاک کی کل رقم۔"
@@ -181,7 +181,7 @@ export function PurchasesClient({
           title="Purchases"
           ur="خریداری کے بل"
           value={totalCount}
-          subtitle="Shipments logged from suppliers"
+          subtitle="Stock In entries"
           icon={Package}
           color="emerald"
           urduDetail="سپلائرز سے موصول ہونے والے اسٹاک اور پرچیز بلز کی کل تعداد۔"
@@ -191,7 +191,7 @@ export function PurchasesClient({
           title="Active Suppliers"
           ur="فعال سپلائر"
           value={suppliers.length}
-          subtitle="Registered vendor distributors"
+          subtitle="People you buy from"
           icon={Truck}
           color="amber"
           urduDetail="وہ تمام ہول سیل ڈیلرز اور وینڈرز جن سے دکان پر سامان خریدا جاتا ہے۔"
@@ -264,7 +264,7 @@ export function PurchasesClient({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold text-foreground">{purchase.supplier?.name || 'Unknown supplier'}</span>
                       <span className="block text-sm text-muted-foreground">
-                        {purchase.purchase_date} · {units} unit{units === 1 ? '' : 's'}
+                        {dmy(purchase.purchase_date)} · {units} unit{units === 1 ? '' : 's'}
                       </span>
                       {purchase.notes && <span className="block truncate text-xs text-muted-foreground">{purchase.notes}</span>}
                     </span>
@@ -293,7 +293,7 @@ export function PurchasesClient({
                   return (
                     <tr key={purchase.id} className="transition-colors hover:bg-muted/30">
                       <td className="px-4 py-3.5 font-mono text-xs text-foreground whitespace-nowrap">
-                        {purchase.purchase_date}
+                        {dmy(purchase.purchase_date)}
                       </td>
                       <td className="px-4 py-3.5">
                         <div className="font-semibold text-foreground">
@@ -306,7 +306,7 @@ export function PurchasesClient({
                         )}
                       </td>
                       <td className="px-4 py-3.5 text-xs text-foreground font-medium">
-                        {itemCount} units
+                        {itemCount} unit{itemCount === 1 ? '' : 's'}
                       </td>
                       <td className="px-4 py-3.5 text-xs text-muted-foreground line-clamp-1">
                         {purchase.notes || '—'}
@@ -375,7 +375,7 @@ export function PurchasesClient({
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div>
                 <h2 className="text-base font-bold text-foreground">Purchase Details</h2>
-                <p className="text-xs text-muted-foreground">Date: {selectedPurchase.purchase_date}</p>
+                <p className="text-xs text-muted-foreground">Date: {dmy(selectedPurchase.purchase_date)}</p>
               </div>
               <button
                 onClick={() => setSelectedPurchase(null)}
@@ -473,11 +473,16 @@ export function PurchasesClient({
           if (purchaseToDelete) executeDelete(purchaseToDelete);
         }}
         title="Delete Purchase Invoice?"
-        description={`Are you sure you want to delete this purchase from "${purchaseToDelete?.supplier?.name || 'vendor'}" dated ${purchaseToDelete?.purchase_date}? This will reverse and deduct all received inventory units and their IMEI serials from stock.`}
+        description={`Are you sure you want to delete this purchase from "${purchaseToDelete?.supplier?.name || 'vendor'}" dated ${dmy(purchaseToDelete?.purchase_date)}? The items and IMEIs from this Stock In will be taken out of stock again.`}
         confirmLabel="Delete Purchase"
         variant="danger"
         loading={isPending}
       />
     </div>
   );
+}
+
+/** 2026-12-15 -> 15/12/2026 */
+function dmy(d?: string | null) {
+  return d ? d.slice(0, 10).split('-').reverse().join('/') : '';
 }

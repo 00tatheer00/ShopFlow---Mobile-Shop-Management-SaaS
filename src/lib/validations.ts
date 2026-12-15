@@ -288,7 +288,7 @@ export const imeiSchema = z
 export const purchaseItemSchema = z.object({
   product_id: z.string().uuid('Product is required'),
   quantity: z.number().int().min(1, 'Quantity must be at least 1'),
-  unit_price: z.number().min(0, 'Price must be 0 or more'),
+  unit_price: z.number().positive('Unit cost likhein (must be more than 0)'),
   imei_numbers: z.array(imeiSchema).optional().default([]),
 });
 

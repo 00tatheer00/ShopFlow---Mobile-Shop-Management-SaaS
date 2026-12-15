@@ -1,7 +1,6 @@
 'use client';
 
 import { useErrorToast } from '@/hooks/use-error-toast';
-import { SettingsTabs } from '../settings-tabs';
 import { PageHeader } from '@/components/ui/kit';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -89,14 +88,13 @@ export function UsersClient({ staffMembers, currentUserId }: UsersClientProps) {
   return (
     <div className="max-w-4xl space-y-6">
       {/* Settings Navigation Tabs */}
-      <SettingsTabs active="/settings/users" />
 
       <PageHeader
         title="Staff"
         ur="ملازمین"
         icon={Users}
         tone="slate"
-        description={<>Control employee roles (Manager, Cashier), manage permissions, and assign access.</>}
+        description={<>Add staff, set their role and change passwords</>}
         actions={
         <>
           <button

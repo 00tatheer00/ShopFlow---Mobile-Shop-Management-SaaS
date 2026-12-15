@@ -48,7 +48,7 @@ export function PwaInstallButton({ className = '' }: { className?: string }) {
       }
       setDeferredPrompt(null);
     } else if (isIos) {
-      toast.info("iPhone par install karne ke liye: Safari ke bottom Share icon (📤) par click karein aur 'Add to Home Screen' dabayein.", { duration: 9000 });
+      toast.info("iPhone par install karne ke liye: Safari mein neeche Share button dabayein aur 'Add to Home Screen' dabayein.", { duration: 9000 });
     } else {
       toast.info("App install karne ke liye browser menu (3 dots) par ja kar 'Install ShopFlow' ya 'Add to Home Screen' par click karein.", { duration: 9000 });
     }

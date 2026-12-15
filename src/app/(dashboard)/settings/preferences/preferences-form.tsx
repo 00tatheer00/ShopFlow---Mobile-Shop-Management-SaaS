@@ -2,7 +2,6 @@
 
 import { toast } from 'sonner';
 import { useErrorToast } from '@/hooks/use-error-toast';
-import { SettingsTabs } from '../settings-tabs';
 import { PageHeader } from '@/components/ui/kit';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -36,7 +35,7 @@ export function PreferencesForm({ settings }: PreferencesFormProps) {
       if (res?.error) {
         setFeedback({ type: 'error', message: res.error });
       } else {
-        setFeedback({ type: 'success', message: 'Preferences updated successfully!' });
+        setFeedback({ type: 'success', message: 'Bill settings saved.' });
         toast.success('Saved', { description: 'محفوظ ہو گیا' });
         router.refresh();
       }
@@ -46,14 +45,13 @@ export function PreferencesForm({ settings }: PreferencesFormProps) {
   return (
     <div className="max-w-3xl space-y-6">
       {/* Settings Navigation Tabs */}
-      <SettingsTabs active="/settings/preferences" />
 
       <PageHeader
         title="Bill & Printing"
         ur="بل کی سیٹنگ"
         icon={Printer}
         tone="slate"
-        description={<>Customize receipt notes, low stock alerts, and invoice numbering.</>}
+        description={<>Bill design, footer note, low stock alert and discount limit</>}
       />
 
       {feedback && (
@@ -107,7 +105,7 @@ export function PreferencesForm({ settings }: PreferencesFormProps) {
 
         <div>
           <label className="block text-xs font-semibold text-foreground mb-1">
-            Global Low Stock Alert Level (Units)
+            Low stock alert at (for all items)
           </label>
           <input
             type="number"

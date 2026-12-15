@@ -394,17 +394,21 @@ export function ProductsTable({
                     {[product.category_name, product.brand_name].filter(Boolean).join(' · ') || '—'}
                   </td>
                   {canEdit && (
-                    <td className="hidden text-right font-mono tabular-nums text-muted-foreground lg:table-cell">{formatPKR(product.purchase_price)}</td>
+                    <td className="hidden text-right font-mono tabular-nums text-muted-foreground lg:table-cell">{product.purchase_price > 0 ? formatPKR(product.purchase_price) : '—'}</td>
                   )}
                   <td className="text-right font-mono font-bold tabular-nums text-foreground">{formatPKR(product.sale_price)}</td>
                   {canEdit && (
                     <td className="hidden text-right tabular-nums xl:table-cell">
+                      {product.purchase_price <= 0 ? (
+                        <span className="text-xs text-muted-foreground">Cost not set</span>
+                      ) : (<>
                       <div className={`font-mono font-bold ${unitProfit >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
                         {formatPKR(unitProfit)}
                       </div>
                       <div className={`text-xs font-semibold ${margin >= 10 ? 'text-emerald-600' : margin >= 0 ? 'text-amber-600' : 'text-rose-600'}`}>
                         {margin.toFixed(1)}% margin
                       </div>
+                      </>)}
                     </td>
                   )}
                   <td className="whitespace-nowrap">

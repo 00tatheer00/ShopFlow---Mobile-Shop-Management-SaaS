@@ -181,7 +181,7 @@ export function ShopsClient({
     if (res?.error) {
       toast.error(res.error);
     } else {
-      toast.success(`Shop "${shop.name}" restored successfully.`);
+      toast.success(`Shop "${shop.name}" restored.`);
       router.refresh();
     }
   }
@@ -274,8 +274,8 @@ export function ShopsClient({
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
             {isTrashView
-              ? 'Shops in trash are blocked from tenant login and automatically purged after 30 days.'
-              : `View, search, filter, and manage all registered mobile shop tenants (${totalCount} in this view).`}
+              ? 'Shops in trash cannot log in and are deleted for good after 30 days.'
+              : `All shops on ShopFlow (${totalCount} shown).`}
           </p>
         </div>
         <div className="flex items-center gap-2.5">
@@ -417,9 +417,9 @@ export function ShopsClient({
               </div>
             ) : (
               <div>
-                <p className="text-base font-semibold text-foreground">No shops provisioned yet</p>
+                <p className="text-base font-semibold text-foreground">No shops yet</p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Create your first mobile shop tenant to get started.
+                  Create the first shop to get started.
                 </p>
                 <Link
                   href="/admin/shops/new"
@@ -751,7 +751,7 @@ export function ShopsClient({
             </div>
 
             <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-xs text-destructive leading-relaxed">
-              This action <strong>CANNOT</strong> be undone. All handsets, IMEI records, customer udhaar ledgers, POS sales, expenses, and tenant auth credentials will be permanently destroyed.
+              This action <strong>CANNOT</strong> be undone. All stock, IMEI records, sales, customers, expenses and staff logins of this shop will be deleted for good.
             </div>
 
             <div className="space-y-1.5">

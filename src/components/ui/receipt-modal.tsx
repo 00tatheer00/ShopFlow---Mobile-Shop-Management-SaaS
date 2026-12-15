@@ -369,7 +369,7 @@ function billText(d: ReceiptData, cash: number, online: number, onlineLabel: str
   const r = (p: number) => `Rs ${Math.round(p / 100).toLocaleString('en-PK')}`;
   return [
     `*${d.shopName}*`,
-    d.shopPhone ? `📞 ${d.shopPhone}` : '',
+    d.shopPhone ? `Ph: ${d.shopPhone}` : '',
     `Invoice ${d.invoiceNumber} · ${d.date}`,
     d.customerName ? `Customer: ${d.customerName}` : '',
     '',

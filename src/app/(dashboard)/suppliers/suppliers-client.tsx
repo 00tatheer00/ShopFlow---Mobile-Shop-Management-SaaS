@@ -172,7 +172,7 @@ export function SuppliersClient({
         ur="سپلائر / ڈیلر"
         icon={Truck}
         tone="teal"
-        description={<>Manage your vendors, wholesale distributors, and supplier contacts ({totalCount} total).</>}
+        description={<>People you buy stock from · {totalCount} total</>}
         actions={
         <>
           <button
@@ -658,7 +658,7 @@ export function SuppliersClient({
           if (supplierToDelete) executeDelete(supplierToDelete);
         }}
         title="Delete Supplier?"
-        description={`Are you sure you want to delete supplier "${supplierToDelete?.name}"? Past purchase invoices and payments received from this supplier will be preserved for financial auditing.`}
+        description={`Are you sure you want to delete supplier "${supplierToDelete?.name}"? Old Stock In records from this supplier will stay.`}
         confirmLabel="Delete Supplier"
         variant="danger"
         loading={isPending}

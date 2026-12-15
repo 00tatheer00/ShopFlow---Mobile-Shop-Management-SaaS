@@ -110,18 +110,18 @@ export function DashboardContent({ metrics, userName, role, subscription, pktHou
       <section aria-labelledby="today-h" className="space-y-2.5">
         <SectionHeader id="today-h" en="Today" ur="آج کا حساب" />
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatTile icon={ShoppingBag} tone="emerald" en="Today's sale" ur="آج کی سیل" value={formatPKR(metrics.today_sales)} note={`${metrics.today_sales_count ?? 0} bills`} href={go.sale} />
+          <StatTile icon={ShoppingBag} tone="emerald" en="Sale" ur="آج کی سیل" value={formatPKR(metrics.today_sales)} note={`${metrics.today_sales_count ?? 0} bills`} href={go.sale} />
           {canManage ? (
-            <StatTile icon={Wallet} tone="rose" en="Expenses today" ur="آج کا خرچہ" value={formatPKR(metrics.today_expenses ?? 0)} note="Rent, bills, staff, other" href="/expenses" />
+            <StatTile icon={Wallet} tone="rose" en="Expenses" ur="آج کا خرچہ" value={formatPKR(metrics.today_expenses ?? 0)} note="Rent, bills, staff, other" href="/expenses" />
           ) : (
-            <StatTile icon={ReceiptText} tone="slate" en="Bills today" ur="آج کے بل" value={String(metrics.today_sales_count ?? 0)} note="Completed sales" href={go.sale} />
+            <StatTile icon={ReceiptText} tone="slate" en="Bills" ur="آج کے بل" value={String(metrics.today_sales_count ?? 0)} note="Completed sales" href={go.sale} />
           )}
           <StatTile icon={Smartphone} tone="sky" en="Online" ur="آن لائن رقم" value={formatPKR(metrics.today_online_received ?? 0)} note="EasyPaisa · JazzCash · Bank" href={go.online} />
           {canManage ? (
             <StatTile
               icon={net < 0 ? TrendingDown : TrendingUp}
               tone={net < 0 ? 'rose' : 'violet'}
-              en={net < 0 ? 'Loss today' : 'Profit today'}
+              en={net < 0 ? 'Loss' : 'Profit'}
               ur={net < 0 ? 'آج نقصان' : 'آج کی بچت'}
               value={formatPKR(net)}
               note="After cost & expenses"

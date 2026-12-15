@@ -98,7 +98,13 @@ export function PurchaseForm({ suppliers: initialSuppliers, products }: Purchase
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!supplierId) {
-      setErrorMessage('Please select a supplier.');
+      setErrorMessage('Supplier chunein (Please select a supplier).');
+      return;
+    }
+    const noCost = items.find((it) => !(Number(it.unitPrice) > 0));
+    if (noCost) {
+      const name = products.find((p) => p.id === noCost.productId)?.name || 'item';
+      setErrorMessage(`"${name}" ki unit cost likhein. Cost ke baghair munafa ghalat dikhega.`);
       return;
     }
 
@@ -190,7 +196,7 @@ export function PurchaseForm({ suppliers: initialSuppliers, products }: Purchase
         icon={PackagePlus}
         tone="cyan"
         backHref="/purchases"
-        description={<>Add incoming stock, assign serial numbers / IMEIs, and update inventory cost.</>}
+        description={<>New stock from a supplier. Phones need their IMEI.</>}
       />
 
       {errorMessage && (
@@ -431,7 +437,7 @@ export function PurchaseForm({ suppliers: initialSuppliers, products }: Purchase
 
                           {parsed.valid.length > 0 && parsed.validLuhnCount === parsed.valid.length && (
                             <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
-                              (Luhn Checksum ✓)
+                              (all IMEIs look correct)
                             </span>
                           )}
                         </div>

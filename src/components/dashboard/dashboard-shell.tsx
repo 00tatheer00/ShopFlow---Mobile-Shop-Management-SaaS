@@ -166,7 +166,7 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
             )}
             <span className="min-w-0 leading-tight">
               <span className="block max-w-[42vw] truncate text-[17px] font-semibold tracking-tight sm:max-w-[280px]">{user.shop?.name || 'ShopFlow'}</span>
-              <span className="block text-[12px] font-medium text-muted-foreground md:hidden">
+              <span className="block max-w-[42vw] truncate whitespace-nowrap text-[12px] font-medium text-muted-foreground md:hidden">
                 <LiveClock compact />
               </span>
               <span className="hidden text-[12px] font-medium text-muted-foreground md:block">ShopFlow POS</span>
@@ -461,7 +461,7 @@ function LiveClock({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return (
       <span className="font-mono tabular-nums" suppressHydrationWarning>
-        {time} · {date.replace(/,? \d{4}$/, '')}
+        {time.replace(/:\d{2}(?=\s)/, '')} · {date.replace(/,? \d{4}$/, '').replace(/^\w+,?\s/, '')}
       </span>
     );
   }

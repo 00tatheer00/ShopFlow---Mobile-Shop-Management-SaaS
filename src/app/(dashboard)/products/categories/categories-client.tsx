@@ -93,7 +93,7 @@ export function CategoriesClient({ categories, userRole }: CategoriesClientProps
         icon={Tags}
         tone="sky"
         backHref="/products"
-        description={<>Classify inventory (Smartphones, Accessories, Tablets, Spare Parts)</>}
+        description={<>Groups for your stock, like Phones, Chargers, Covers</>}
         actions={
         <>
           {canManage && (

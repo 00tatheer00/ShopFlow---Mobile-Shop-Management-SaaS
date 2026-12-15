@@ -8,7 +8,6 @@ import {
   User,
   Shield,
   Loader2,
-  ArrowLeft,
   AlertCircle,
   Eye,
   EyeOff,
@@ -143,7 +142,7 @@ export function NewShopForm({ plans, suggestedDisplayId }: NewShopFormProps) {
         setLoading(false);
         router.refresh();
       } else {
-        const fallbackMsg = 'Unexpected response while provisioning shop. Please check your shop list.';
+        const fallbackMsg = 'Could not confirm the new shop. Check the shop list before trying again.';
         setError(fallbackMsg);
         toast.error(fallbackMsg);
         setLoading(false);
@@ -178,13 +177,7 @@ export function NewShopForm({ plans, suggestedDisplayId }: NewShopFormProps) {
       <div className="min-w-0 space-y-6">
       {/* Top action bar */}
       <div className="flex items-center justify-between">
-        <Link
-          href="/admin/shops"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span>Back to Shops</span>
-        </Link>
+        <span />
       </div>
 
       {error && (
@@ -363,7 +356,7 @@ export function NewShopForm({ plans, suggestedDisplayId }: NewShopFormProps) {
                   <p className="font-bold">Credentials Conflict Detected</p>
                   <p className="text-[11px] leading-relaxed">{ownerEmailConflict}</p>
                   <p className="text-[11px] font-semibold text-destructive/90">
-                    👉 It is not possible to create a shop with an existing email. Please change this email address so it won&apos;t conflict later.
+                    This email already has an account. Use a different email for the new shop.
                   </p>
                 </div>
               </div>

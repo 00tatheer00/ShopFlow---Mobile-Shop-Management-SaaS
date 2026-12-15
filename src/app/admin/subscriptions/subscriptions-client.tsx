@@ -328,7 +328,7 @@ export function SubscriptionsClient({
             <span className="text-xs text-muted-foreground">/ shop / month</span>
           </div>
           <p className="mt-1 text-[11px] text-muted-foreground">
-            {totalShopsCount} active tenant shops on platform
+            {totalShopsCount} active shops
           </p>
         </div>
 

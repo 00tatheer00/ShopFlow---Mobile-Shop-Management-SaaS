@@ -287,13 +287,13 @@ function SummaryTile({
 }) {
   const body = (
     <>
-      <IconChip icon={icon} tone={tone} />
+      <span className="hidden sm:flex"><IconChip icon={icon} tone={tone} /></span>
       <div className="min-w-0">
-        <p className="flex items-baseline gap-1.5 text-sm font-semibold text-foreground">
+        <p className="flex flex-wrap items-baseline gap-x-1.5 text-sm font-semibold leading-tight text-foreground">
           {en} <Ur className="text-xs font-normal text-muted-foreground">{ur}</Ur>
         </p>
-        <p className="truncate font-mono text-xl font-bold tabular-nums text-foreground">{value}</p>
-        <p className="truncate text-xs text-muted-foreground">{note}</p>
+        <p className="truncate font-mono text-lg font-bold tabular-nums text-foreground sm:text-xl">{value}</p>
+        <p className="text-xs leading-snug text-muted-foreground">{note}</p>
       </div>
     </>
   );

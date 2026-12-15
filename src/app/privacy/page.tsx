@@ -44,7 +44,7 @@ export default function PrivacyPolicyPage() {
           <section className="p-4 rounded-xl bg-slate-900 border border-slate-800">
             <h2 className="text-base font-semibold text-white mb-2">3. Storage & Infrastructure</h2>
             <p>
-              All production databases and secure backups are hosted on enterprise cloud infrastructure with encrypted storage at rest (AES-256) and TLS 1.3 encryption in transit. Automated point-in-time recovery ensures business continuity.
+              Shop data is stored with Supabase (PostgreSQL) on encrypted disks, and every connection to ShopFlow uses HTTPS. Each shop owner also receives a full backup of their shop by email on the 1st of every month.
             </p>
           </section>
 

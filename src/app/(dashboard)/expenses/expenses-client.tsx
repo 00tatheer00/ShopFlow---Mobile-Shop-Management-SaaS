@@ -186,7 +186,7 @@ export function ExpensesClient({
         ur="دکان کے خرچے"
         icon={CreditCard}
         tone="rose"
-        description={<>Track day-to-day shop operating costs, rent, utilities, food, and staff allowances.</>}
+        description={<>Rent, bills, tea, salaries and other shop costs</>}
         actions={
         <>
           <button
@@ -229,7 +229,7 @@ export function ExpensesClient({
           title="Today's Expenses"
           ur="آج کے خرچے"
           value={formatPKR(todayTotal)}
-          subtitle="Outflow recorded today"
+          subtitle="Spent today"
           icon={Calendar}
           color="amber"
           urduDetail="آج کے دن دکان سے کتنا خرچہ ہوا ہے (چائے، کھانا، بجلی، پیٹرول وغیرہ)۔"
@@ -239,7 +239,7 @@ export function ExpensesClient({
           title="This Month's Expenses"
           ur="اس مہینے کے خرچے"
           value={formatPKR(monthTotal)}
-          subtitle="Total overhead for current month"
+          subtitle="Spent this month"
           icon={TrendingDown}
           color="rose"
           urduDetail="اس پورے مہینے میں دکان کے کل کتنے اخراجات ہو چکے ہیں۔"
@@ -249,7 +249,7 @@ export function ExpensesClient({
           title="Expense Entries"
           ur="خرچوں کی تعداد"
           value={totalCount}
-          subtitle="Logged expense records"
+          subtitle="Entries on this list"
           icon={Receipt}
           color="blue"
           urduDetail="اب تک کتنی خرچہ پرچیاں (اخراجات کے ریکارڈ) سسٹم میں درج ہو چکے ہیں۔"
