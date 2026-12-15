@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { fetchAllRows } from '@/lib/supabase/queries';
 import { pktRangeStart, type ReportRange } from '@/lib/time';
 import { ReportsClient } from './reports-client';
+import { hasUnitCost, itemUnitCost } from '@/lib/sale-cost';
 
 export const metadata: Metadata = { title: 'Reports & Analytics' };
 
@@ -24,6 +25,7 @@ export default async function ReportsPage(props: {
   // Period start in Pakistan time (shop day starts at 12:00 AM PKT)
   const periodStart = pktRangeStart(range);
   const shopId = user.shop_id!;
+  const uc = (await hasUnitCost(supabase)) ? 'unit_cost, ' : '';
 
   type SaleRow = {
     id: string;
@@ -45,7 +47,7 @@ export default async function ReportsPage(props: {
       .select(`
         id, invoice_number, total_amount, discount, payment_method, amount_paid, amount_due, status, created_at,
         sale_items(
-          quantity, unit_price, total_price, product_id,
+          ${uc}quantity, unit_price, total_price, product_id,
           products(name, model, purchase_price)
         )
       `)
@@ -123,6 +125,7 @@ export default async function ReportsPage(props: {
     product_id: string;
     quantity: number;
     total_price: number;
+    unit_cost?: number | null;
     products?: { name: string; model: string | null; purchase_price: number | null } | null;
   };
 
@@ -139,7 +142,7 @@ export default async function ReportsPage(props: {
     paymentMap[pm].count += 1;
 
     ((sale.sale_items || []) as unknown as SaleItemReport[]).forEach((item) => {
-      const prodCost = item.products?.purchase_price || 0;
+      const prodCost = itemUnitCost(item);
       cogs += prodCost * (item.quantity || 1);
 
       const pid = item.product_id;

@@ -33,7 +33,7 @@ export async function closeDay(formData: FormData) {
   const supabase = await createClient();
   const shopId = user.shop_id!;
   const s = await computeDaySummary(supabase, shopId, asked);
-  const expected = opening + s.cashReceived - s.cashExpenses;
+  const expected = opening + s.cashReceived - s.cashExpenses - s.cashPhoneBuys;
   const row = {
     shop_id: shopId,
     business_date: asked,
@@ -47,6 +47,8 @@ export async function closeDay(formData: FormData) {
     counted_cash: counted,
     difference: counted - expected,
     notes,
+    // Column added by SQL 029; only sent when there is something to store
+    ...(s.cashPhoneBuys ? { cash_phone_buys: s.cashPhoneBuys } : {}),
   };
 
   const { data: existing, error: readError } = await supabase

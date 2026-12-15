@@ -3,11 +3,26 @@
  * Never hide the reason behind "Failed, try again": if we cannot map it, the
  * real reason is shown after the fallback text.
  */
+import { logAppError } from '@/lib/error-log';
+
 type DbErr = { code?: string; message?: string; details?: string; hint?: string } | null | undefined;
 
 const SUPPORT = 'WhatsApp 03143176526';
 
 export function dbError(err: unknown, fallback: string): string {
+  const text = mapDbError(err, fallback);
+  const e = (err ?? null) as DbErr;
+  // Problems caused by normal use (duplicate, shop locked, our own checks) are not logged
+  const code = e?.code || '';
+  const low = `${e?.message || ''}`.toLowerCase();
+  const expected = code === '23505' || code === 'P0001' || /suspended|not active|lock|jwt|session/.test(low);
+  if (e && !expected) {
+    logAppError({ source: 'action', message: text, detail: [code, e.message, e.details, e.hint].filter(Boolean).join(' | ') });
+  }
+  return text;
+}
+
+function mapDbError(err: unknown, fallback: string): string {
   const e = (err ?? null) as DbErr;
   const code = e?.code || '';
   const msg = `${e?.message || ''} ${e?.details || ''}`.trim();

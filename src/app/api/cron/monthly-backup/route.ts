@@ -19,6 +19,7 @@ const LABELS: Record<string, string> = {
   IMEIs: 'IMEI numbers',
   Customers: 'Gahak',
   'Stock In': 'Stock In (supplier se maal)',
+  'Phone Buys': 'Customers se khareede phone (CNIC ke saath)',
   Suppliers: 'Suppliers',
   Expenses: 'Kharche',
   Returns: 'Wapsi (returns)',

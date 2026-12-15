@@ -19,6 +19,7 @@ import {
   ScanLine,
   Upload,
   Lock,
+  HandCoins,
   type LucideIcon,
 } from 'lucide-react';
 import { hasPermission } from '@/lib/permissions';
@@ -92,6 +93,23 @@ export const APP_MODULES: AppModule[] = [
       { label: 'Import', ur: 'ایکسل سے', href: '/products/import', icon: Upload, permission: 'products:create' },
       { label: 'Categories', ur: 'کیٹیگری', href: '/products/categories', icon: Tags, permission: 'categories:manage' },
       { label: 'Brands', ur: 'برانڈ', href: '/products/brands', icon: BadgeCheck, permission: 'brands:manage' },
+    ],
+  },
+  {
+    // Most used phones come from walk-in customers, not suppliers
+    key: 'buy',
+    label: 'Buy from Customer',
+    ur: 'گاہک سے خریدیں',
+    href: '/purchases/customer/new',
+    icon: HandCoins,
+    gradient: 'from-amber-500 via-orange-500 to-orange-700',
+    shortcut: 'F4',
+    permission: 'purchases:create',
+    manageOnly: true,
+    match: ['/purchases/customer'],
+    actions: [
+      { label: 'Buy Phone', ur: 'فون خریدیں', href: '/purchases/customer/new', icon: PlusCircle, permission: 'purchases:create' },
+      { label: 'Buying Register', ur: 'خریداری رجسٹر', href: '/purchases/customer', icon: History, exact: true },
     ],
   },
   {

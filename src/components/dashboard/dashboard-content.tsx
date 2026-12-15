@@ -18,11 +18,11 @@ import {
   Smartphone,
   TrendingDown,
   TrendingUp,
-  Truck,
   Users,
   Wallet,
   X,
   type LucideIcon,
+  HandCoins,
 } from 'lucide-react';
 import type { DashboardMetrics, UserRole, ShopSubscription } from '@/lib/types';
 import { formatPKR } from '@/lib/types';
@@ -198,11 +198,11 @@ interface HomeTile {
 
 const HOME_TILES: HomeTile[] = [
   { icon: Smartphone, en: 'Stock', ur: 'مال / اسٹاک', href: '/products', tone: 'sky', shortcut: 'F3', permission: 'products:view' },
+  { icon: HandCoins, en: 'Buy Phone', ur: 'گاہک سے خریدیں', href: '/purchases/customer/new', tone: 'amber', shortcut: 'F4', manageOnly: true, permission: 'purchases:create' },
   { icon: PackagePlus, en: 'Stock In', ur: 'نیا مال آیا', href: '/purchases/new', tone: 'cyan', shortcut: 'F7', manageOnly: true, permission: 'purchases:create' },
   { icon: Users, en: 'Customers', ur: 'گاہک', href: '/customers', tone: 'pink', shortcut: 'F6', permission: 'customers:view' },
   { icon: Lock, en: 'Day Closing', ur: 'دن بند کریں', href: '/day-end', tone: 'emerald' },
   { icon: Wallet, en: 'Add Expense', ur: 'خرچہ لکھیں', href: '/expenses?action=add', tone: 'rose', shortcut: 'F9', manageOnly: true, permission: 'expenses:create' },
-  { icon: Truck, en: 'Suppliers', ur: 'سپلائر', href: '/suppliers', tone: 'teal', shortcut: 'F8', manageOnly: true, permission: 'suppliers:view' },
   { icon: BarChart3, en: 'Reports', ur: 'حساب کتاب', href: '/reports', tone: 'violet', manageOnly: true, permission: 'reports:view' },
   { icon: Settings, en: 'Settings', ur: 'سیٹنگ', href: '/settings', tone: 'slate', manageOnly: true },
 ];

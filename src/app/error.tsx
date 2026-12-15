@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { AlertOctagon } from 'lucide-react';
+import { reportClientError } from '@/app/actions/report-error';
 
 export default function Error({
   error,
@@ -14,6 +15,18 @@ export default function Error({
     console.error(error);
     // An old open tab after a new release: reload once with the fresh code.
     const msg = `${error?.name || ''} ${error?.message || ''}`;
+    const stale = /ChunkLoadError|Loading chunk|Loading CSS chunk|dynamically imported module|Failed to find Server Action|older or newer deployment/i.test(msg);
+    if (!stale) {
+      try {
+        const key = `sf_err_${(error?.digest || msg).slice(0, 80)}`;
+        if (!sessionStorage.getItem(key)) {
+          sessionStorage.setItem(key, '1');
+          reportClientError(msg.trim(), error?.digest ?? null, window.location.pathname).catch(() => {});
+        }
+      } catch {
+        // storage blocked: skip the report
+      }
+    }
     if (/ChunkLoadError|Loading chunk|Loading CSS chunk|dynamically imported module|Failed to find Server Action|older or newer deployment/i.test(msg)) {
       try {
         const last = Number(sessionStorage.getItem('shopflow_stale_reload') || 0);

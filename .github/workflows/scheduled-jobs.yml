@@ -8,7 +8,7 @@ on:
   schedule:
     - cron: '17 4 * * *'   # monthly bills check, daily 9:17am PKT
     - cron: '5 18 * * *'   # nightly day summary notice in the app, 11:05pm PKT
-    - cron: '23 3 1 * *'   # monthly backup email (zip), 1st of month 8:23am PKT
+    - cron: '23 3 1 * *'   # monthly backup email (Excel file), 1st of month 8:23am PKT
   workflow_dispatch:
     inputs:
       job:

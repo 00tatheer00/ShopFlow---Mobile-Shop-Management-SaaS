@@ -19,8 +19,7 @@ import {
   Loader2,
   ChevronLeft,
   ChevronRight,
-  Pencil,
-} from 'lucide-react';
+  Pencil, HandCoins } from 'lucide-react';
 import { PageHeader } from '@/components/ui/kit';
 import { formatPKR } from '@/lib/types';
 import type { DaySummary } from '@/lib/day-summary';
@@ -35,6 +34,7 @@ export interface ClosingRow {
   cash_received: number;
   online_received: number;
   cash_expenses: number;
+  cash_phone_buys?: number | null;
   opening_cash: number;
   expected_cash: number;
   counted_cash: number;
@@ -89,7 +89,7 @@ export function DayEndClient({ date, today, canManage, summary, closing, history
   const [error, setError] = useState<string | null>(null);
   useErrorToast(error);
 
-  const expected = toPaisas(opening) + summary.cashReceived - summary.cashExpenses;
+  const expected = toPaisas(opening) + summary.cashReceived - summary.cashExpenses - (summary.cashPhoneBuys || 0);
   const diff = toPaisas(counted) - expected;
   const isToday = date === today;
 
@@ -105,6 +105,7 @@ export function DayEndClient({ date, today, canManage, summary, closing, history
       `Cash received: ${formatPKR(c.cash_received)}`,
       `Online received: ${formatPKR(c.online_received)}`,
       `Cash expenses: ${formatPKR(c.cash_expenses)}`,
+      ...(c.cash_phone_buys ? [`Phones bought (cash): ${formatPKR(c.cash_phone_buys)}`] : []),
       `Opening cash: ${formatPKR(c.opening_cash)}`,
       `Cash should be: ${formatPKR(c.expected_cash)}`,
       `Cash counted: ${formatPKR(c.counted_cash)}`,
@@ -145,6 +146,9 @@ export function DayEndClient({ date, today, canManage, summary, closing, history
     { label: 'Cash received', ur: 'کیش آیا', value: formatPKR(summary.cashReceived), icon: Banknote, tone: 'text-teal-600 bg-teal-50 dark:bg-teal-950/50 dark:text-teal-300' },
     { label: 'Online received', ur: 'آن لائن', value: formatPKR(summary.onlineReceived), icon: Smartphone, tone: 'text-sky-600 bg-sky-50 dark:bg-sky-950/50 dark:text-sky-300' },
     { label: 'Cash expenses', ur: 'کیش خرچہ', value: formatPKR(summary.cashExpenses), icon: Receipt, tone: 'text-rose-600 bg-rose-50 dark:bg-rose-950/50 dark:text-rose-300' },
+    ...((summary.cashPhoneBuys || 0) + (summary.onlinePhoneBuys || 0) > 0
+      ? [{ label: 'Phones bought', ur: 'فون خریدے', value: formatPKR((summary.cashPhoneBuys || 0) + (summary.onlinePhoneBuys || 0)), icon: HandCoins, tone: 'text-amber-600 bg-amber-50 dark:bg-amber-950/50 dark:text-amber-300' }]
+      : []),
   ];
 
   return (
@@ -236,6 +240,7 @@ export function DayEndClient({ date, today, canManage, summary, closing, history
               <Row label="Opening cash" value={formatPKR(toPaisas(opening))} />
               <Row label="+ Cash received" value={formatPKR(summary.cashReceived)} />
               <Row label="− Cash expenses" value={formatPKR(summary.cashExpenses)} />
+              {summary.cashPhoneBuys > 0 && <Row label="− Phones bought from customers" value={formatPKR(summary.cashPhoneBuys)} />}
               <div className="border-t border-border pt-2"><Row label="Cash should be" value={formatPKR(expected)} strong /></div>
               {counted.trim() !== '' && (
                 <div className="flex items-center justify-between pt-1">
@@ -272,11 +277,12 @@ export function DayEndClient({ date, today, canManage, summary, closing, history
               <Row label="Opening cash" value={formatPKR(closing.opening_cash)} />
               <Row label="+ Cash received" value={formatPKR(closing.cash_received)} />
               <Row label="− Cash expenses" value={formatPKR(closing.cash_expenses)} />
+              {!!closing.cash_phone_buys && <Row label="− Phones bought from customers" value={formatPKR(closing.cash_phone_buys)} />}
               <div className="border-t border-border pt-2"><Row label="Cash should be" value={formatPKR(closing.expected_cash)} strong /></div>
               <Row label="Cash counted" value={formatPKR(closing.counted_cash)} strong />
               {closing.notes && <p className="pt-1 text-xs text-muted-foreground">Note: {closing.notes}</p>}
             </div>
-            {(summary.cashReceived !== closing.cash_received || summary.cashExpenses !== closing.cash_expenses) && (
+            {(summary.cashReceived !== closing.cash_received || summary.cashExpenses !== closing.cash_expenses || (summary.cashPhoneBuys || 0) !== (closing.cash_phone_buys || 0)) && (
               <p className="mt-3 rounded-lg bg-amber-50 p-2.5 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
                 New sales or expenses were added after closing. {canManage ? 'Press Edit and save again to update.' : 'Ask the owner to update the closing.'}
               </p>

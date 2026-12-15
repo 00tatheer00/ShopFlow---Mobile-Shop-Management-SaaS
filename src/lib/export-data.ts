@@ -1,10 +1,11 @@
 import 'server-only';
 import { fetchAllRows } from '@/lib/supabase/queries';
 import type { SheetTable, Cell } from '@/lib/xlsx-write';
+import { hasUnitCost, itemUnitCost } from '@/lib/sale-cost';
 
-export type ExportKind = 'all' | 'bills' | 'sales' | 'products' | 'imeis' | 'customers' | 'purchases' | 'suppliers' | 'expenses' | 'returns' | 'day_closings';
+export type ExportKind = 'all' | 'bills' | 'sales' | 'products' | 'imeis' | 'customers' | 'purchases' | 'phone_buys' | 'suppliers' | 'expenses' | 'returns' | 'day_closings';
 /** Sheets in the "everything" workbook, in order. */
-export const ALL_SHEETS: Exclude<ExportKind, 'all'>[] = ['bills', 'sales', 'products', 'imeis', 'customers', 'purchases', 'suppliers', 'expenses', 'returns', 'day_closings'];
+export const ALL_SHEETS: Exclude<ExportKind, 'all'>[] = ['bills', 'sales', 'products', 'imeis', 'customers', 'purchases', 'phone_buys', 'suppliers', 'expenses', 'returns', 'day_closings'];
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Db = any;
@@ -40,10 +41,11 @@ async function staffNames(db: Db, ids: unknown[]): Promise<Map<string, string>> 
 }
 
 async function salesWithPayments(db: Db, shopId: string) {
+  const uc = (await hasUnitCost(db)) ? 'unit_cost, ' : '';
   const sales = await all(() =>
     db
       .from('sales')
-      .select('id, invoice_number, created_at, status, payment_method, subtotal, discount, total_amount, amount_paid, notes, created_by, customers(name, phone), sale_items(quantity, returned_quantity, unit_price, total_price, imei_text, storage, color, pta_status, products(name, purchase_price, brands(name)), imei_records(imei_number))')
+      .select(`id, invoice_number, created_at, status, payment_method, subtotal, discount, total_amount, amount_paid, notes, created_by, customers(name, phone), sale_items(${uc}quantity, returned_quantity, unit_price, total_price, imei_text, storage, color, pta_status, products(name, purchase_price, brands(name)), imei_records(imei_number))`)
       .eq('shop_id', shopId)
       .order('created_at')
   );
@@ -99,7 +101,7 @@ export async function buildExportTable(db: Db, shopId: string, kind: string): Pr
       for (const it of (s.sale_items as Row[]) || []) {
         const prod = one(it.products);
         const im = one(it.imei_records);
-        const cost = Number(prod?.purchase_price) || 0;
+        const cost = itemUnitCost(it);
         const qty = Number(it.quantity) || 0;
         rows.push([
           pkt(s.created_at), s.invoice_number, s.status === 'cancelled' ? 'Cancelled' : 'Completed', c?.name || 'Walk-in', c?.phone || '',
@@ -115,7 +117,7 @@ export async function buildExportTable(db: Db, shopId: string, kind: string): Pr
         { header: 'Date & Time' }, { header: 'Invoice No.' }, { header: 'Status' }, { header: 'Customer' }, { header: 'Customer Phone' },
         { header: 'Item' }, { header: 'Brand' }, { header: 'IMEI' }, { header: 'Storage' }, { header: 'Colour' }, { header: 'PTA' },
         { header: 'Qty', type: 'int', total: true }, { header: 'Returned', type: 'int', total: true }, { header: 'Price', type: 'money' },
-        { header: 'Line Total', type: 'money', total: true }, { header: 'Cost (current)', type: 'money', total: true }, { header: 'Profit (approx.)', type: 'money', total: true },
+        { header: 'Line Total', type: 'money', total: true }, { header: 'Cost', type: 'money', total: true }, { header: 'Profit', type: 'money', total: true },
         { header: 'Sold By' },
       ],
       rows,
@@ -204,6 +206,31 @@ export async function buildExportTable(db: Db, shopId: string, kind: string): Pr
       columns: [
         { header: 'Date' }, { header: 'Supplier' }, { header: 'Supplier Phone' }, { header: 'Item' }, { header: 'Brand' }, { header: 'Qty', type: 'int', total: true },
         { header: 'Unit Cost', type: 'money' }, { header: 'Line Total', type: 'money', total: true }, { header: 'Bill Total', type: 'money' }, { header: 'Entered By' }, { header: 'Notes', width: 30 },
+      ],
+      rows,
+    };
+  }
+
+  if (kind === 'phone_buys') {
+    const { data, error } = await db.from('customer_buys').select('*').eq('shop_id', shopId).order('created_at').limit(20000);
+    if (error) throw error;
+    const list = (data as Row[]) || [];
+    const staff = await staffNames(db, list.map((b) => b.created_by));
+    const imeis = new Map<string, string>();
+    for (let i = 0; i < list.length; i += 300) {
+      const { data: st } = await db.from('imei_records').select('imei_number, status').eq('shop_id', shopId).in('imei_number', list.slice(i, i + 300).map((b) => b.imei_number));
+      for (const r of (st as Row[]) || []) imeis.set(r.imei_number, r.status);
+    }
+    const cnic = (c: unknown) => (typeof c === 'string' && c.length === 13 ? `${c.slice(0, 5)}-${c.slice(5, 12)}-${c.slice(12)}` : (c as string) || '');
+    const rows: Cell[][] = list.map((b) => [
+      pkt(b.created_at), b.phone_name, b.imei_number, b.seller_name, cnic(b.seller_cnic), b.seller_phone || '', b.seller_address || '',
+      rs(b.price_paid), method(b.payment_method), imeis.get(b.imei_number) === 'in_stock' ? 'In stock' : words(imeis.get(b.imei_number)), staff.get(b.created_by) || '', b.notes || '',
+    ]);
+    return {
+      name: 'Phone Buys', title: 'Phones bought from customers',
+      columns: [
+        { header: 'Date & Time' }, { header: 'Phone' }, { header: 'IMEI' }, { header: 'Seller Name' }, { header: 'Seller CNIC' }, { header: 'Seller Mobile' },
+        { header: 'Seller Address', width: 30 }, { header: 'Paid', type: 'money', total: true }, { header: 'Paid By' }, { header: 'Status' }, { header: 'Bought By' }, { header: 'Note', width: 30 },
       ],
       rows,
     };

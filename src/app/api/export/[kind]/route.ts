@@ -25,8 +25,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ kind: string }
     const list = await buildAllTables(supabase, shopId);
     tables = [summaryTable(shopName, list), ...list];
   } else {
-    const t = await buildExportTable(supabase, shopId, kind);
-    if (!t) return NextResponse.json({ error: 'Unknown export' }, { status: 404 });
+    const t = await buildExportTable(supabase, shopId, kind).catch(() => null);
+    if (!t) return NextResponse.json({ error: 'This data is not available yet.' }, { status: 404 });
     tables = [t];
   }
 

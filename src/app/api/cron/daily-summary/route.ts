@@ -53,5 +53,11 @@ export async function GET(request: Request) {
     if (dry) return NextResponse.json({ shop: shop.name, notice, report: r });
     if (await notifyShop(admin, notice)) added++;
   }
-  return NextResponse.json({ ok: true, date, shops: shops.length, added });
+  // Nightly cleanup of old read notices, login attempts and error logs (SQL 029)
+  let cleanup: unknown = null;
+  if (!url.searchParams.get('shop')) {
+    const { data, error } = await admin.rpc('cleanup_old_rows');
+    cleanup = error ? `skipped: ${error.message}` : data;
+  }
+  return NextResponse.json({ ok: true, date, shops: shops.length, added, cleanup });
 }

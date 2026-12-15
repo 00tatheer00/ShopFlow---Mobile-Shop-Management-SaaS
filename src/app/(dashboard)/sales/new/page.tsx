@@ -19,9 +19,11 @@ export default async function NewSalePage() {
   const [{ data: products }, { data: shop }, { data: settings }] = await Promise.all([
     supabase
       .from('products')
-      .select('*, imei_records(id, imei_number, status)')
+      // Only what the bill needs, and only items in stock (sold-out items cannot be billed)
+      .select('id, name, model, sale_price, stock_quantity, is_imei_tracked, image_url, storage, color, pta_status, imei_records(id, imei_number, status)')
       .eq('shop_id', shopId)
       .eq('is_active', true)
+      .gt('stock_quantity', 0)
       .eq('imei_records.status', 'in_stock')
       .order('name'),
     supabase.from('shops').select('name, phone, address, city, logo_url').eq('id', shopId).maybeSingle(),

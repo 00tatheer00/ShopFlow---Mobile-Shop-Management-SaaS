@@ -14,6 +14,7 @@ import {
   ShieldAlert,
   CreditCard,
   Plus,
+  Bug,
 } from 'lucide-react';
 import type { AuthUser } from '@/lib/types';
 import { logoutAction } from '@/app/(auth)/actions';
@@ -33,6 +34,7 @@ const navItems = [
   { label: 'Shops', href: '/admin/shops', icon: Store, color: 'bg-[#ff9500]' },
   { label: 'Subscriptions', href: '/admin/subscriptions', icon: CreditCard, color: 'bg-[#34c759]' },
   { label: 'Create Shop', href: '/admin/shops/new', icon: PlusCircle, color: 'bg-[#5856d6]' },
+  { label: 'Errors', href: '/admin/errors', icon: Bug, color: 'bg-[#ff3b30]' },
   { label: 'Activity Log', href: '/admin/settings', icon: ShieldCheck, color: 'bg-[#8e8e93]' },
 ];
 
@@ -43,7 +45,7 @@ export function AdminShell({ user, children }: AdminShellProps) {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      ['/admin/dashboard', '/admin/shops', '/admin/shops/new', '/admin/subscriptions', '/admin/settings'].forEach((route) => {
+      ['/admin/dashboard', '/admin/shops', '/admin/shops/new', '/admin/subscriptions', '/admin/errors', '/admin/settings'].forEach((route) => {
         try {
           router.prefetch(route);
         } catch {

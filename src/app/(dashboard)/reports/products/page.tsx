@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 import { fetchAllRows } from '@/lib/supabase/queries';
 import { PageHeader } from '@/components/ui/kit';
 import { formatPKR } from '@/lib/types';
+import { itemUnitCost } from '@/lib/sale-cost';
 import { addDaysStr, nowMs, pktDayStartIso, pktTodayDateStr } from '@/lib/time';
 
 export const metadata: Metadata = { title: 'Product Report' };
@@ -22,6 +23,7 @@ type Line = {
   quantity: number;
   returned_quantity?: number;
   total_price: number;
+  unit_cost?: number | null;
   products: { name: string; purchase_price: number | null } | null;
 };
 
@@ -60,7 +62,7 @@ export default async function ProductReportPage(props: { searchParams: Promise<{
     const row = by.get(l.product_id) || { name: p?.name || 'Item', qty: 0, revenue: 0, profit: 0 };
     row.qty += sold;
     row.revenue += revenue;
-    row.profit += revenue - (p?.purchase_price || 0) * sold;
+    row.profit += revenue - itemUnitCost(l) * sold;
     by.set(l.product_id, row);
   }
   const all = [...by.values()];

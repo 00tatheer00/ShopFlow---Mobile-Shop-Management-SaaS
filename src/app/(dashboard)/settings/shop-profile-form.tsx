@@ -82,7 +82,7 @@ export function ShopProfileForm({ shop }: ShopProfileFormProps) {
         <a href="/api/export/all" download className="btn btn-primary mt-3">Download all data (one Excel file)</a>
         <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Or one part only</p>
         <div className="mt-2 flex flex-wrap gap-2">
-          {[['bills', 'Bills'], ['sales', 'Sold items'], ['products', 'Stock'], ['imeis', 'IMEIs'], ['customers', 'Customers'], ['purchases', 'Stock In'], ['suppliers', 'Suppliers'], ['expenses', 'Expenses'], ['returns', 'Returns'], ['day_closings', 'Day closing']].map(([k, t]) => (
+          {[['bills', 'Bills'], ['sales', 'Sold items'], ['products', 'Stock'], ['imeis', 'IMEIs'], ['customers', 'Customers'], ['purchases', 'Stock In'], ['phone_buys', 'Phone buys'], ['suppliers', 'Suppliers'], ['expenses', 'Expenses'], ['returns', 'Returns'], ['day_closings', 'Day closing']].map(([k, t]) => (
             <a key={k} href={`/api/export/${k}`} className="btn btn-outline">{t}</a>
           ))}
           <a href="/products/import" className="btn btn-outline">Import from Excel</a>

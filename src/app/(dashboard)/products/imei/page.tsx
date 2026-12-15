@@ -42,6 +42,8 @@ export default async function ImeiCheckPage(props: { searchParams: Promise<{ q?:
   let rows: ImeiRow[] = [];
   const products = new Map<string, ProductRow>();
   const sold = new Map<string, SoldRow>();
+  // Latest purchase from a customer per IMEI (owner/manager only, SQL 029)
+  const bought = new Map<string, { seller_name: string; seller_cnic: string | null; seller_phone: string | null; price_paid: number; created_at: string; id: string }>();
   if (q.length >= 4) {
     const { data } = await supabase
       .from('imei_records')
@@ -61,6 +63,13 @@ export default async function ImeiCheckPage(props: { searchParams: Promise<{ q?:
           .order('id', { ascending: false }),
       ]);
       for (const p of (prods || []) as ProductRow[]) products.set(p.id, p);
+      const { data: buys } = await supabase
+        .from('customer_buys')
+        .select('id, imei_number, seller_name, seller_cnic, seller_phone, price_paid, created_at')
+        .eq('shop_id', user.shop_id!)
+        .in('imei_number', rows.map((r) => r.imei_number))
+        .order('created_at', { ascending: true });
+      for (const b of (buys || []) as { id: string; imei_number: string; seller_name: string; seller_cnic: string | null; seller_phone: string | null; price_paid: number; created_at: string }[]) bought.set(b.imei_number, b);
       for (const s of (sales || []) as unknown as SoldRow[]) {
         const sale = Array.isArray(s.sales) ? s.sales[0] : s.sales;
         const prev = sold.get(s.imei_record_id);
@@ -94,7 +103,9 @@ export default async function ImeiCheckPage(props: { searchParams: Promise<{ q?:
         const p = products.get(r.product_id);
         const s = sold.get(r.id);
         const sale = s?.sales || null;
-        const returned = Boolean(sale && sale.status === 'completed' && r.status === 'in_stock'); // sold, then came back
+        const buy = bought.get(r.imei_number);
+        const boughtBack = Boolean(buy && sale && buy.created_at > sale.created_at);
+        const returned = Boolean(sale && sale.status === 'completed' && r.status === 'in_stock' && !boughtBack); // sold, then came back
         const soldOk = sale && sale.status === 'completed' && r.status === 'sold' && !returned;
         const end = soldOk ? warrantyEnd(sale.created_at, p?.warranty || null) : null;
         const daysLeft = end ? Math.ceil((end.getTime() - now) / 86400e3) : null;
@@ -118,6 +129,17 @@ export default async function ImeiCheckPage(props: { searchParams: Promise<{ q?:
             </div>
             <dl className="grid gap-x-6 gap-y-3 p-4 text-sm sm:grid-cols-2">
               <Item label="Came into stock" value={pkt(r.created_at)} />
+              {buy && (
+                <Item
+                  label="Bought from customer"
+                  value={
+                    <Link href={`/purchases/customer/${buy.id}/print`} className="text-primary">
+                      {buy.seller_name}
+                      {buy.seller_cnic ? ` · CNIC ${buy.seller_cnic.slice(0, 5)}-${buy.seller_cnic.slice(5, 12)}-${buy.seller_cnic.slice(12)}` : ''} · {formatPKR(buy.price_paid)} · {pkt(buy.created_at)}
+                    </Link>
+                  }
+                />
+              )}
               {sale ? (
                 <>
                   <Item label="Sold on" value={pkt(sale.created_at)} />
@@ -140,6 +162,7 @@ export default async function ImeiCheckPage(props: { searchParams: Promise<{ q?:
                     : `Warranty ended ${-daysLeft} day${daysLeft === -1 ? '' : 's'} ago`}
               </div>
             )}
+            {boughtBack && <p className="bg-sky-50 px-4 py-3 text-sm font-semibold text-sky-800 dark:bg-sky-950/40 dark:text-sky-300">Ye phone pehle is dukaan se bika tha, phir customer se wapas khareeda gaya.</p>}
             {returned && <p className="bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">This phone was returned by the customer.</p>}
           </div>
         );
