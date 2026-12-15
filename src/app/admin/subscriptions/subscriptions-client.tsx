@@ -795,7 +795,7 @@ export function SubscriptionsClient({
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-foreground">Generate Monthly Invoices</h3>
-                  <p className="text-xs text-muted-foreground">Creates Rs. 6,500 bills for all active shops</p>
+                  <p className="text-xs text-muted-foreground">Creates Rs. 5,000 bills for all active shops</p>
                 </div>
               </div>
               <button

@@ -62,7 +62,7 @@ export default async function AdminDashboardPage() {
   const checks = [
     { ok: Boolean(adminClient), label: 'Service role key', fix: 'Add SUPABASE_SERVICE_ROLE_KEY in Vercel → Settings → Environment Variables, then redeploy. Needed to create shops and reset passwords.' },
     { ok: isEmailConfigured(), label: 'Email sending', fix: 'Add SMTP_HOST, SMTP_USER and SMTP_PASS (or RESEND_API_KEY) in Vercel. Without it, use the WhatsApp buttons.' },
-    { ok: planOk, label: 'Monthly fee Rs. 6,500 in database', fix: 'Run supabase/migrations/021_subscription_fee_6500.sql in the Supabase SQL Editor.' },
+    { ok: planOk, label: 'Monthly fee Rs. 5,000 in database', fix: 'Run supabase/migrations/028_subscription_fee_5000.sql in the Supabase SQL Editor.' },
     { ok: !summaryFnError || !/function|schema cache/i.test(summaryFnError.message), label: 'Sales Record totals (SQL 020)', fix: 'Run supabase/migrations/020_sales_period_summary.sql in the Supabase SQL Editor.' },
     { ok: !closingsError, label: 'Day Closing (SQL 022)', fix: 'Run supabase/migrations/022_day_closings.sql in the Supabase SQL Editor.' },
     { ok: !invoiceError, label: 'Bill phone details & cash+online (SQL 023)', fix: 'Run supabase/migrations/023_invoice_phone_details.sql in the Supabase SQL Editor.' },

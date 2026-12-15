@@ -12,7 +12,7 @@ const REMIND_OFFSETS = [-3, 1, 7]; // 3 days before, 1 day after, and the day be
 
 /**
  * Daily billing job (Vercel Cron, see vercel.json).
- * 1. Makes this month's Rs 6,500 bill for every active shop (safe to repeat).
+ * 1. Makes this month's Rs 5,000 bill for every active shop (safe to repeat).
  * 2. Reminds owners of unpaid bills inside the app (bell + toast, no email)
  *    3 days before the due date, 1 day after it, and 7 days after it (the shop locks the next day).
  * Protected by CRON_SECRET (Vercel sends it as a Bearer token).

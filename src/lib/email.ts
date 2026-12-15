@@ -6,6 +6,7 @@ import nodemailer from 'nodemailer';
 import { createClient } from '@/lib/supabase/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { SHOPFLOW_PAYMENT_CHANNELS } from '@/lib/payment-channels';
+import { SUBSCRIPTION_PRICE_RUPEES } from '@/lib/constants';
 
 export { SHOPFLOW_PAYMENT_CHANNELS };
 
@@ -199,7 +200,7 @@ export function generatePaymentReminderEmail({
       </div>
 
       <p style="color: #94a3b8; font-size: 13px; line-height: 1.5;">
-        After sending <strong>Rs. 6,500</strong>, please share your receipt screenshot or Transaction ID on WhatsApp (<strong>03143176526</strong>) or reply to this email for instant approval.
+        After sending <strong>Rs. 5,000</strong>, please share your receipt screenshot or Transaction ID on WhatsApp (<strong>03143176526</strong>) or reply to this email for instant approval.
       </p>
     </div>
     <div class="footer">
@@ -361,6 +362,13 @@ export function generateShopWelcomeEmail({
       <div style="text-align:center;margin:24px 0 8px;">
         <a href="${escapeHtml(loginUrl)}" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 28px;border-radius:12px;">Open ShopFlow &amp; sign in</a>
       </div>
+      <table style="width:100%;border-collapse:collapse;margin:20px 0 0;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;">
+        <tr><td style="padding:14px 16px;color:#14532d;font-size:14px;line-height:1.6;">
+          <strong>Monthly fee: ${SHOPFLOW_PAYMENT_CHANNELS.monthlyFee}</strong> (one fixed price, all features)<br>
+          Installation and all future updates are <strong>free</strong> from the company.
+          <div dir="rtl" style="margin-top:6px;font-size:15px;">ماہانہ فیس ${SUBSCRIPTION_PRICE_RUPEES.toLocaleString('en-PK')} روپے۔ انسٹالیشن اور تمام اپڈیٹس کمپنی کی طرف سے مفت ہیں۔</div>
+        </td></tr>
+      </table>
       <p style="margin:18px 0 0;color:#64748b;font-size:13px;">For your safety, keep this email private. You can change your password anytime from the login page (“Forgot password?”).</p>
       <p style="margin:6px 0 0;color:#64748b;font-size:13px;" dir="rtl">یہ معلومات کسی کو نہ دیں۔ مدد کے لیے واٹس ایپ کریں: ${SHOPFLOW_PAYMENT_CHANNELS.whatsapp}</p>
     </div>

@@ -257,7 +257,7 @@ export async function createShopAction(formData: FormData) {
     return { error: shopError?.message || 'Failed to create shop record. Nothing was saved — please try again.' };
   }
 
-  // 5. Create initial subscription invoice row (Rs. 6,500 / month)
+  // 5. Create initial subscription invoice row (Rs. 5,000 / month)
   await db.from('shop_subscriptions').insert({
     shop_id: shop.id,
     billing_month: billingMonth,

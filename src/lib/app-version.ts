@@ -9,11 +9,13 @@ export interface AppVersionInfo {
 
 // Current Production Release Version of ShopFlow
 export const CURRENT_APP_VERSION: AppVersionInfo = {
-  version: '2.6.1',
-  buildId: '20261215-real-errors',
+  version: '2.6.2',
+  buildId: '20261215-excel-export',
   releaseDate: '2026-12-15',
-  title: 'Real error reasons and Urdu help',
+  title: 'Designed Excel export, one monthly fee',
   highlights: [
+    'Download all shop data in one designed Excel file (Settings)',
+    'Monthly fee is Rs 5,000 for every shop',
     'Add Product opens with Phone selected',
     'Small i buttons explain each field in easy Urdu',
     'Errors now say the real reason a save failed',

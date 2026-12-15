@@ -11,7 +11,7 @@ import { SUBSCRIPTION_PRICE_PAISAS } from '@/lib/constants';
 
 export interface ApprovePaymentPayload {
   subscriptionId: string;
-  amountRupees?: number; // Defaults to 6500
+  amountRupees?: number; // Defaults to 5000
   paymentMethod: string; // 'bank_transfer', 'easypaisa', 'jazzcash', 'cash'
   referenceId?: string;  // e.g. TR-8921829
   notes?: string;
