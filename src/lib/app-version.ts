@@ -9,11 +9,12 @@ export interface AppVersionInfo {
 
 // Current Production Release Version of ShopFlow
 export const CURRENT_APP_VERSION: AppVersionInfo = {
-  version: '2.5.1',
-  buildId: '20261215-imei-required',
+  version: '2.5.2',
+  buildId: '20261215-stock-stepper',
   releaseDate: '2026-12-15',
-  title: 'Phones need IMEI, clear pop-up messages',
+  title: 'Stock box when adding a product',
   highlights: [
+    'Set stock with − / + when adding a product; one IMEI box per phone',
     'A new phone cannot be saved without its IMEI',
     'Every error now also shows as a pop-up message',
   ],

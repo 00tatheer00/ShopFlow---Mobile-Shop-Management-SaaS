@@ -8,6 +8,7 @@ import {
   Smartphone,
   AlertCircle,
   Plus,
+  Minus,
   X,
   Loader2,
   PackagePlus,
@@ -69,9 +70,31 @@ export function ProductForm({
   const [warranty, setWarranty] = useState(initialProduct?.warranty || '');
   const [salePrice, setSalePrice] = useState(initialProduct ? String(toRupees(initialProduct.sale_price)) : '');
   const [costPrice, setCostPrice] = useState(initialProduct ? String(toRupees(initialProduct.purchase_price)) : '');
-  const [imeiText, setImeiText] = useState('');
-  const imeiBoxRef = useRef<HTMLTextAreaElement>(null);
-  const imeiList = Array.from(new Set(imeiText.split(/[\s,]+/).map((x) => x.trim()).filter(Boolean)));
+  // One IMEI box per phone. "Stock" = how many boxes. New phone starts with 1.
+  const [imeiSlots, setImeiSlots] = useState<string[]>(() => (isEdit ? [] : ['']));
+  const [qtyStock, setQtyStock] = useState<string>(initialProduct?.stock_quantity ? String(initialProduct.stock_quantity) : '');
+  const imeiBoxRef = useRef<HTMLDivElement>(null);
+  const imeiList = Array.from(new Set(imeiSlots.flatMap((x) => x.split(/[\s,]+/)).map((x) => x.trim()).filter(Boolean)));
+  const missingImei = imeiSlots.filter((x) => !x.trim()).length;
+  function setPhoneCount(n: number) {
+    const count = Math.max(isEdit ? 0 : 1, Math.min(100, n));
+    setImeiSlots((old) => (count > old.length ? [...old, ...Array(count - old.length).fill('')] : old.slice(0, count)));
+  }
+  function setSlot(i: number, value: string) {
+    // Pasting many IMEIs into one box spreads them into new boxes.
+    const parts = value.split(/[\s,]+/).filter(Boolean);
+    setImeiSlots((old) => {
+      const next = [...old];
+      if (parts.length > 1) next.splice(i, 1, ...parts);
+      else next[i] = value.replace(/\D/g, '').slice(0, 15);
+      return next;
+    });
+  }
+  function focusImei() {
+    const box = imeiBoxRef.current?.querySelector<HTMLInputElement>('input[data-empty="1"]') ?? imeiBoxRef.current?.querySelector<HTMLInputElement>('input');
+    box?.focus();
+    imeiBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
   const badImeis = imeiList.filter((x) => !validateImeiString(x).isValidFormat);
   const sale = Number(salePrice) || 0;
   const cost = Number(costPrice) || 0;
@@ -114,13 +137,17 @@ export function ProductForm({
     formData.set('imei_numbers', imeiList.join('\n'));
     if (isImeiTracked && badImeis.length) {
       setErrorMessage(`IMEI "${badImeis[0]}" is not valid. Each IMEI must be 15 digits.`);
-      imeiBoxRef.current?.focus();
+      focusImei();
       return;
     }
     if (isImeiTracked && !isEdit && imeiList.length === 0) {
       setErrorMessage('Phone ka IMEI likhein. IMEI ke baghair phone stock mein nahi aata (Out of Stock dikhega). Har phone ka 15 digit IMEI neeche box mein likhein.');
-      imeiBoxRef.current?.focus();
-      imeiBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      focusImei();
+      return;
+    }
+    if (isImeiTracked && missingImei > 0) {
+      setErrorMessage(`Stock ${imeiSlots.length} phone likha hai, lekin ${missingImei} phone ka IMEI khali hai. Har phone ka IMEI likhein, ya Stock kam karein.`);
+      focusImei();
       return;
     }
 
@@ -397,25 +424,56 @@ export function ProductForm({
 
             <div className={section}>
               {isImeiTracked ? (
-                <label className="block">
-                    {isEdit && (
-                      <span className="mb-2 block text-sm text-muted-foreground">
-                        <b className="text-foreground">{initialProduct?.stock_quantity ?? 0}</b> phones in stock now. Type new IMEIs below to add more (or use <Link href="/purchases/new" className="font-semibold text-primary">Stock In</Link> to record the supplier).
-                      </span>
-                    )}
-                    <span className={label}>{isEdit ? 'Add phones: IMEI numbers (one per line)' : 'IMEI numbers * (one per line, zaroori)'}</span>
-                    <textarea ref={imeiBoxRef} value={imeiText} onChange={(e) => setImeiText(e.target.value)} rows={4} placeholder={'356789012345678\n356789012345679'} className="field font-mono text-sm" />
-                    <span className={`mt-1 block text-xs font-semibold ${badImeis.length ? 'text-rose-600' : 'text-muted-foreground'}`}>
-                      {imeiList.length} phone{imeiList.length === 1 ? '' : 's'} will be added to stock
-                      {badImeis.length ? ` · ${badImeis.length} not valid (must be 15 digits)` : ''}
+                <div ref={imeiBoxRef}>
+                  {isEdit && (
+                    <span className="mb-2 block text-sm text-muted-foreground">
+                      <b className="text-foreground">{initialProduct?.stock_quantity ?? 0}</b> phones in stock now. Add more below (or use <Link href="/purchases/new" className="font-semibold text-primary">Stock In</Link> to record the supplier).
                     </span>
-                  </label>
+                  )}
+                  <span className={label}>{isEdit ? 'Add more phones (stock)' : 'Stock: kitne phone hain? *'}</span>
+                  <Stepper value={imeiSlots.length} min={isEdit ? 0 : 1} onChange={setPhoneCount} unit={imeiSlots.length === 1 ? 'phone' : 'phones'} />
+                  {imeiSlots.length > 0 && (
+                    <div className="mt-3 space-y-2">
+                      <span className={label}>Har phone ka IMEI (15 digit) *</span>
+                      {imeiSlots.map((v, i) => {
+                        const bad = v.trim() !== '' && !validateImeiString(v.trim()).isValidFormat;
+                        return (
+                          <div key={i} className="flex items-center gap-2">
+                            <span className="w-14 shrink-0 text-xs font-bold text-muted-foreground">Phone {i + 1}</span>
+                            <input
+                              value={v}
+                              data-empty={v.trim() ? '0' : '1'}
+                              onChange={(e) => setSlot(i, e.target.value)}
+                              onPaste={(e) => { const t = e.clipboardData.getData('text'); if (/[\s,]/.test(t.trim())) { e.preventDefault(); setSlot(i, t); } }}
+                              inputMode="numeric"
+                              placeholder="356789012345678"
+                              className={`field h-10 min-h-10 min-w-0 flex-1 font-mono text-sm ${bad ? 'border-rose-500' : ''}`}
+                            />
+                            <span className={`w-10 shrink-0 text-right font-mono text-[11px] ${v.length === 15 && !bad ? 'text-emerald-600' : 'text-muted-foreground'}`}>{v.length}/15</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <span className={`mt-2 block text-xs font-semibold ${badImeis.length || missingImei ? 'text-rose-600' : 'text-muted-foreground'}`}>
+                    {imeiList.length} phone{imeiList.length === 1 ? '' : 's'} will be added to stock
+                    {missingImei ? ` · ${missingImei} IMEI khali` : ''}
+                    {badImeis.length ? ` · ${badImeis.length} not valid (must be 15 digits)` : ''}
+                  </span>
+                </div>
               ) : (
                 <div className="grid grid-cols-2 gap-3">
-                  <label className="block">
-                    <span className={label}>{isEdit ? 'In stock' : 'Opening stock'}</span>
-                    <input name="stock_quantity" type="number" min={0} defaultValue={initialProduct?.stock_quantity ?? ''} disabled={isEdit} placeholder="0" className="field h-10 min-h-10 font-mono" />
-                  </label>
+                  <div className="col-span-2">
+                    <span className={label}>{isEdit ? 'In stock' : 'Stock: kitna maal hai?'}</span>
+                    {isEdit ? (
+                      <span className="block text-sm text-muted-foreground"><b className="text-foreground">{initialProduct?.stock_quantity ?? 0}</b> in stock. Stock badhane ke liye <Link href="/purchases/new" className="font-semibold text-primary">Stock In</Link> karein.</span>
+                    ) : (
+                      <>
+                        <Stepper value={Number(qtyStock) || 0} min={0} onChange={(n) => setQtyStock(String(Math.max(0, Math.min(100000, n))))} unit="pcs" />
+                        <input type="hidden" name="stock_quantity" value={Number(qtyStock) || 0} />
+                      </>
+                    )}
+                  </div>
                   <label className="block">
                     <span className={label}>Low stock at</span>
                     <input name="low_stock_threshold" type="number" min={0} defaultValue={initialProduct?.low_stock_threshold ?? 5} className="field h-10 min-h-10 font-mono" />
@@ -618,4 +676,24 @@ async function shrinkPhoto(file: File): Promise<Blob> {
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+/** Big − / number / + control so stock can be set without a keyboard. */
+function Stepper({ value, min, onChange, unit }: { value: number; min: number; onChange: (n: number) => void; unit: string }) {
+  return (
+    <div className="flex items-center gap-2">
+      <button type="button" onClick={() => onChange(value - 1)} disabled={value <= min} aria-label="Kam karein" className="inline-flex h-11 w-11 items-center justify-center rounded-lg border-2 border-border text-foreground hover:bg-muted disabled:opacity-40"><Minus className="h-5 w-5" /></button>
+      <input
+        type="number"
+        min={min}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value) || 0)}
+        onFocus={(e) => e.target.select()}
+        className="field h-11 min-h-11 w-20 text-center font-mono text-lg font-black"
+        aria-label="Stock"
+      />
+      <button type="button" onClick={() => onChange(value + 1)} aria-label="Zyada karein" className="inline-flex h-11 w-11 items-center justify-center rounded-lg border-2 border-primary bg-primary/10 text-primary hover:bg-primary/20"><Plus className="h-5 w-5" /></button>
+      <span className="text-sm font-semibold text-muted-foreground">{unit}</span>
+    </div>
+  );
 }
