@@ -1,5 +1,6 @@
 'use client';
 
+import { useErrorToast } from '@/hooks/use-error-toast';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { Smartphone, Mail, Loader2, ArrowLeft, CheckCircle2 } from 'lucide-react';
@@ -8,6 +9,7 @@ import { forgotPasswordAction } from '../actions';
 export default function ForgotPasswordPage() {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  useErrorToast(error);
   const [success, setSuccess] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {

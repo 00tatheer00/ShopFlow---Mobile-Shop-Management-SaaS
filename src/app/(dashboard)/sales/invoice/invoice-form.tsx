@@ -1,5 +1,6 @@
 'use client';
 
+import { useErrorToast } from '@/hooks/use-error-toast';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { toast } from 'sonner';
 import { MapPin, Phone, Plus, Trash2, Loader2, Printer, RotateCcw, Store, Search } from 'lucide-react';
@@ -77,6 +78,7 @@ export function InvoiceForm({ products: initialProducts, shop }: { products: For
   const [onlineInput, setOnlineInput] = useState('');
   const [method, setMethod] = useState<OnlineMethod>('easypaisa');
   const [error, setError] = useState<string | null>(null);
+  useErrorToast(error);
   const [txKey, setTxKey] = useState(newTx);
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
   const [pending, startTransition] = useTransition();

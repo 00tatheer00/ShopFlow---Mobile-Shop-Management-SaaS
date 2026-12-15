@@ -825,7 +825,7 @@ function FeeLockCard({ shopId, unlockUntil }: { shopId: string; unlockUntil: str
     setBusy(true);
     const res = await unlockShopAction(shopId, days);
     setBusy(false);
-    if (res.error) alert(res.error);
+    if (res.error) toast.error(res.error);
     else setUntil(res.until ?? null);
   }
   return (

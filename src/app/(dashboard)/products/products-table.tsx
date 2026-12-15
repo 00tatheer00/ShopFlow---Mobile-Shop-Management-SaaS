@@ -1,5 +1,6 @@
 'use client';
 
+import { useErrorToast } from '@/hooks/use-error-toast';
 import { toast } from 'sonner';
 import { useState, useTransition, useEffect } from 'react';
 import { useIsClient } from '@/lib/hooks';
@@ -84,6 +85,7 @@ export function ProductsTable({
   const [menuCoords, setMenuCoords] = useState<{ top: number; left: number; placeAbove: boolean } | null>(null);
   const mounted = useIsClient();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  useErrorToast(errorMessage);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
 
@@ -841,7 +843,7 @@ function ProductIcon({ imei, category, image }: { imei: boolean; category?: stri
 function StockPill({ product }: { product: { stock_quantity: number; low_stock_threshold: number; is_imei_tracked: boolean } }) {
   const qty = product.stock_quantity;
   const unit = product.is_imei_tracked ? (qty === 1 ? 'phone' : 'phones') : 'in stock';
-  if (qty <= 0) return <Badge tone="rose" dot>Out of stock</Badge>;
+  if (qty <= 0) return <Badge tone="rose" dot>{product.is_imei_tracked ? 'Out of stock · add IMEI' : 'Out of stock'}</Badge>;
   if (qty <= product.low_stock_threshold) return <Badge tone="amber" dot>Low · {qty} {unit === 'in stock' ? 'left' : unit}</Badge>;
   return <Badge tone="emerald" dot>{qty} {unit}</Badge>;
 }

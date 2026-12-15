@@ -1,5 +1,6 @@
 'use client';
 
+import { useErrorToast } from '@/hooks/use-error-toast';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Smartphone, Lock, Eye, EyeOff, Loader2, CheckCircle2 } from 'lucide-react';
@@ -9,6 +10,7 @@ export default function ResetPasswordPage() {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  useErrorToast(error);
   const [success, setSuccess] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);

@@ -1,5 +1,6 @@
 'use client';
 
+import { toast } from 'sonner';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -233,7 +234,7 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
                             setMenuOpen(false);
                             if (b.id === user.shop_id) return;
                             const res = await switchShop(b.id);
-                            if (res.error) alert(res.error);
+                            if (res.error) toast.error(res.error);
                             else { router.push('/dashboard'); router.refresh(); }
                           }}
                           className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-muted ${b.id === user.shop_id ? 'font-semibold text-primary' : 'text-foreground'}`}

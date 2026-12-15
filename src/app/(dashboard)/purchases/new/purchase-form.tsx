@@ -1,5 +1,6 @@
 'use client';
 
+import { useErrorToast } from '@/hooks/use-error-toast';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/ui/kit';
 import { useState, useTransition } from 'react';
@@ -45,6 +46,8 @@ export function PurchaseForm({ suppliers: initialSuppliers, products }: Purchase
   ]);
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useErrorToast(errorMessage);
 
   // Quick add supplier
   const [isAddSupplierOpen, setIsAddSupplierOpen] = useState(false);

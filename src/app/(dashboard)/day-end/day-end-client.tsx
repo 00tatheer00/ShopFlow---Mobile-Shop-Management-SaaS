@@ -1,5 +1,6 @@
 'use client';
 
+import { useErrorToast } from '@/hooks/use-error-toast';
 import { useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -86,6 +87,7 @@ export function DayEndClient({ date, today, canManage, summary, closing, history
   const [counted, setCounted] = useState(closing ? String(closing.counted_cash / 100) : '');
   const [notes, setNotes] = useState(closing?.notes || '');
   const [error, setError] = useState<string | null>(null);
+  useErrorToast(error);
 
   const expected = toPaisas(opening) + summary.cashReceived - summary.cashExpenses;
   const diff = toPaisas(counted) - expected;

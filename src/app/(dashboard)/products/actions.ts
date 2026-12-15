@@ -165,6 +165,9 @@ export async function createProduct(formData: FormData) {
   // IMEIs typed in the form (one per line) become in-stock phones
   const { imeis, error: imeiReadError } = await readFormImeis(supabase, user.shop_id!, formData, result.data.is_imei_tracked);
   if (imeiReadError) return { error: imeiReadError };
+  if (result.data.is_imei_tracked && imeis.length === 0) {
+    return { error: 'Phone ka IMEI likhein. IMEI ke baghair phone stock mein nahi aata (Out of Stock dikhega).' };
+  }
 
   // Convert prices to paisas for storage
   // IMEI-tracked products start at 0; the IMEIs above are added right after.

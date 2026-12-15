@@ -1,5 +1,6 @@
 'use client';
 
+import { useErrorToast } from '@/hooks/use-error-toast';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { Smartphone, Mail, Lock, Eye, EyeOff, Loader2, ArrowRight } from 'lucide-react';
@@ -10,6 +11,7 @@ import { SHOPFLOW_PAYMENT_CHANNELS } from '@/lib/payment-channels';
 export default function LoginPage() {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  useErrorToast(error);
   const [showPassword, setShowPassword] = useState(false);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {

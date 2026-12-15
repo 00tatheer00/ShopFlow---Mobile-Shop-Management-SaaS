@@ -1,5 +1,6 @@
 'use client';
 
+import { useErrorToast } from '@/hooks/use-error-toast';
 import { useState } from 'react';
 import Link from 'next/link';
 import { Upload, Download, FileSpreadsheet, CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
@@ -45,6 +46,7 @@ export function ImportClient() {
   const [rows, setRows] = useState<Record<string, string>[]>([]);
   const [headers, setHeaders] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  useErrorToast(error);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ title: string; problems: { row: number; reason: string }[]; problemCount: number } | null>(null);
 

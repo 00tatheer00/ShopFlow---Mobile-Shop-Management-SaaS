@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useErrorToast } from '@/hooks/use-error-toast';
+import { useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -35,6 +36,7 @@ export function ProductForm({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  useErrorToast(errorMessage);
   const [isImeiTracked, setIsImeiTracked] = useState(initialProduct?.is_imei_tracked ?? false);
 
   // Dynamic lists and selected values
@@ -68,6 +70,7 @@ export function ProductForm({
   const [salePrice, setSalePrice] = useState(initialProduct ? String(toRupees(initialProduct.sale_price)) : '');
   const [costPrice, setCostPrice] = useState(initialProduct ? String(toRupees(initialProduct.purchase_price)) : '');
   const [imeiText, setImeiText] = useState('');
+  const imeiBoxRef = useRef<HTMLTextAreaElement>(null);
   const imeiList = Array.from(new Set(imeiText.split(/[\s,]+/).map((x) => x.trim()).filter(Boolean)));
   const badImeis = imeiList.filter((x) => !validateImeiString(x).isValidFormat);
   const sale = Number(salePrice) || 0;
@@ -111,6 +114,13 @@ export function ProductForm({
     formData.set('imei_numbers', imeiList.join('\n'));
     if (isImeiTracked && badImeis.length) {
       setErrorMessage(`IMEI "${badImeis[0]}" is not valid. Each IMEI must be 15 digits.`);
+      imeiBoxRef.current?.focus();
+      return;
+    }
+    if (isImeiTracked && !isEdit && imeiList.length === 0) {
+      setErrorMessage('Phone ka IMEI likhein. IMEI ke baghair phone stock mein nahi aata (Out of Stock dikhega). Har phone ka 15 digit IMEI neeche box mein likhein.');
+      imeiBoxRef.current?.focus();
+      imeiBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
 
@@ -122,6 +132,19 @@ export function ProductForm({
       if (res?.error) {
         setErrorMessage(res.error);
       } else {
+        const name = String(formData.get('name') || 'Product');
+        const added = isImeiTracked ? imeiList.length : Number(formData.get('stock_quantity')) || 0;
+        const nowInStock = isImeiTracked ? (initialProduct?.stock_quantity ?? 0) + added : isEdit ? initialProduct?.stock_quantity ?? 0 : added;
+        if (nowInStock <= 0) {
+          toast.warning(`"${name}" saved, lekin stock 0 hai (Out of Stock).`, {
+            description: isImeiTracked ? 'Bechne ke liye phone ke IMEI add karein (Edit ya Stock In se).' : 'Bechne ke liye stock daalein (Stock In se).',
+            duration: 9000,
+          });
+        } else if (isImeiTracked && added > 0) {
+          toast.success(`"${name}" saved · ${added} phone${added === 1 ? '' : 's'} stock mein add ho gaye.`);
+        } else {
+          toast.success(`"${name}" saved.`);
+        }
         router.push('/products');
         router.refresh();
       }
@@ -380,8 +403,8 @@ export function ProductForm({
                         <b className="text-foreground">{initialProduct?.stock_quantity ?? 0}</b> phones in stock now. Type new IMEIs below to add more (or use <Link href="/purchases/new" className="font-semibold text-primary">Stock In</Link> to record the supplier).
                       </span>
                     )}
-                    <span className={label}>{isEdit ? 'Add phones: IMEI numbers (one per line)' : 'IMEI numbers (one per line)'}</span>
-                    <textarea value={imeiText} onChange={(e) => setImeiText(e.target.value)} rows={4} placeholder={'356789012345678\n356789012345679'} className="field font-mono text-sm" />
+                    <span className={label}>{isEdit ? 'Add phones: IMEI numbers (one per line)' : 'IMEI numbers * (one per line, zaroori)'}</span>
+                    <textarea ref={imeiBoxRef} value={imeiText} onChange={(e) => setImeiText(e.target.value)} rows={4} placeholder={'356789012345678\n356789012345679'} className="field font-mono text-sm" />
                     <span className={`mt-1 block text-xs font-semibold ${badImeis.length ? 'text-rose-600' : 'text-muted-foreground'}`}>
                       {imeiList.length} phone{imeiList.length === 1 ? '' : 's'} will be added to stock
                       {badImeis.length ? ` · ${badImeis.length} not valid (must be 15 digits)` : ''}

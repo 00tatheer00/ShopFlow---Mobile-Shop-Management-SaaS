@@ -1,5 +1,6 @@
 'use client';
 
+import { useErrorToast } from '@/hooks/use-error-toast';
 import { toast } from 'sonner';
 import { Badge, PageHeader, Segmented } from '@/components/ui/kit';
 import { useState, useTransition } from 'react';
@@ -624,6 +625,7 @@ function ReturnDialog({ sale, onClose, onDone }: { sale: SaleWithRelations; onCl
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useErrorToast(error);
   const [done, setDone] = useState<number | null>(null);
   const worth = Math.round(lines.reduce((s, l) => s + (qty[l.id] || 0) * l.unit * ratio, 0));
   const refund = amountInput.trim() === '' ? worth : Math.min(worth, Math.round((Number(amountInput) || 0) * 100));
