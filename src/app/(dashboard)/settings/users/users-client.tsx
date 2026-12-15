@@ -229,7 +229,7 @@ export function UsersClient({ staffMembers, currentUserId }: UsersClientProps) {
             <form onSubmit={handleAddStaff} className="mt-4 space-y-3 text-xs">
               <div>
                 <label className="block font-semibold mb-1">Full Name / پورا نام *</label>
-                <input
+                <input autoFocus
                   type="text"
                   name="full_name"
                   required

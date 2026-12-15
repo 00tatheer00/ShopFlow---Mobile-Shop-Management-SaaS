@@ -190,7 +190,7 @@ export function CategoriesClient({ categories, userRole }: CategoriesClientProps
             <form onSubmit={handleCreate} className="mt-4 space-y-3 text-xs">
               <div>
                 <label className="block font-semibold mb-1">Category Name *</label>
-                <input
+                <input autoFocus
                   type="text"
                   name="name"
                   required
@@ -250,7 +250,7 @@ export function CategoriesClient({ categories, userRole }: CategoriesClientProps
             <form onSubmit={handleUpdate} className="mt-4 space-y-3 text-xs">
               <div>
                 <label className="block font-semibold mb-1">Category Name *</label>
-                <input
+                <input autoFocus
                   type="text"
                   name="name"
                   required

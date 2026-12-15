@@ -503,6 +503,7 @@ export function PurchaseForm({ suppliers: initialSuppliers, products }: Purchase
                   type="text"
                   name="name"
                   required
+                  autoFocus
                   placeholder="e.g. Tariq Mehmood"
                   className="field"
                 />

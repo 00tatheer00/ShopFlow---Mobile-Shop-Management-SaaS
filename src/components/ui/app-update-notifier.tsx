@@ -62,7 +62,7 @@ export function AppUpdateNotifier() {
       if (!isMountedRef.current) return;
 
       // Determine local version
-      const localVersion = localStorage.getItem(CLIENT_VERSION_KEY) || CURRENT_APP_VERSION.version;
+      const localVersion = CURRENT_APP_VERSION.version;
 
       // Check if server version is different from the running client
       if (serverVersion.version !== localVersion) {
@@ -82,6 +82,37 @@ export function AppUpdateNotifier() {
         });
       }
     }
+  }, []);
+
+  // An old open tab after a new release can fail to load code or reach an
+  // old server action. Reload once with fresh code instead of misbehaving.
+  useEffect(() => {
+    const STALE_KEY = 'shopflow_stale_reload';
+    const isStale = (msg: string) =>
+      /ChunkLoadError|Loading chunk [\w-]+ failed|Loading CSS chunk|Failed to fetch dynamically imported module|Failed to find Server Action|older or newer deployment/i.test(msg);
+    const recover = (msg: string) => {
+      if (!isStale(msg)) return;
+      try {
+        const last = Number(sessionStorage.getItem(STALE_KEY) || 0);
+        if (Date.now() - last < 60000) return; // never loop
+        sessionStorage.setItem(STALE_KEY, String(Date.now()));
+      } catch {
+        return;
+      }
+      toast.info('ShopFlow update ho raha hai…', { description: 'Naya version load ho raha hai.' });
+      setTimeout(() => window.location.reload(), 800);
+    };
+    const onError = (e: ErrorEvent) => recover(String(e.message || e.error?.message || ''));
+    const onRejection = (e: PromiseRejectionEvent) => {
+      const r = e.reason as { message?: string; name?: string } | undefined;
+      recover(`${r?.name || ''} ${r?.message || String(e.reason || '')}`);
+    };
+    window.addEventListener('error', onError);
+    window.addEventListener('unhandledrejection', onRejection);
+    return () => {
+      window.removeEventListener('error', onError);
+      window.removeEventListener('unhandledrejection', onRejection);
+    };
   }, []);
 
   // Periodic polling & visibility listener
@@ -239,7 +270,7 @@ export function CheckForUpdatesButton({ className = '' }: { className?: string }
       const res = await fetch(`/api/version?t=${Date.now()}`, { cache: 'no-store' });
       if (res.ok) {
         const data: AppVersionInfo = await res.json();
-        const localVersion = localStorage.getItem(CLIENT_VERSION_KEY) || CURRENT_APP_VERSION.version;
+        const localVersion = CURRENT_APP_VERSION.version;
         if (data.version !== localVersion) {
           toast.success(`🚀 New Update Available (v${data.version})!`, {
             description: data.title || 'Click Update to load the latest release.',

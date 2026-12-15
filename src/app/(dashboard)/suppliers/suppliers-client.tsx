@@ -445,7 +445,7 @@ export function SuppliersClient({
                 <label className="block text-xs font-semibold text-foreground mb-1">
                   Supplier / Contact Name <span className="text-rose-500">*</span>
                 </label>
-                <input
+                <input autoFocus
                   type="text"
                   name="name"
                   required
@@ -560,7 +560,7 @@ export function SuppliersClient({
                 <label className="block text-xs font-semibold text-foreground mb-1">
                   Supplier / Contact Name <span className="text-rose-500">*</span>
                 </label>
-                <input
+                <input autoFocus
                   type="text"
                   name="name"
                   required

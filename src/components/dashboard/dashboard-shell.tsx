@@ -79,8 +79,12 @@ export function DashboardShell({ user, children }: DashboardShellProps) {
   // Desktop-software function keys: F2 New Sale, F3 Stock, F6 Customers, ...
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
-      const target = modules.find((m) => m.shortcut === e.key);
+      if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.repeat) return;
+      // Only real function keys. Chrome autofill fires keydown events with
+      // no "key" at all; matching those against modules without a shortcut
+      // used to jump to Reports while the shopkeeper was filling a form.
+      if (typeof e.key !== 'string' || !/^F\d{1,2}$/.test(e.key)) return;
+      const target = modules.find((m) => typeof m.shortcut === 'string' && m.shortcut === e.key);
       if (target) {
         e.preventDefault();
         router.push(target.href);

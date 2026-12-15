@@ -476,7 +476,7 @@ export function ExpensesClient({
                 <label className="block text-xs font-semibold text-foreground mb-1">
                   Amount (PKR) <span className="text-rose-500">*</span>
                 </label>
-                <input
+                <input autoFocus
                   type="number"
                   name="amount"
                   min="1"
@@ -608,7 +608,7 @@ export function ExpensesClient({
                 <label className="block text-xs font-semibold text-foreground mb-1">
                   Amount (PKR) <span className="text-rose-500">*</span>
                 </label>
-                <input
+                <input autoFocus
                   type="number"
                   name="amount"
                   min="1"
