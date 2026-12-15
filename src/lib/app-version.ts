@@ -9,11 +9,12 @@ export interface AppVersionInfo {
 
 // Current Production Release Version of ShopFlow
 export const CURRENT_APP_VERSION: AppVersionInfo = {
-  version: '2.6.2',
-  buildId: '20261215-excel-export',
+  version: '2.6.3',
+  buildId: '20261215-less-traffic',
   releaseDate: '2026-12-15',
   title: 'Designed Excel export, one monthly fee',
   highlights: [
+    'Uses much less internet data while the app sits open',
     'Download all shop data in one designed Excel file (Settings)',
     'Monthly fee is Rs 5,000 for every shop',
     'Add Product opens with Phone selected',

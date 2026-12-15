@@ -62,6 +62,9 @@ function noticeLook(n: AppNotification): { Icon: typeof Bell; tone: string; acti
   }
 }
 
+const POLL_MS = 90_000;
+const STOCK_SCAN_MS = 10 * 60_000;
+
 function readToasted(): Set<string> {
   try {
     return new Set(JSON.parse(localStorage.getItem(TOASTED_KEY) || '[]'));
@@ -90,9 +93,18 @@ export function NotificationBell({ className = '' }: NotificationBellProps) {
   const [isPending, startTransition] = useTransition();
   const containerRef = useRef<HTMLDivElement>(null);
 
+  const latestIdRef = useRef<string | null>(null);
+  const lastScanRef = useRef(0);
+  const lastFetchRef = useRef(0);
+
   const fetchLatestNotifications = useCallback(async () => {
     try {
-      const res = await getNotifications();
+      lastFetchRef.current = Date.now();
+      const scanStock = Date.now() - lastScanRef.current > STOCK_SCAN_MS;
+      const res = await getNotifications({ scanStock, knownLatestId: latestIdRef.current });
+      if (scanStock) lastScanRef.current = Date.now();
+      if (res.unchanged) return;
+      latestIdRef.current = res.latestId ?? null;
       setNotifications(res.notifications);
       setUnreadCount(res.unreadCount);
 
@@ -136,13 +148,21 @@ export function NotificationBell({ className = '' }: NotificationBellProps) {
     }
   }, [router]);
 
-  // Initial fetch (deferred to a timer callback) and poll every 45s
+  // First fetch, then a light check every 90s while the tab is on screen.
+  // A hidden tab (another window, minimised, phone locked) does not poll.
   useEffect(() => {
     const first = setTimeout(fetchLatestNotifications, 0);
-    const interval = setInterval(fetchLatestNotifications, 45000);
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') fetchLatestNotifications();
+    }, POLL_MS);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastFetchRef.current > POLL_MS) fetchLatestNotifications();
+    };
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       clearTimeout(first);
       clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, [fetchLatestNotifications]);
 
@@ -173,6 +193,8 @@ export function NotificationBell({ className = '' }: NotificationBellProps) {
 
   const handleToggle = () => {
     if (!isOpen) {
+      // Opening the bell always checks stock again
+      lastScanRef.current = 0;
       fetchLatestNotifications();
     }
     setIsOpen((prev) => !prev);

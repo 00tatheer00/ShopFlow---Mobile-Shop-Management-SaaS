@@ -65,9 +65,18 @@ async function markAllFallbackRead(ids: string[]): Promise<void> {
   }
 }
 
-export async function getNotifications(): Promise<{
+/**
+ * Bell data. To keep database traffic low the bell polls with
+ * `knownLatestId`: if the newest notice is still the same, only one tiny
+ * row is read and `unchanged` comes back. The low-stock scan (reads every
+ * product) and the Day Closing reminder run only when `scanStock` is true
+ * (first load and about every 10 minutes).
+ */
+export async function getNotifications(opts: { scanStock?: boolean; knownLatestId?: string | null } = {}): Promise<{
   notifications: AppNotification[];
   unreadCount: number;
+  latestId?: string | null;
+  unchanged?: boolean;
 }> {
   const user = await requireShopAccess();
   if (!user.shop_id) {
@@ -75,18 +84,32 @@ export async function getNotifications(): Promise<{
   }
 
   const supabase = await createClient();
+  const scanStock = opts.scanStock !== false;
 
-  // 1. Fetch products that are at or below their low stock threshold
-  const { data: products } = await supabase
-    .from('products')
-    .select('id, name, model, stock_quantity, low_stock_threshold, is_active')
-    .eq('shop_id', user.shop_id)
-    .eq('is_active', true)
-    .order('stock_quantity', { ascending: true });
+  if (!scanStock && opts.knownLatestId) {
+    const { data: head, error: headErr } = await supabase
+      .from('notifications')
+      .select('id')
+      .eq('shop_id', user.shop_id)
+      .order('created_at', { ascending: false })
+      .limit(1);
+    if (!headErr && head?.[0]?.id === opts.knownLatestId) {
+      return { notifications: [], unreadCount: 0, latestId: opts.knownLatestId, unchanged: true };
+    }
+  }
 
-  const lowStockProducts = (products || []).filter(
-    (p) => p.stock_quantity <= (p.low_stock_threshold ?? 5)
-  );
+  // 1. Products at or below their low stock threshold (only on a stock scan)
+  let lowStockProducts: { id: string; name: string; model: string | null; stock_quantity: number; low_stock_threshold: number | null }[] = [];
+  if (scanStock) {
+    const { data: products } = await supabase
+      .from('products')
+      .select('id, name, model, stock_quantity, low_stock_threshold')
+      .eq('shop_id', user.shop_id)
+      .eq('is_active', true)
+      .order('stock_quantity', { ascending: true });
+    lowStockProducts = (products || []).filter((p) => p.stock_quantity <= (p.low_stock_threshold ?? 5));
+  }
+  let latestId: string | null = null;
 
   // 2. Try to sync with database notifications table
   let dbNotifications: AppNotification[] = [];
@@ -104,10 +127,11 @@ export async function getNotifications(): Promise<{
       tableAvailable = false;
     } else {
       dbNotifications = (existingRows || []) as AppNotification[];
+      latestId = dbNotifications[0]?.id ?? null;
 
       // Evening reminder (8 pm onward) when today's Day Closing is not done yet
       const today = pktTodayDateStr();
-      if (pktHour() >= 20) {
+      if (scanStock && pktHour() >= 20) {
         const { data: closed, error: closeErr } = await supabase
           .from('day_closings')
           .select('id')
@@ -125,7 +149,10 @@ export async function getNotifications(): Promise<{
           });
           if (added) {
             const { data: fresh } = await supabase.from('notifications').select('*').eq('shop_id', user.shop_id).eq('metadata->>key', `day_close:${today}`).limit(1);
-            if (fresh?.[0]) dbNotifications.unshift(fresh[0] as AppNotification);
+            if (fresh?.[0]) {
+              dbNotifications.unshift(fresh[0] as AppNotification);
+              latestId = (fresh[0] as AppNotification).id;
+            }
           }
         }
       }
@@ -137,7 +164,7 @@ export async function getNotifications(): Promise<{
 
       // Create new low-stock notification entries in the database if not already existing.
       // Checked against ALL unread product notices, not just the 30 shown.
-      const { data: openLow } = await supabase
+      const { data: openLow } = !lowStockProducts.length ? { data: [] } : await supabase
         .from('notifications')
         .select('entity_id')
         .eq('shop_id', user.shop_id)
@@ -175,6 +202,7 @@ export async function getNotifications(): Promise<{
 
           if (inserted) {
             dbNotifications.unshift(inserted as AppNotification);
+            latestId = (inserted as AppNotification).id;
           }
         }
       }
@@ -186,8 +214,9 @@ export async function getNotifications(): Promise<{
   // 3. If table is available, return sorted DB notifications
   if (tableAvailable && dbNotifications.length > 0) {
     const unreadCount = dbNotifications.filter((n) => !n.is_read).length;
-    return { notifications: dbNotifications, unreadCount };
+    return { notifications: dbNotifications, unreadCount, latestId };
   }
+  if (tableAvailable) return { notifications: [], unreadCount: 0, latestId };
 
   // 4. Fallback: Synthesize live low stock notifications directly from products table
   const fallbackReadIds = await getFallbackReadIds();
