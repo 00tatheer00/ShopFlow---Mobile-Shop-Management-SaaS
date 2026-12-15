@@ -62,12 +62,22 @@ export function InfoTooltip({
     });
   }, []);
 
+  // Hover shows it; a click pins it open until a click outside / Escape / X.
+  const pinnedRef = useRef(false);
+  const hoverAtRef = useRef(0);
+  const close = useCallback(() => {
+    pinnedRef.current = false;
+    setIsOpen(false);
+  }, []);
+
   const handleMouseEnter = () => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    if (!isOpen) hoverAtRef.current = Date.now();
     setIsOpen(true);
   };
 
   const handleMouseLeave = () => {
+    if (pinnedRef.current) return;
     timeoutRef.current = setTimeout(() => {
       setIsOpen(false);
     }, 150);
@@ -83,10 +93,14 @@ export function InfoTooltip({
     }
 
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        setIsOpen(false);
-      }
+      if (e.key === 'Escape') close();
     }
+    function handleOutside(e: MouseEvent) {
+      const t = e.target as Node;
+      if (buttonRef.current?.contains(t) || (t as Element).closest?.('[data-info-card]')) return;
+      close();
+    }
+    document.addEventListener('mousedown', handleOutside);
 
     window.addEventListener('resize', handleScrollOrResize);
     window.addEventListener('scroll', handleScrollOrResize, true);
@@ -96,8 +110,9 @@ export function InfoTooltip({
       window.removeEventListener('resize', handleScrollOrResize);
       window.removeEventListener('scroll', handleScrollOrResize, true);
       window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleOutside);
     };
-  }, [isOpen, updatePosition]);
+  }, [isOpen, updatePosition, close]);
 
   return (
     <div
@@ -111,7 +126,13 @@ export function InfoTooltip({
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
-          setIsOpen((prev) => !prev);
+          // A click right after hover-open pins it instead of closing it
+          if (!isOpen || Date.now() - hoverAtRef.current < 800) {
+            pinnedRef.current = true;
+            setIsOpen(true);
+          } else {
+            close();
+          }
         }}
         className="inline-flex items-center justify-center h-4.5 w-4.5 rounded-full bg-muted/70 hover:bg-primary/15 text-muted-foreground hover:text-primary transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40 active:scale-95"
         aria-label={ariaLabel}
@@ -138,6 +159,7 @@ export function InfoTooltip({
 
           {/* Floating Urdu Tooltip Card */}
           <div
+            data-info-card
             onClick={(e) => e.stopPropagation()}
             style={{
               position: 'fixed',
@@ -156,7 +178,7 @@ export function InfoTooltip({
               </span>
               <button
                 type="button"
-                onClick={() => setIsOpen(false)}
+                onClick={close}
                 className="rounded p-0.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
                 aria-label="بند کریں"
               >

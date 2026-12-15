@@ -1,5 +1,6 @@
 'use server';
 
+import { dbError } from '@/lib/db-error';
 import { appBaseUrl } from '@/lib/app-url';
 
 import { createClient } from '@/lib/supabase/server';
@@ -392,7 +393,7 @@ export async function updateShopStatusAction(payload: {
     .eq('id', result.data.shop_id);
 
   if (error) {
-    return { error: 'Failed to update shop status.' };
+    return { error: dbError(error, 'Failed to update shop status.') };
   }
 
   // Map to audit action
@@ -450,7 +451,7 @@ export async function updateShopPlanAction(payload: {
     .eq('id', result.data.shop_id);
 
   if (error) {
-    return { error: 'Failed to update subscription plan.' };
+    return { error: dbError(error, 'Failed to update subscription plan.') };
   }
 
   await db.from('audit_logs').insert({
@@ -485,7 +486,7 @@ export async function sendOwnerPasswordResetAction(email: string, shopId: string
   });
 
   if (error) {
-    return { error: 'Could not send reset password email.' };
+    return { error: dbError(error, 'Could not send reset password email.') };
   }
 
   await supabase.from('audit_logs').insert({
@@ -535,7 +536,7 @@ export async function softDeleteShopAction(payload: { shop_id: string }) {
     .eq('id', parsed.data.shop_id);
 
   if (error) {
-    return { error: 'Failed to move shop to trash.' };
+    return { error: dbError(error, 'Failed to move shop to trash.') };
   }
 
   await db.from('audit_logs').insert({
@@ -588,7 +589,7 @@ export async function restoreShopAction(payload: { shop_id: string }) {
     .eq('id', parsed.data.shop_id);
 
   if (error) {
-    return { error: 'Failed to restore shop.' };
+    return { error: dbError(error, 'Failed to restore shop.') };
   }
 
   await db.from('audit_logs').insert({
@@ -898,7 +899,7 @@ export async function setShopOwnerPasswordAction(shopId: string, newPassword: st
   if (!owner) return { error: 'No owner account found for this shop.' };
 
   const { error } = await adminClient.auth.admin.updateUserById(owner.user_id, { password: newPassword });
-  if (error) return { error: 'Could not update the owner password.' };
+  if (error) return { error: dbError(error, 'Could not update the owner password.') };
 
   await adminClient.from('audit_logs').insert({
     shop_id: shopId,

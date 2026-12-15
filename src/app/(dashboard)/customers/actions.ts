@@ -1,5 +1,6 @@
 'use server';
 
+import { dbError } from '@/lib/db-error';
 import { createClient } from '@/lib/supabase/server';
 import { requireShopAccess, hasPermission } from '@/lib/auth';
 import { customerSchema } from '@/lib/validations';
@@ -56,7 +57,7 @@ export async function createCustomer(formData: FormData) {
         .single();
 
       if (reactivateError || !reactivated) {
-        return { error: 'Failed to reactivate customer. Please try again.' };
+        return { error: dbError(reactivateError, 'Failed to reactivate customer. Please try again.') };
       }
 
       // Audit log
@@ -92,7 +93,7 @@ export async function createCustomer(formData: FormData) {
       return { error: 'A customer with this phone number already exists.' };
     }
     console.error('Create customer error:', error);
-    return { error: 'Failed to add customer. Please try again.' };
+    return { error: dbError(error, 'Failed to add customer. Please try again.') };
   }
 
   // Audit log
@@ -161,7 +162,7 @@ export async function updateCustomer(id: string, formData: FormData) {
     if (error.code === '23505') {
       return { error: 'A customer with this phone number already exists.' };
     }
-    return { error: 'Failed to update customer.' };
+    return { error: dbError(error, 'Failed to update customer.') };
   }
 
   revalidatePath('/customers');
@@ -196,7 +197,7 @@ export async function deleteCustomer(id: string) {
     .eq('shop_id', user.shop_id!);
 
   if (error) {
-    return { error: 'Failed to delete customer.' };
+    return { error: dbError(error, 'Failed to delete customer.') };
   }
 
   // Audit log

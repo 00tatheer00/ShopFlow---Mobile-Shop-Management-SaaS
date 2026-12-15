@@ -1,5 +1,6 @@
 'use server';
 
+import { dbError } from '@/lib/db-error';
 import { createClient } from '@/lib/supabase/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { requireRole } from '@/lib/auth';
@@ -46,7 +47,7 @@ export async function updateShopProfile(formData: FormData) {
     .select('id');
 
   if (error || !updated || updated.length === 0) {
-    return { error: 'Failed to update shop details.' };
+    return { error: dbError(error, 'Failed to update shop details.') };
   }
 
   revalidatePath('/settings');
@@ -114,7 +115,7 @@ export async function updateShopPreferences(formData: FormData) {
   }
 
   if (error) {
-    return { error: 'Failed to save shop preferences.' };
+    return { error: dbError(error, 'Failed to save shop preferences.') };
   }
 
   revalidatePath('/settings/preferences');
@@ -194,7 +195,7 @@ export async function addStaffMember(formData: FormData) {
   });
 
   if (error) {
-    return { error: 'Failed to add staff member to your shop.' };
+    return { error: dbError(error, 'Failed to add staff member to your shop.') };
   }
 
   await admin.from('audit_logs').insert({
@@ -248,7 +249,7 @@ export async function updateStaffRole(shopUserId: string, role: 'manager' | 'cas
     .eq('shop_id', user.shop_id!);
 
   if (error) {
-    return { error: 'Failed to update role.' };
+    return { error: dbError(error, 'Failed to update role.') };
   }
 
   revalidatePath('/settings/users');
@@ -268,7 +269,7 @@ export async function toggleStaffStatus(shopUserId: string, isActive: boolean) {
     .eq('shop_id', user.shop_id!);
 
   if (error) {
-    return { error: 'Failed to update user status.' };
+    return { error: dbError(error, 'Failed to update user status.') };
   }
 
   revalidatePath('/settings/users');
@@ -290,7 +291,7 @@ export async function resetStaffPassword(shopUserId: string, newPassword: string
   if (!admin) return { error: SERVICE_KEY_MISSING };
 
   const { error } = await admin.auth.admin.updateUserById(found.member.user_id, { password: newPassword });
-  if (error) return { error: 'Could not change password. Please try again.' };
+  if (error) return { error: dbError(error, 'Could not change password. Please try again.') };
 
   return { success: true };
 }
@@ -370,14 +371,14 @@ export async function uploadShopLogo(formData: FormData) {
   });
   if (uploadError) {
     console.error('Logo upload failed:', uploadError);
-    return { error: 'Could not upload the logo. Please try again.' };
+    return { error: dbError(uploadError, 'Could not upload the logo. Please try again.') };
   }
 
   const { data: pub } = admin.storage.from(LOGO_BUCKET).getPublicUrl(path);
   const { error: saveError } = await admin.from('shops').update({ logo_url: pub.publicUrl }).eq('id', shopId);
   if (saveError) {
     await admin.storage.from(LOGO_BUCKET).remove([path]);
-    return { error: 'Could not save the logo. Please try again.' };
+    return { error: dbError(saveError, 'Could not save the logo. Please try again.') };
   }
 
   await removeOldLogos(admin, shopId, path);
@@ -393,7 +394,7 @@ export async function removeShopLogo() {
 
   const shopId = user.shop_id!;
   const { error } = await admin.from('shops').update({ logo_url: null }).eq('id', shopId);
-  if (error) return { error: 'Could not remove the logo.' };
+  if (error) return { error: dbError(error, 'Could not remove the logo.') };
 
   await ensureLogoBucket(admin);
   await removeOldLogos(admin, shopId);

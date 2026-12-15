@@ -1,5 +1,6 @@
 'use server';
 
+import { dbError } from '@/lib/db-error';
 import { createClient } from '@/lib/supabase/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { requireSuperAdmin } from '@/lib/auth';
@@ -60,7 +61,7 @@ export async function approveSubscriptionPayment(payload: ApprovePaymentPayload)
 
   if (updateError) {
     console.error('Update subscription error:', updateError);
-    return { error: 'Failed to approve subscription payment.' };
+    return { error: dbError(updateError, 'Failed to approve subscription payment.') };
   }
 
   // 3. Update Shop's active subscription status & expiry date (end of that billing month + 7 days grace)
@@ -142,7 +143,7 @@ export async function revokeSubscriptionPayment(subscriptionId: string) {
     })
     .eq('id', subscriptionId);
 
-  if (error) return { error: 'Failed to revoke payment.' };
+  if (error) return { error: dbError(error, 'Failed to revoke payment.') };
 
   await supabase.from('audit_logs').insert({
     shop_id: sub.shop_id,

@@ -2,6 +2,7 @@
 
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { toast } from 'sonner';
+import { InfoTooltip } from '@/components/dashboard/info-tooltip';
 import { PageHeader } from '@/components/ui/kit';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
@@ -215,7 +216,7 @@ export function PurchaseForm({ suppliers: initialSuppliers, products }: Purchase
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="text-xs font-semibold text-foreground">
-                  Supplier <span className="text-rose-500">*</span>
+                  Supplier <span className="text-rose-500">*</span> <InfoTooltip title="Supplier" urduText="جس ڈیلر یا دکان سے آپ نے یہ مال خریدا۔ نیا ہو تو + New Supplier دبائیں۔" />
                 </label>
                 <button
                   type="button"
@@ -243,7 +244,7 @@ export function PurchaseForm({ suppliers: initialSuppliers, products }: Purchase
 
             <div>
               <label className="block text-xs font-semibold text-foreground mb-1">
-                Purchase Date <span className="text-rose-500">*</span>
+                Purchase Date <span className="text-rose-500">*</span> <InfoTooltip title="Purchase Date" urduText="جس دن مال دکان پر آیا۔" />
               </label>
               <input
                 type="date"
@@ -257,7 +258,7 @@ export function PurchaseForm({ suppliers: initialSuppliers, products }: Purchase
 
           <div>
             <label className="block text-xs font-semibold text-foreground mb-1">
-              Notes / Delivery Bilty Reference
+              Notes / Delivery Bilty Reference <InfoTooltip title="Notes" urduText="کوئی بات یاد رکھنے کے لیے، جیسے بلٹی نمبر یا ڈیلر کا بل نمبر۔ ضروری نہیں۔" />
             </label>
             <input
               type="text"
@@ -294,7 +295,7 @@ export function PurchaseForm({ suppliers: initialSuppliers, products }: Purchase
                 >
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 items-end">
                     <div className="sm:col-span-5">
-                      <label className="block font-semibold mb-1">Product</label>
+                      <label className="mb-1 flex items-center gap-1 font-semibold">Product <InfoTooltip title="Product" urduText="کون سی چیز آئی ہے۔ لسٹ میں نہ ہو تو پہلے Add Product سے بنائیں۔" /></label>
                       <select
                         value={item.productId}
                         onChange={(e) => updateItem(idx, { productId: e.target.value })}
@@ -309,7 +310,7 @@ export function PurchaseForm({ suppliers: initialSuppliers, products }: Purchase
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="block font-semibold mb-1">Quantity</label>
+                      <label className="mb-1 flex items-center gap-1 font-semibold">Quantity <InfoTooltip title="Quantity" urduText="کتنے پیس آئے۔ فون ہو تو ہر فون کا IMEI نیچے الگ خانے میں لکھیں۔" /></label>
                       <input
                         type="number"
                         min="1"
@@ -322,7 +323,7 @@ export function PurchaseForm({ suppliers: initialSuppliers, products }: Purchase
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="block font-semibold mb-1">Unit Cost (PKR)</label>
+                      <label className="mb-1 flex items-center gap-1 font-semibold">Unit Cost (PKR) <InfoTooltip title="Unit Cost" urduText="ایک پیس کی خرید قیمت، یعنی ڈیلر کو ایک چیز کے کتنے پیسے دیے۔ منافع اسی سے نکلتا ہے۔" /></label>
                       <input
                         type="number"
                         min="0"
@@ -336,7 +337,7 @@ export function PurchaseForm({ suppliers: initialSuppliers, products }: Purchase
                     </div>
 
                     <div className="sm:col-span-2 text-right">
-                      <label className="block font-semibold mb-1">Total</label>
+                      <label className="mb-1 flex items-center gap-1 font-semibold">Total <InfoTooltip title="Total" urduText="تعداد × ایک پیس کی قیمت۔ یہ خود بنتا ہے۔" /></label>
                       <div className="p-2 font-bold text-foreground">
                         {formatPKR(item.quantity * item.unitPrice * 100)}
                       </div>

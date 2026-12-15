@@ -1,5 +1,6 @@
 'use server';
 
+import { dbError } from '@/lib/db-error';
 import { createClient } from '@/lib/supabase/server';
 import { requireShopAccess, hasPermission } from '@/lib/auth';
 import { supplierSchema } from '@/lib/validations';
@@ -59,7 +60,7 @@ export async function createSupplier(formData: FormData) {
           .eq('shop_id', user.shop_id!);
 
         if (reactivateError) {
-          return { error: 'Failed to reactivate supplier. Please try again.' };
+          return { error: dbError(reactivateError, 'Failed to reactivate supplier. Please try again.') };
         }
 
         // Audit log
@@ -111,7 +112,7 @@ export async function createSupplier(formData: FormData) {
       return { error: 'A supplier with this phone number already exists.' };
     }
     console.error('Create supplier error:', error);
-    return { error: 'Failed to add supplier. Please try again.' };
+    return { error: dbError(error, 'Failed to add supplier. Please try again.') };
   }
 
   // 4. Audit log
@@ -184,7 +185,7 @@ export async function updateSupplier(id: string, formData: FormData) {
     if (error.code === '23505') {
       return { error: 'A supplier with this phone number already exists.' };
     }
-    return { error: 'Failed to update supplier.' };
+    return { error: dbError(error, 'Failed to update supplier.') };
   }
 
   // Audit log
@@ -229,7 +230,7 @@ export async function deleteSupplier(id: string) {
     .eq('shop_id', user.shop_id!);
 
   if (error) {
-    return { error: 'Failed to delete supplier.' };
+    return { error: dbError(error, 'Failed to delete supplier.') };
   }
 
   // Audit log

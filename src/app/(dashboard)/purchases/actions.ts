@@ -1,5 +1,6 @@
 'use server';
 
+import { dbError } from '@/lib/db-error';
 import { createClient } from '@/lib/supabase/server';
 import { requireShopAccess, hasPermission } from '@/lib/auth';
 import { createPurchaseSchema, validateImeiString } from '@/lib/validations';
@@ -127,7 +128,7 @@ export async function createPurchase(payload: CreatePurchasePayload) {
 
   if (purchaseError || !purchase) {
     console.error('Purchase create error:', purchaseError);
-    return { error: 'Failed to record purchase header.' };
+    return { error: dbError(purchaseError, 'Failed to record purchase header.') };
   }
 
   // 5. ATOMIC EXECUTION: Insert items, update product stock, and insert IMEIs
@@ -341,7 +342,7 @@ export async function deletePurchase(purchaseId: string) {
     .eq('shop_id', user.shop_id!);
 
   if (error) {
-    return { error: 'Failed to delete purchase record.' };
+    return { error: dbError(error, 'Failed to delete purchase record.') };
   }
 
   // 6. Audit log

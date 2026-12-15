@@ -9,11 +9,15 @@ export interface AppVersionInfo {
 
 // Current Production Release Version of ShopFlow
 export const CURRENT_APP_VERSION: AppVersionInfo = {
-  version: '2.6.0',
-  buildId: '20261215-launch-polish',
+  version: '2.6.1',
+  buildId: '20261215-real-errors',
   releaseDate: '2026-12-15',
-  title: 'Cleaner screens and fixes before launch',
+  title: 'Real error reasons and Urdu help',
   highlights: [
+    'Add Product opens with Phone selected',
+    'Small i buttons explain each field in easy Urdu',
+    'Errors now say the real reason a save failed',
+    'An item cannot be saved with 0 stock',
     'Clearer words on every screen, one Back button, pop-ups cover the full screen',
     'Stock In needs a cost; low stock alert pops up once a day',
     'Fixed: picking a saved name/number in a form opened Reports',

@@ -1,5 +1,6 @@
 'use server';
 
+import { dbError } from '@/lib/db-error';
 import { createClient } from '@/lib/supabase/server';
 import { escapeLike } from '@/lib/supabase/queries';
 import { requireShopAccess, hasPermission } from '@/lib/auth';
@@ -72,7 +73,7 @@ export async function uploadProductImage(formData: FormData) {
   const { error } = await admin.storage
     .from(PRODUCT_IMAGE_BUCKET)
     .upload(path, bytes, { contentType: type.mime, cacheControl: '31536000', upsert: false });
-  if (error) return { error: 'Could not upload the picture. Please try again.' };
+  if (error) return { error: dbError(error, 'Could not upload the picture. Please try again.') };
   const { data } = admin.storage.from(PRODUCT_IMAGE_BUCKET).getPublicUrl(path);
   return { success: true, url: data.publicUrl };
 }
@@ -165,6 +166,9 @@ export async function createProduct(formData: FormData) {
   // IMEIs typed in the form (one per line) become in-stock phones
   const { imeis, error: imeiReadError } = await readFormImeis(supabase, user.shop_id!, formData, result.data.is_imei_tracked);
   if (imeiReadError) return { error: imeiReadError };
+  if (!result.data.is_imei_tracked && !(result.data.stock_quantity > 0)) {
+    return { error: 'Stock likhein: ye cheez kitni hai? (kam az kam 1)' };
+  }
   if (result.data.is_imei_tracked && imeis.length === 0) {
     return { error: 'Phone ka IMEI likhein. IMEI ke baghair phone stock mein nahi aata (Out of Stock dikhega).' };
   }
@@ -198,7 +202,7 @@ export async function createProduct(formData: FormData) {
 
   if (error || !insertedProduct) {
     console.error('Create product error:', error);
-    return { error: 'Failed to create product. Please try again.' };
+    return { error: dbError(error, 'Product save nahi hua.') };
   }
 
   if (imeis.length) {
@@ -363,7 +367,7 @@ export async function updateProduct(id: string, formData: FormData) {
 
   if (error) {
     console.error('Update product error:', error);
-    return { error: 'Failed to update product. Please try again.' };
+    return { error: dbError(error, 'Product update nahi hua.') };
   }
 
   if (newImeis.length) {
@@ -450,7 +454,7 @@ export async function deleteProduct(id: string) {
       .eq('shop_id', user.shop_id!);
 
     if (archiveError) {
-      return { error: 'Failed to archive product.' };
+      return { error: dbError(archiveError, 'Failed to archive product.') };
     }
 
     await supabase.from('audit_logs').insert({
@@ -486,7 +490,7 @@ export async function deleteProduct(id: string) {
 
   if (deleteError) {
     console.error('Delete product error:', deleteError);
-    return { error: 'Failed to delete product.' };
+    return { error: dbError(deleteError, 'Failed to delete product.') };
   }
 
   await supabase.from('audit_logs').insert({
@@ -528,7 +532,7 @@ export async function toggleProductStatus(id: string, isActive: boolean) {
     .eq('shop_id', user.shop_id!);
 
   if (error) {
-    return { error: 'Failed to update product status.' };
+    return { error: dbError(error, 'Failed to update product status.') };
   }
 
   await supabase.from('audit_logs').insert({
@@ -692,7 +696,7 @@ export async function searchImei(imeiQuery: string): Promise<{
 
   if (error) {
     console.error('IMEI search error:', error);
-    return { error: 'Failed to search IMEI records.' };
+    return { error: dbError(error, 'Failed to search IMEI records.') };
   }
 
   interface RawImeiRecord {
@@ -802,7 +806,7 @@ export async function createCategory(formData: FormData) {
       return { error: 'A category with this name already exists.' };
     }
     console.error('Create category error:', error);
-    return { error: 'Failed to create category. Please try again.' };
+    return { error: dbError(error, 'Failed to create category. Please try again.') };
   }
 
   revalidatePath('/products/categories');
@@ -841,7 +845,7 @@ export async function updateCategory(id: string, formData: FormData) {
     if (error.code === '23505') {
       return { error: 'A category with this name already exists.' };
     }
-    return { error: 'Failed to update category.' };
+    return { error: dbError(error, 'Failed to update category.') };
   }
 
   revalidatePath('/products/categories');
@@ -877,7 +881,7 @@ export async function deleteCategory(id: string) {
     .eq('shop_id', user.shop_id!);
 
   if (error) {
-    return { error: 'Failed to delete category.' };
+    return { error: dbError(error, 'Failed to delete category.') };
   }
 
   revalidatePath('/products/categories');
@@ -914,7 +918,7 @@ export async function createBrand(formData: FormData) {
     if (error.code === '23505') {
       return { error: 'A brand with this name already exists.' };
     }
-    return { error: 'Failed to create brand.' };
+    return { error: dbError(error, 'Failed to create brand.') };
   }
 
   revalidatePath('/products/brands');
@@ -947,7 +951,7 @@ export async function updateBrand(id: string, formData: FormData) {
     if (error.code === '23505') {
       return { error: 'A brand with this name already exists.' };
     }
-    return { error: 'Failed to update brand.' };
+    return { error: dbError(error, 'Failed to update brand.') };
   }
 
   revalidatePath('/products/brands');
@@ -983,7 +987,7 @@ export async function deleteBrand(id: string) {
     .eq('shop_id', user.shop_id!);
 
   if (error) {
-    return { error: 'Failed to delete brand.' };
+    return { error: dbError(error, 'Failed to delete brand.') };
   }
 
   revalidatePath('/products/brands');

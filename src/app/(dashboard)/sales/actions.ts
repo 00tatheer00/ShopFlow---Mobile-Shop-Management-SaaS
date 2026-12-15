@@ -1,5 +1,6 @@
 'use server';
 
+import { dbError } from '@/lib/db-error';
 import { createClient } from '@/lib/supabase/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { requireShopAccess, hasPermission } from '@/lib/auth';
@@ -314,7 +315,7 @@ async function createSaleLegacy(
       }
     } else if (error?.code !== '23505') {
       console.error('Create sale error:', error);
-      return { error: 'Failed to record sale transaction.' };
+      return { error: dbError(error, 'Failed to record sale transaction.') };
     }
   }
   if (!sale) return { error: 'Could not generate an invoice number. Please try again.' };
@@ -451,7 +452,7 @@ export async function cancelSale(saleId: string) {
 
   if (flipError) {
     console.error('Cancel sale error:', flipError);
-    return { error: 'Failed to cancel sale.' };
+    return { error: dbError(flipError, 'Failed to cancel sale.') };
   }
 
   const sale = flipped?.[0];

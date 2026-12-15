@@ -1,5 +1,6 @@
 'use server';
 
+import { dbError } from '@/lib/db-error';
 import { revalidatePath } from 'next/cache';
 import { requireShopAccess } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
@@ -56,7 +57,7 @@ export async function closeDay(formData: FormData) {
     if (!canManage) return { error: 'Today is already closed. Only the owner or manager can change it.' };
     const { error } = await supabase
       .from('day_closings').update({ ...row, updated_at: new Date().toISOString() }).eq('id', existing.id);
-    if (error) return { error: 'Could not update the closing. Please try again.' };
+    if (error) return { error: dbError(error, 'Could not update the closing. Please try again.') };
   } else {
     const { error } = await supabase.from('day_closings').insert({ ...row, closed_by: user.id });
     if (error) {

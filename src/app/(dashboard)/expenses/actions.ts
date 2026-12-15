@@ -1,5 +1,6 @@
 'use server';
 
+import { dbError } from '@/lib/db-error';
 import { createClient } from '@/lib/supabase/server';
 import { requireShopAccess, hasPermission } from '@/lib/auth';
 import { expenseSchema, updateExpenseSchema, expenseCategorySchema } from '@/lib/validations';
@@ -64,7 +65,7 @@ export async function createExpense(formData: FormData) {
 
   if (error) {
     console.error('Create expense error:', error);
-    return { error: 'Failed to record expense. Please try again.' };
+    return { error: dbError(error, 'Failed to record expense. Please try again.') };
   }
 
   // Audit logging
@@ -161,7 +162,7 @@ export async function updateExpense(formData: FormData) {
 
   if (error) {
     console.error('Update expense error:', error);
-    return { error: 'Failed to update expense. Please try again.' };
+    return { error: dbError(error, 'Failed to update expense. Please try again.') };
   }
 
   // Audit logging
@@ -216,7 +217,7 @@ export async function deleteExpense(id: string) {
     .eq('shop_id', user.shop_id!);
 
   if (error) {
-    return { error: 'Failed to delete expense.' };
+    return { error: dbError(error, 'Failed to delete expense.') };
   }
 
   // Audit logging
@@ -266,7 +267,7 @@ export async function createExpenseCategory(name: string) {
     .single();
 
   if (error) {
-    return { error: 'Failed to create category or category already exists.' };
+    return { error: dbError(error, 'Failed to create category or category already exists.') };
   }
 
   revalidatePath('/expenses');
