@@ -1,5 +1,6 @@
 'use client';
 
+import { toast } from 'sonner';
 import { useErrorToast } from '@/hooks/use-error-toast';
 import { SettingsTabs } from '../settings-tabs';
 import { PageHeader } from '@/components/ui/kit';
@@ -36,6 +37,7 @@ export function PreferencesForm({ settings }: PreferencesFormProps) {
         setFeedback({ type: 'error', message: res.error });
       } else {
         setFeedback({ type: 'success', message: 'Preferences updated successfully!' });
+        toast.success('Saved', { description: 'محفوظ ہو گیا' });
         router.refresh();
       }
     });

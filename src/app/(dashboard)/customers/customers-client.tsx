@@ -1,5 +1,6 @@
 'use client';
 
+import { useErrorToast } from '@/hooks/use-error-toast';
 import { PageHeader } from '@/components/ui/kit';
 import { useState, useTransition } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -68,6 +69,7 @@ export function CustomersClient({
   const [editingCustomer, setEditingCustomer] = useState<CustomerWithUdhaar | null>(null);
   const [customerToDelete, setCustomerToDelete] = useState<CustomerWithUdhaar | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  useErrorToast(formError);
 
   const canCreate = hasPermission(userRole, 'customers:create');
   const canEdit = hasPermission(userRole, 'customers:edit');

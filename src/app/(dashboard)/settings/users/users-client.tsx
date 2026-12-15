@@ -1,5 +1,6 @@
 'use client';
 
+import { useErrorToast } from '@/hooks/use-error-toast';
 import { SettingsTabs } from '../settings-tabs';
 import { PageHeader } from '@/components/ui/kit';
 import { useState, useTransition } from 'react';
@@ -32,6 +33,7 @@ export function UsersClient({ staffMembers, currentUserId }: UsersClientProps) {
 
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  useErrorToast(formError);
 
   async function handleAddStaff(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

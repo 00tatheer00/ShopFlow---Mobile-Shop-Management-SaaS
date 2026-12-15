@@ -156,6 +156,7 @@ export function PurchaseForm({ suppliers: initialSuppliers, products }: Purchase
       if (res.error) {
         setErrorMessage(res.error);
       } else {
+        toast.success('Stock In saved', { description: 'نیا مال اسٹاک میں آ گیا' });
         router.push('/purchases');
       }
     });

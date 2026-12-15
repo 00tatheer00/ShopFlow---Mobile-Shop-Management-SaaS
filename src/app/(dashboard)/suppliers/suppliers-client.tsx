@@ -1,5 +1,6 @@
 'use client';
 
+import { useErrorToast } from '@/hooks/use-error-toast';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/ui/kit';
 import { useState, useTransition } from 'react';
@@ -64,6 +65,7 @@ export function SuppliersClient({
   const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
   const [supplierToDelete, setSupplierToDelete] = useState<Supplier | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  useErrorToast(formError);
 
   const canCreate = hasPermission(userRole, 'purchases:create');
   const canEdit = hasPermission(userRole, 'purchases:create');

@@ -1,5 +1,6 @@
 'use client';
 
+import { useErrorToast } from '@/hooks/use-error-toast';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/ui/kit';
 import { useState, useTransition } from 'react';
@@ -31,6 +32,7 @@ export function CategoriesClient({ categories, userRole }: CategoriesClientProps
   const [editingCat, setEditingCat] = useState<ProductCategory | null>(null);
   const [categoryToDelete, setCategoryToDelete] = useState<ProductCategory | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  useErrorToast(formError);
 
   const canManage = hasPermission(userRole, 'categories:manage');
 

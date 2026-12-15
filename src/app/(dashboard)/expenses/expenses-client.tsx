@@ -1,5 +1,6 @@
 'use client';
 
+import { useErrorToast } from '@/hooks/use-error-toast';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/ui/kit';
 import { useState, useTransition } from 'react';
@@ -72,6 +73,7 @@ export function ExpensesClient({
   const [expenseToEdit, setExpenseToEdit] = useState<(Expense & { category?: ExpenseCategory | null }) | null>(null);
   const [expenseToDelete, setExpenseToDelete] = useState<(Expense & { category?: ExpenseCategory | null }) | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  useErrorToast(formError);
 
   const canCreate = hasPermission(userRole, 'expenses:create');
   const canManage = userRole === 'shop_owner' || userRole === 'manager';

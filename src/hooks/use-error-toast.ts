@@ -10,5 +10,6 @@ import { toast } from 'sonner';
 export function useErrorToast(error: string | null | undefined) {
   useEffect(() => {
     if (error) toast.error(error, { id: 'form-error', duration: 7000 });
+    else toast.dismiss('form-error');
   }, [error]);
 }

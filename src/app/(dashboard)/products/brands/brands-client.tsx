@@ -1,5 +1,6 @@
 'use client';
 
+import { useErrorToast } from '@/hooks/use-error-toast';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/ui/kit';
 import { useState, useTransition } from 'react';
@@ -31,6 +32,7 @@ export function BrandsClient({ brands, userRole }: BrandsClientProps) {
   const [editingBrand, setEditingBrand] = useState<Brand | null>(null);
   const [brandToDelete, setBrandToDelete] = useState<Brand | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  useErrorToast(formError);
 
   const canManage = hasPermission(userRole, 'brands:manage');
 
